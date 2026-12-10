@@ -1,0 +1,57 @@
+---
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+      - '**rc[0-9]**'
+    paths-ignore: &paths-ignore
+      - '**/*.md'
+      - 'AAA_RENAME_TEMPLATE.sh'
+      - 'scripts/run-ci-local.sh'
+      - '.github/dependabot.yml'
+      - '.github/workflows/dependabot_automerge.yml'
+      - '.vscode/**'
+      - '.claude/**'
+      - '.github/workflows/lint.yml'
+      - '.github/workflows/check_types.yml'
+      - '.github/workflows/e2e.yml'
+  pull_request:
+    paths-ignore: *paths-ignore
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Vitest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write # Codecov OIDC upload, no token secret needed
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v3 # Version comes from packageManager in package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm coverage
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true

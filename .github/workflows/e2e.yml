@@ -1,0 +1,63 @@
+---
+name: E2E
+
+on:
+  push:
+    branches:
+      - main
+      - '**rc[0-9]**'
+    paths-ignore: &paths-ignore
+      - '**/*.md'
+      - 'AAA_RENAME_TEMPLATE.sh'
+      - 'scripts/run-ci-local.sh'
+      - '.github/dependabot.yml'
+      - '.github/workflows/dependabot_automerge.yml'
+      - '.vscode/**'
+      - '.claude/**'
+      - '.github/workflows/lint.yml'
+      - '.github/workflows/check_types.yml'
+      - '.github/workflows/test.yml'
+  pull_request:
+    paths-ignore: *paths-ignore
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Build & Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v3 # Version comes from packageManager in package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Playwright
+        run: pnpm e2e
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

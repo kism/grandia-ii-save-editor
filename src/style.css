@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+}
+
+/* Form controls don't inherit the page font by default */
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #000;
+}
+
+main {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 1em;
+}
+
+#drop {
+  display: block;
+  padding: 2em;
+  border: 2px dashed #888;
+  text-align: center;
+  cursor: pointer;
+}
+
+form:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 1em;
+}
+
+fieldset label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin: 0.25em 0;
+}
+
+fieldset input {
+  width: 10em;
+}
+
+form button {
+  grid-column: 1 / -1;
+  padding: 0.5em;
+}
+
+#file {
+  display: block;
+  margin: 1em auto 0;
+}
