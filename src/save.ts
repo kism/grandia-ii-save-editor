@@ -132,6 +132,17 @@ export const NAME_LENGTH = 0x20
 // End of the inventory area (AB0 - DDF), the furthest anything documented reaches
 export const MIN_SIZE = 0xde0
 
+// A .dci is the save's 32-byte VMU directory entry, then the save with every 4-byte word reversed.
+// A .VMS is whole 512-byte blocks, so the length tells them apart.
+export const DCI_HEADER = 32
+export const isDci = (bytes: Uint8Array) => bytes.length % 512 === DCI_HEADER
+// Reverses each 4-byte word; its own inverse
+export function swapWords(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(bytes.length)
+  for (let i = 0; i < bytes.length; i++) out[i] = bytes[i ^ 3]
+  return out
+}
+
 // Throws if the file is too small to hold the documented fields
 export function load(bytes: Uint8Array) {
   if (bytes.length < MIN_SIZE) throw new Error(`Too small for a Grandia II save (${bytes.length} bytes)`)

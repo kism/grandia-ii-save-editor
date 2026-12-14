@@ -30,6 +30,12 @@ main {
   cursor: pointer;
 }
 
+#drop.dragging {
+  border-color: #1a7f37;
+  border-style: solid;
+  background: #e6f4ea;
+}
+
 form:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
@@ -50,6 +56,12 @@ fieldset input {
 form button {
   grid-column: 1 / -1;
   padding: 0.5em;
+}
+
+form button.changed {
+  background: #1a7f37;
+  border-color: #1a7f37;
+  color: #fff;
 }
 
 #file {

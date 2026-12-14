@@ -13,6 +13,12 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   const gold = page.getByLabel('Gold', { exact: true })
   await expect(gold).toHaveValue('68')
   await expect(page.locator('#name')).toHaveValue('Garlyle Base')
+  const button = page.getByRole('button', { name: 'Download edited save' })
+  await expect(button).not.toHaveClass(/changed/)
+  await gold.fill('100000')
+  await expect(button).toHaveClass(/changed/)
+  await gold.fill('68')
+  await expect(button).not.toHaveClass(/changed/)
   await gold.fill('100000')
 
   const download = page.waitForEvent('download')
@@ -31,4 +37,28 @@ test('rejects a file that is too small', async ({ page }) => {
     .setInputFiles({ name: 'x.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(10) })
   await expect(page.locator('#status')).toContainText('Too small')
   await expect(page.locator('#editor')).toBeHidden()
+})
+
+test('opens a .dci and downloads it as a .dci', async ({ page }) => {
+  await page.goto('/')
+  const vms = Buffer.alloc(0x1000)
+  vms.writeUInt32LE(331, 0x2c0)
+  const header = Buffer.alloc(32, 7)
+  // .dci body has each 4-byte word reversed, so a little endian u32 reads as big endian
+  const dci = Buffer.concat([header, Buffer.from(vms).swap32()])
+  await page
+    .locator('#file')
+    .setInputFiles({ name: 'grandia-ii.606.dci', mimeType: 'application/octet-stream', buffer: dci })
+
+  const gold = page.getByLabel('Gold', { exact: true })
+  await expect(gold).toHaveValue('331')
+  await gold.fill('5000')
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('grandia-ii.606.dci')
+  const out = await readFile(await file.path())
+  expect(out.subarray(0, 32)).toEqual(header)
+  expect(out.subarray(32).swap32().readUInt32LE(0x2c0)).toBe(5000)
 })

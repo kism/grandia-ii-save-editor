@@ -15,16 +15,16 @@
     <main>
       <h1>Grandia II save editor</h1>
       <label id="drop">
-        Drop a save file here (e.g. <code>GRANDIA2_000.VMS</code>) or click to choose one
+        Drop a save file here (<code>.VMS</code> or <code>.dci</code>) or click to choose one
         <input type="file" id="file" />
       </label>
       <p id="status" role="status"></p>
       <form id="editor" hidden>
+        <button type="submit">Download edited save</button>
         <fieldset data-group="Metadata">
           <legend>Metadata</legend>
           <label>Save Point Name <input id="name" maxlength="32" pattern="[ -~]*" /></label>
         </fieldset>
-        <button type="submit">Download edited save</button>
       </form>
     </main>
   </body>

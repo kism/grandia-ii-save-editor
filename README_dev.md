@@ -64,3 +64,17 @@ Production is served at <https://grandia-ii-save-editor.autist.network>. Non-pro
 
 The domains are the `routes` in `wrangler.jsonc`. Deploys replace every custom domain on the Worker with that list,
 so add domains there, not in the dashboard.
+
+## Testing saves in Flycast (RetroArch)
+
+Flycast keeps the whole VMU as one 128 KB image, so `scripts/vmu.ts` pulls the VMS out and writes it back. It only
+replaces a file that is already on the VMU, at the same size, so make a real save in the emulator first.
+
+1. In RetroArch, load the Flycast core and the Grandia II disc. Save at a save point, then close the content.
+2. Find the VMU image: `find ~/Library/Application\ Support/RetroArch -name '*A1.bin'`
+   (`system/dc/vmu_save_A1.bin` is shared; with Per-Game VMUs on it is under `saves/`).
+3. `node scripts/vmu.ts list <vmu.bin>` to see the file names, then
+   `node scripts/vmu.ts extract <vmu.bin> <NAME> save.VMS`.
+4. Open `save.VMS` in `pnpm dev`, change something easy to spot (gold), and download it.
+5. `node scripts/vmu.ts replace <vmu.bin> <NAME> <edited.VMS>` (the old image is kept as `<vmu.bin>.bak`), then load
+   the save in the game.

@@ -1,4 +1,4 @@
-import { FIELDS, load, read, readName, write, writeName } from './save'
+import { DCI_HEADER, FIELDS, isDci, load, read, readName, swapWords, write, writeName } from './save'
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const form = byId<HTMLFormElement>('editor')
@@ -6,6 +6,7 @@ const fileInput = byId<HTMLInputElement>('file')
 const drop = byId<HTMLLabelElement>('drop')
 const status = byId<HTMLParagraphElement>('status')
 const nameInput = byId<HTMLInputElement>('name')
+const downloadButton = form.querySelector('button') as HTMLButtonElement
 
 // One fieldset per group, one number input per field
 const inputs = FIELDS.map((f) => {
@@ -14,7 +15,7 @@ const inputs = FIELDS.map((f) => {
     group = document.createElement('fieldset')
     group.dataset.group = f.group
     group.append(Object.assign(document.createElement('legend'), { textContent: f.group }))
-    form.querySelector('button')?.before(group)
+    form.append(group)
   }
   const input = Object.assign(document.createElement('input'), {
     type: 'number',
@@ -28,17 +29,22 @@ const inputs = FIELDS.map((f) => {
   return input
 })
 
-let original: { bytes: Uint8Array; name: string } | undefined
+// bytes is always the plain VMS; dciHeader is kept to wrap the download back up when a .dci was opened
+let original: { bytes: Uint8Array<ArrayBuffer>; dciHeader?: Uint8Array<ArrayBuffer>; name: string } | undefined
 
 async function open(file: File) {
   try {
-    const bytes = new Uint8Array(await file.arrayBuffer())
+    const raw = new Uint8Array(await file.arrayBuffer())
+    const dciHeader = isDci(raw) ? raw.slice(0, DCI_HEADER) : undefined
+    const bytes = dciHeader ? swapWords(raw.subarray(DCI_HEADER)) : raw
     const view = load(bytes)
+    // defaultValue is what the file had, so the form can tell when something differs from it
     FIELDS.forEach((f, i) => {
-      inputs[i].value = String(read(view, f))
+      inputs[i].defaultValue = inputs[i].value = String(read(view, f))
     })
-    nameInput.value = readName(view)
-    original = { bytes, name: file.name }
+    nameInput.defaultValue = nameInput.value = readName(view)
+    downloadButton.classList.remove('changed')
+    original = { bytes, dciHeader, name: file.name }
     form.hidden = false
     status.textContent = `Loaded ${file.name}`
   } catch (e) {
@@ -47,13 +53,26 @@ async function open(file: File) {
   }
 }
 
+form.addEventListener('input', () => {
+  const changed = [nameInput, ...inputs].some((input) => input.value !== input.defaultValue)
+  downloadButton.classList.toggle('changed', changed)
+})
+
 fileInput.addEventListener('change', () => {
   const file = fileInput.files?.[0]
   if (file) open(file)
 })
-drop.addEventListener('dragover', (e) => e.preventDefault())
+drop.addEventListener('dragover', (e) => {
+  e.preventDefault()
+  drop.classList.add('dragging')
+})
+// dragleave also fires when moving over the label's own children, so only clear it on really leaving
+drop.addEventListener('dragleave', (e) => {
+  if (!drop.contains(e.relatedTarget as Node | null)) drop.classList.remove('dragging')
+})
 drop.addEventListener('drop', (e) => {
   e.preventDefault()
+  drop.classList.remove('dragging')
   const file = e.dataTransfer?.files[0]
   if (file) open(file)
 })
@@ -68,7 +87,7 @@ form.addEventListener('submit', (e) => {
   })
   writeName(view, nameInput.value)
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([bytes]))
+  a.href = URL.createObjectURL(new Blob(original.dciHeader ? [original.dciHeader, swapWords(bytes)] : [bytes]))
   a.download = original.name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href))

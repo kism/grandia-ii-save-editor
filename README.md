@@ -6,7 +6,7 @@
 [![E2E](https://github.com/kism/grandia-ii-save-editor/actions/workflows/e2e.yml/badge.svg)](https://github.com/kism/grandia-ii-save-editor/actions/workflows/e2e.yml)
 [![codecov](https://codecov.io/gh/kism/grandia-ii-save-editor/graph/badge.svg)](https://codecov.io/gh/kism/grandia-ii-save-editor)
 
-Online save editor for Grandia II `.VMS` saves. Drop a save in, edit gold, coins, experience, items and the save
+Online save editor for Grandia II `.VMS` and `.dci` saves. Drop a save in, edit gold, coins, experience, items and the save
 point name, then download the patched file. Everything runs in the browser; the save never leaves your machine.
 
 Offsets come from

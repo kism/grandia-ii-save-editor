@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FIELDS, load, MIN_SIZE, read, readName, write, writeName } from '../src/save'
+import { FIELDS, isDci, load, MIN_SIZE, read, readName, swapWords, write, writeName } from '../src/save'
 
 const blank = () => load(new Uint8Array(0x1000))
 const field = (name: string) => {
@@ -51,5 +51,15 @@ describe('save', () => {
         used.add(at)
       }
     }
+  })
+})
+
+describe('dci', () => {
+  it('tells .dci from .VMS by length and un-reverses 4-byte words', () => {
+    expect(isDci(new Uint8Array(32 + 512))).toBe(true)
+    expect(isDci(new Uint8Array(512))).toBe(false)
+    const words = new Uint8Array([4, 3, 2, 1, 8, 7, 6, 5])
+    expect([...swapWords(words)]).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    expect(swapWords(swapWords(words))).toEqual(words)
   })
 })
