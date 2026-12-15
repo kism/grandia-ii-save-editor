@@ -277,6 +277,18 @@ def items(disc: Disc) -> dict[str, dict]:
     return out
 
 
+def maps(disc: Disc) -> dict[str, list[int]]:
+    """Every room in every area, for src/maps.json: /MAP holds one AREA ROOM.AFS per map, both bytes in hex, as the
+    save stores them (area at 0xEB9, room at 0xEB8)."""
+    root = disc.sector(HD_START + 16)[156:190]
+    top = disc.ls(struct.unpack_from('<I', root, 2)[0], struct.unpack_from('<I', root, 10)[0])
+    out: dict[str, list[int]] = {}
+    for name in sorted(disc.ls(*top['MAP'][:2])):
+        if re.fullmatch(r'[0-9A-F]{4}\.AFS', name):
+            out.setdefault(f'0x{int(name[:2], 16):x}', []).append(int(name[2:4], 16))
+    return out
+
+
 def assets(disc: Disc, out: Path) -> None:
     win = afs(disc.file('/WINDOW/F_WINTEX.AFS'))
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
@@ -294,6 +306,7 @@ def assets(disc: Disc, out: Path) -> None:
     ryudo.resize((512, 512), Image.NEAREST).save(out.parent / 'icon-512.png')
     items_json = out.parent.parent / 'src' / 'items.json'
     items_json.write_text(json.dumps(items(disc), indent=1) + '\n')
+    (out.parent.parent / 'src' / 'maps.json').write_text(json.dumps(maps(disc)) + '\n')
 
 
 if __name__ == '__main__':

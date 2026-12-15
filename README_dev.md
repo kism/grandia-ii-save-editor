@@ -26,7 +26,7 @@ pnpm e2e                     # playwright, against pnpm preview (build first)
 
 `uv run scripts/extract-assets.py "dump/Grandia II (USA)"` regenerates `public/ui/` (window frame, stone fill,
 portraits, `grandia.woff2`), the favicons (`public/favicon.png`, `public/icon-512.png`) and the item table
-(`src/items.json`) from a bin/cue dump of the US Dreamcast disc. That art belongs to the game's publishers.
+(`src/items.json`) and the list of maps (`src/maps.json`) from a bin/cue dump of the US Dreamcast disc. That art belongs to the game's publishers.
 It also rewrites `public/ui/Grandia24.json` unformatted and `grandia.woff2` with a new timestamp: run `pnpm format`,
 and keep those two from git if the font didn't change.
 Add `--all OUT_DIR` to dump every `/WINDOW` texture as PNG when picking new ones.

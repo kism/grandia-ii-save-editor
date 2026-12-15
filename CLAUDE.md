@@ -63,10 +63,17 @@ First Playwright run: `pnpm exec playwright install chromium`.
   holding an invalid value shows anyway. The test fixture sits late in the story so every window shows.
 - HP, MP and SP: `FIELDS` lists the value before its "Max", and `main.ts` puts the "Max" input on the value's row as
   "HP value / max", each input with its own `aria-label`.
+- `MIN_SIZE` covers everything the editor reads, up to story progress at 0xEBC.
 - `src/items.json`: the game's item table (name, description, type byte, keyed by save offset), ripped from
   `/WINDOW/XLS_DATA.AFS` entry 7 by `scripts/extract-assets.py` `items()`: 80-byte records, each item's count at
   0xAB4 + its record number. `tests/items.test.ts` holds `FIELDS` to it: one field per item, the game's names (except
   the two debug items), and each group matching the type byte. `main.ts` shows each description as the row's tooltip.
+- Location: area (0xEB9) and room (0xEB8), in a window hidden unless "Edit location" (`#edit-location`) is ticked,
+  with a warning, since the player position isn't moved with them. `AREAS` in `save.ts` names the guide's areas;
+  `src/maps.json` (extract script `maps()`, from the disc's `/MAP/AAAARR.AFS` names: area, room in hex) lists every
+  room, and `roomExists` makes any other room invalid. Every real save sits in a listed room. The test fixture is in
+  Carbo Village room 0x10, like the real Carbo Inn save. `save.ts` imports it `with { type: 'json' }` for Node
+  (Playwright loads the fixture, and so `save.ts`, outside Vite).
 - Items: the hand-picked useful ones always show; the rest are `extra` and their rows show only with the "Show every
   item" checkbox (`#all-items`), or when the save holds an invalid value there. That is decided on load and toggle,
   not while typing, so a row doesn't vanish mid-edit. `fieldset label[hidden]` needs its own `display: none` in both

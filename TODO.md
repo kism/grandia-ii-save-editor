@@ -23,6 +23,12 @@
 - [x] Every item, the ones past the hand-picked set behind "Show every item".
 - [ ] Maybe: move, magic and skill levels (0-5). Their types index lists the guide doesn't give, so levels only.
 
+- [ ] Save point names per room: each map file (`/MAP/AAAARR.AFS`) holds its save point's name (e.g. "NEW VALMAR, ROOM
+  OF CHAOS" in `A4F4.AFS`, followed by the area and room bytes), but compressed (a flag byte every 8 tokens). A
+  decompressor in `extract-assets.py` would let the Location window name rooms, and set the save point name to match.
+- [ ] Location: the player position (floats at 0x2E0) stays as it was when moving. If the save point script holds the
+  spawn spot, set it too.
+
 Left out on purpose: plot events, location, party members and boss flags (the guide says they soft-lock or crash),
 collected-item flags (hundreds of bits), equipment slots (index a full item list), the name at +0x00 (unused).
 

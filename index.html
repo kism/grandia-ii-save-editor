@@ -31,10 +31,20 @@
         <label class="option"
           ><input type="checkbox" id="hide-spoilers" checked /> Hide characters you haven't met yet (spoilers)</label
         >
+        <label class="option"
+          ><input type="checkbox" id="edit-location" /> Edit location (dangerous: can leave the game stuck)</label
+        >
         <button type="submit">Download edited save</button>
         <fieldset data-group="Metadata">
           <legend>Metadata</legend>
           <label>Save Point Name <input id="name" maxlength="32" pattern="[ -~]*" /></label>
+        </fieldset>
+        <fieldset data-group="Location">
+          <legend>Location</legend>
+          <p class="warning">
+            Moves where the save starts. Your spot within the room stays as it was, so you can end up stuck, in a wall
+            or ahead of the story. Keep a copy of the original save.
+          </p>
         </fieldset>
       </form>
     </main>

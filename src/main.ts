@@ -3,6 +3,7 @@ import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
 import items from './items.json'
 import {
+  AREAS,
   CHARACTERS,
   crcMatches,
   expAgrees,
@@ -18,6 +19,7 @@ import {
   read,
   readName,
   remainingExp,
+  roomExists,
   storyProgress,
   updateCrc,
   write,
@@ -67,6 +69,7 @@ const refresh: (() => void)[] = []
 const gameLimits = byId<HTMLInputElement>('game-limits')
 const allItems = byId<HTMLInputElement>('all-items')
 const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')
+const editLocation = byId<HTMLInputElement>('edit-location')
 // Which characters the loaded save has met (save.ts metCharacters)
 let met: string[] = []
 
@@ -184,6 +187,25 @@ for (const c of CHARACTERS) {
   refresh.push(check)
 }
 
+// Location: area and room in hex, as the guide and the disc's map files name them, the area with its name. A room
+// the disc has no map for is invalid. The window hides unless "Edit location" is ticked, or it holds an invalid value
+const area = inputFor('Location', 'Area')
+const room = inputFor('Location', 'Room')
+const labelText = (input: HTMLInputElement) => input.labels?.[0].firstChild as Text
+const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCase().padStart(2, '0')}` : '?')
+const showLocation = () => {
+  labelText(area).data = `Area (${hex(area.valueAsNumber)}, ${AREAS[area.valueAsNumber] ?? 'not named in the guide'})`
+  labelText(room).data = `Room (${hex(room.valueAsNumber)})`
+  room.setCustomValidity(
+    roomExists(area.valueAsNumber, room.valueAsNumber) ? '' : 'The game has no such room in this area',
+  )
+}
+for (const input of [area, room]) input.addEventListener('input', showLocation)
+refresh.push(showLocation, () => {
+  const group = form.querySelector('fieldset[data-group="Location"]') as HTMLFieldSetElement
+  group.hidden = !editLocation.checked && !group.querySelector(':invalid')
+})
+
 // Spoiler protection: a character's window shows once the story has reached them (one Roan at a time), unless
 // unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download
 refresh.push(() => {
@@ -202,7 +224,7 @@ gameLimits.addEventListener('change', () => {
   for (const r of refresh) r()
 })
 for (const r of refresh) r()
-for (const box of [allItems, hideSpoilers])
+for (const box of [allItems, hideSpoilers, editLocation])
   box.addEventListener('change', () => {
     for (const r of refresh) r()
   })

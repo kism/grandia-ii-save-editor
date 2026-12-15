@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  AREAS,
   crc,
   crcMatches,
   expAgrees,
@@ -17,6 +18,7 @@ import {
   read,
   readName,
   remainingExp,
+  roomExists,
   storyProgress,
   swapWords,
   updateCrc,
@@ -118,6 +120,15 @@ describe('save', () => {
     // Roan says goodbye to become king
     expect(metCharacters(0x62d4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Mareg', 'King Roan'])
     expect(metCharacters(0x9ac4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Tio', 'Mareg', 'King Roan'])
+  })
+
+  it('knows which rooms exist from the map files on the disc, and names every area the guide does', () => {
+    expect(roomExists(0x20, 0x10)).toBe(true) // Carbo Inn
+    expect(roomExists(0xa4, 0xf4)).toBe(true) // New Valmar, Room of Chaos
+    expect(roomExists(0x20, 0x11)).toBe(false)
+    expect(roomExists(0x00, 0x00)).toBe(false)
+    for (const area of Object.keys(AREAS))
+      expect(roomExists(Number(area), 0x00) || roomExists(Number(area), 0x01)).toBe(true)
   })
 
   it('round-trips the save point name, null padded', () => {

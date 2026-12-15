@@ -108,6 +108,13 @@ fieldset label {
   margin: 0.25em 0;
 }
 
+/* The Location window's warning (index.html) */
+.warning {
+  clear: both;
+  margin: 0 0 0.5em;
+  color: #f8d850;
+}
+
 /* Extra items (main.ts): display: flex above would show them through the hidden attribute */
 fieldset label[hidden] {
   display: none;

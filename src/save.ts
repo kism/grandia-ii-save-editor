@@ -1,3 +1,5 @@
+import maps from './maps.json' with { type: 'json' }
+
 // Offsets from Retro-Game-Save-Documentation/dreamcast/grandia-ii, and Cofeiini's Steam guide "Dissecting Grandia 2
 // save data for editing" (character stats, Hard Mode, every item). All integers are little endian.
 // Item names are the game's own, as in src/items.json (ripped from the disc; tests/items.test.ts holds them to it),
@@ -79,6 +81,47 @@ export const expAgrees = (level: number, exp: number, remaining: number) =>
 
 export const CHARACTERS = ['Ryudo', 'Elena', 'Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']
 
+// Where the save puts you: area at 0xEB9, room at 0xEB8. Areas named in Cofeiini's guide; the disc has more (world
+// map and the like?) that it doesn't name. The player position (floats at 0x2E0) isn't edited, so a moved save can
+// start you somewhere odd: the editor hides this behind a warning
+export const AREAS: Record<number, string> = {
+  32: 'Carbo Village',
+  40: 'Garmia Tower',
+  44: 'Inor Mountains',
+  48: 'Agear Village',
+  52: 'Durham Cave',
+  56: 'Baked Plains',
+  60: 'Liligue City',
+  64: 'Liligue Cave',
+  68: 'Lumir Forest',
+  76: 'Mirumu Village',
+  80: "Mysterious Fissure / Aira's Space",
+  84: 'St. Heim Mountains',
+  88: 'St. Heim Papal State',
+  92: 'Cathedral',
+  96: 'Raul Hills',
+  100: 'Cyrum Kingdom',
+  102: 'Cyrum Castle, Secret Passage',
+  104: 'Cyrum Castle',
+  108: 'Underground Plant',
+  112: 'Cyrum Kingdom (Revisit)',
+  120: 'Ceceile Reef',
+  124: 'Garlan Village',
+  128: 'Grail Mountain Road',
+  136: 'Ghoss Forest',
+  140: 'Nanan Village',
+  144: 'The Great Rift',
+  146: "Demon's Law",
+  152: "Valmar's Body",
+  156: "Valmar's Moon",
+  160: 'Birthplace of the Gods',
+  164: 'New Valmar',
+  208: 'Witt Forest',
+}
+// A room with a map on the disc (src/maps.json, one /MAP/AREAROOM.AFS each)
+export const roomExists = (area: number, room: number) =>
+  (maps as Record<string, number[]>)[`0x${area.toString(16)}`]?.includes(room) ?? false
+
 // Story progress: a big-endian u16 at 0xEBC that only goes up as the plot moves on. Cofeiini's guide lists some values,
 // including when each character joins. Roan says goodbye at 0x62D4 to become king, and from then on his block is
 // history: King Roan's is the one that can come back.
@@ -102,6 +145,8 @@ export const FIELDS: Field[] = [
   u32('Currency', 'Magic Coins', 0x2c8),
   { ...u32('Metadata', 'Play Time', 0x290), frames: true },
   { group: 'Metadata', name: 'Hard Mode', offset: 0x2b6, type: 'u8', max: 1 },
+  { group: 'Location', name: 'Area', offset: 0xeb9, type: 'u8', max: 0xff },
+  { group: 'Location', name: 'Room', offset: 0xeb8, type: 'u8', max: 0xff },
   ...CHARACTERS.flatMap(character),
   ...items('Consumables', ITEM_MAX, [
     ['Miracle Elixir', 0xb2d],
@@ -563,8 +608,8 @@ export const FIELDS: Field[] = [
 
 export const NAME_OFFSET = 0x294
 export const NAME_LENGTH = 0x20
-// End of the inventory area (AB0 - DDF), the furthest anything documented reaches
-export const MIN_SIZE = 0xde0
+// Past story progress (0xEBC, 2 bytes), the furthest anything the editor reads reaches. Real saves are 0x1200
+export const MIN_SIZE = 0xebe
 
 // A .dci is the save's 32-byte VMU directory entry (0x33 for a data file), then the save with every 4-byte word
 // reversed. A .VMS is whole 512-byte blocks, so the length and that first byte tell them apart.

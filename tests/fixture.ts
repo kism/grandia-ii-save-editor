@@ -12,6 +12,9 @@ export function vms(edit?: (view: DataView) => void): Uint8Array<ArrayBuffer> {
   const view = new DataView(bytes.buffer)
   view.setUint16(0x40, 1, true)
   view.setUint32(0x48, 0xe84, true)
+  // Carbo Village (0x20), room 0x10, as the real Carbo Inn save: a room the disc has
+  view.setUint8(0xeb9, 0x20)
+  view.setUint8(0xeb8, 0x10)
   // Story progress past everyone joining (big endian), so every character's window shows; Roan's is then King Roan's
   view.setUint16(0xebc, 0x9a4c, false)
   // Every character at level 1 with no exp, 12 to the next level, as the game's exp table has it

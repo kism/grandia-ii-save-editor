@@ -11,6 +11,7 @@ import {
   load,
   read,
   readName,
+  roomExists,
   updateCrc,
   writeName,
 } from '../src/save'
@@ -82,6 +83,8 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
     const view = load(opened.vms)
     expect(crcMatches(view)).toBe(true)
     expect(readName(view)).toMatch(/^[\x20-\x7e]+$/)
+    // A room the disc has a map for
+    expect(roomExists(view.getUint8(0xeb9), view.getUint8(0xeb8))).toBe(true)
     // Every character's level, exp and remaining exp agree with the disc's exp table
     for (const c of CHARACTERS) {
       const get = (name: string) => read(view, FIELDS.find((f) => f.group === c && f.name === name) as Field)
