@@ -286,6 +286,24 @@ def items(disc: Disc) -> dict[str, dict]:
     return out
 
 
+MAGIC_TABLE = 4  # /WINDOW/XLS_DATA.AFS entry holding magic and special moves
+
+
+def magic(disc: Disc) -> dict[str, dict]:
+    """Magic (records 1-40) and special moves (61-101: six records per character from 61, in the save's character
+    order), for src/magic.json: 108-byte records of an id, a byte, an 18-byte right-aligned name, stats, and a 40-byte
+    description at +68. Keyed by record number, which is what a Mana Egg's spell slots and a character's move slots
+    hold."""
+    table = afs(disc.file('/WINDOW/XLS_DATA.AFS'))[MAGIC_TABLE]
+    text = lambda b: re.sub(r'\s{2,}', '  ', b.replace(b'\0', b' ').decode('latin1')).strip()
+    out = {}
+    for i in range(len(table) // 108):
+        r = table[i * 108 : (i + 1) * 108]
+        if name := text(r[2:20]):
+            out[str(i)] = {'name': name, 'description': text(r[68:108])}
+    return out
+
+
 def maps(disc: Disc) -> dict[str, list[int]]:
     """Every room in every area, for src/maps.json: /MAP holds one AREA ROOM.AFS per map, both bytes in hex, as the
     save stores them (area at 0xEB9, room at 0xEB8)."""
@@ -390,6 +408,7 @@ def assets(disc: Disc, out: Path) -> None:
     items_json = out.parent.parent / 'src' / 'items.json'
     items_json.write_text(json.dumps(items(disc), indent=1) + '\n')
     (out.parent.parent / 'src' / 'maps.json').write_text(json.dumps(maps(disc)) + '\n')
+    (out.parent.parent / 'src' / 'magic.json').write_text(json.dumps(magic(disc), indent=1) + '\n')
 
 
 if __name__ == '__main__':

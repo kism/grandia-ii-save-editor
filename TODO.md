@@ -25,7 +25,10 @@
 - [x] Per-character stats, level and skill slots (with the game's caps under "Game limits").
 - [x] Hard Mode as a checkbox.
 - [x] Every item, the ones past the hand-picked set behind "Show every item".
-- [ ] Maybe: move, magic and skill levels (0-5). Their types index lists the guide doesn't give, so levels only.
+- [x] Special moves and Mana Egg magic by name, with levels (names from XLS_DATA entry 4).
+- [ ] Skill books by name (XLS_DATA entry 6, 104-byte records, name at +0) and each character's equipped skills
+  (book item records at +0x4D, which skill of each at +0x53). Check the books' block layout against a save first.
+- [ ] What the last two bytes of a move or spell slot are (progress? unlock points?); left alone for now.
 
 - [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
 - [x] Location: moving to a room puts the player on its save point (`src/save-points.json`, 52 rooms).

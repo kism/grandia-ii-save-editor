@@ -1,5 +1,6 @@
 import entrances from './entrances.json' with { type: 'json' }
 import itemTable from './items.json' with { type: 'json' }
+import magicTable from './magic.json' with { type: 'json' }
 import maps from './maps.json' with { type: 'json' }
 import roomNames from './room-names.json' with { type: 'json' }
 import savePoints from './save-points.json' with { type: 'json' }
@@ -12,6 +13,7 @@ import savePoints from './save-points.json' with { type: 'json' }
 // frames: a count of 1/60 s frames, shown as h:mm:ss beside the input.
 // gameMax: the most regular play gives you, enforced unless the user turns that check off (main.ts); max always holds
 // extra: an item past the hand-picked useful ones, shown only with "Show every item" (main.ts)
+// picker: a special move's or Mana Egg spell's id or level, set through main.ts's picker rather than a number row
 // slot: an equipment slot, holding the item type (4 weapon to 9 Mana Egg) as its record number (equipOptions); 0 empty
 // f32: a float, any value from min to max (integers have min 0)
 export type Field = {
@@ -25,6 +27,7 @@ export type Field = {
   frames?: true
   extra?: true
   slot?: number
+  picker?: 'moves' | 'magic'
 }
 
 const U16_MAX = 0xffff
@@ -66,12 +69,39 @@ const character = (group: string, i: number): Field[] => {
       f(name, 0x28 + 2 * j, 'u16', 999),
     ),
     f('Skill Slots', 0x4c, 'u8', 6),
+    ...moves(group, i),
     // Equipment, set through main.ts's picker rather than a number box
     ...SLOTS.map(
       (name, j): Field => ({ group, name, offset: at + 0x40 + 2 * j, type: 'u16', max: ITEM_RECORDS, slot: 4 + j }),
     ),
   ]
 }
+
+// Pairs of an id (an ABILITIES record) and its level 0-5, then two bytes left alone (progress, unlock), 4 bytes apart
+const learned = (group: string, picker: Field['picker'], name: string, at: number, count: number): Field[] =>
+  Array.from({ length: count }, (_, j): Field[] => [
+    { group, name: `${name} ${j + 1}`, offset: at + 4 * j, type: 'u8', max: 0xff, picker },
+    { group, name: `${name} ${j + 1} Level`, offset: at + 4 * j + 1, type: 'u8', max: 0xff, gameMax: 5, picker },
+  ]).flat()
+// Special moves: six slots per character, 0x18 bytes each from 0x5FC
+const moves = (group: string, i: number) => learned(group, 'moves', 'Move', 0x5fc + 0x18 * i, 6)
+// Mana Egg magic: 18 spell slots per egg, 0x48 bytes each from 0x6EC, in the item table's egg order
+export const EGGS = ['Holy', 'Chaos', 'Mist', 'Gravity', 'Soul', 'Star', 'Tutor', 'Change', 'Fairy', 'Dragon']
+const eggMagic = EGGS.flatMap((egg, i) => learned('Mana Egg Magic', 'magic', `${egg} Egg`, 0x6ec + 0x48 * i, 18))
+
+// The game's magic and special moves table (magic.json, keyed by record number): spells 1-40, then six records of
+// moves per character from 61, in CHARACTERS order
+export const ABILITIES = magicTable as Record<string, { name: string; description: string }>
+const SPELLS = Object.keys(ABILITIES)
+  .map(Number)
+  .filter((n) => n <= 40)
+const MOVES = Object.keys(ABILITIES)
+  .map(Number)
+  .filter((n) => n >= 61)
+// What can go in a move slot of character n: their own moves, or with game limits off anyone's
+export const moveOptions = (character: number, gameLimits: boolean) =>
+  gameLimits ? MOVES.filter((n) => n >= 61 + 6 * character && n < 67 + 6 * character) : MOVES
+export const spellOptions = () => SPELLS
 
 // The game's item table (items.json), keyed by save offset. An item's record number is its offset less ITEM_SAVE
 export type Item = { name: string; description: string; type: number; icon: number; equip?: number }
@@ -666,6 +696,7 @@ export const FIELDS: Field[] = [
     ],
     1,
   ),
+  ...eggMagic,
 ]
 
 export const NAME_OFFSET = 0x294

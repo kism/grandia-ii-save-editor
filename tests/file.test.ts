@@ -10,11 +10,13 @@ import {
   FIELDS,
   type Field,
   load,
+  moveOptions,
   read,
   readName,
   roomExists,
   roomName,
   savePoint,
+  spellOptions,
   updateCrc,
   writeName,
 } from '../src/save'
@@ -102,6 +104,16 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
         const record = read(view, f)
         if (record) expect(equipOptions(CHARACTERS.indexOf(c), f.slot ?? 0, true), `${c} ${f.name}`).toContain(record)
       }
+      // and every special move is one of their own
+      for (const f of FIELDS.filter((f) => f.group === c && f.picker === 'moves' && !f.name.endsWith('Level'))) {
+        const move = read(view, f)
+        if (move) expect(moveOptions(CHARACTERS.indexOf(c), true), `${c} ${f.name}`).toContain(move)
+      }
+    }
+    // Every Mana Egg holds only spells
+    for (const f of FIELDS.filter((f) => f.picker === 'magic' && !f.name.endsWith('Level'))) {
+      const spell = read(view, f)
+      if (spell) expect(spellOptions(), f.name).toContain(spell)
     }
     // What the download does with no edits: rewrite the name and CRC, then pack
     const bytes = opened.vms.slice()

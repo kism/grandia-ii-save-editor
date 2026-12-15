@@ -60,7 +60,7 @@ test('with game limits on, eggs are have-it-or-not checkboxes; off, they are num
   await expect(eggNumber).toBeHidden()
   await expect(eggBox).not.toBeChecked()
   // Clicking the name toggles it, like any checkbox label
-  await page.getByText('Holy Egg', { exact: true }).click()
+  await page.locator('fieldset[data-group="Eggs"]').getByText('Holy Egg', { exact: true }).click()
   await expect(eggBox).toBeChecked()
   await expect(page.getByRole('button', { name: 'Download edited save' })).toHaveClass(/changed/)
   expect((await download())[0xd71]).toBe(1)
@@ -218,6 +218,34 @@ test("each character's Equipment picker offers what they can equip and sets the 
   expect(view.getUint16(0x352, true)).toBe(0xd71 - 0xab4)
 })
 
+test('the Moves and Mana Egg pickers set a slot and its level', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await page.locator('fieldset[data-group="Ryudo"]').getByRole('button', { name: 'Moves' }).click()
+  const moves = page.getByRole('dialog', { name: "Ryudo's moves" })
+  // Only Ryudo's own moves with game limits on
+  await expect(moves.getByLabel('Move 1', { exact: true }).locator('option')).toHaveText([
+    'None',
+    'Tenseiken Slash',
+    'Flying Tenseiken',
+    'Purple Lightning',
+    'Sky Dragon Slash',
+  ])
+  await moves.getByLabel('Move 1', { exact: true }).selectOption('Purple Lightning')
+  await moves.getByLabel('Move 1 level').fill('5')
+  await page.keyboard.press('Escape')
+  await page.locator('fieldset[data-group="Mana Egg Magic"]').getByRole('button', { name: 'Chaos Egg' }).click()
+  const egg = page.getByRole('dialog', { name: 'Chaos Egg magic' })
+  await egg.getByLabel('Chaos Egg 2', { exact: true }).selectOption('Meteor Strike')
+  await egg.getByLabel('Chaos Egg 2 level').fill('3')
+  await page.keyboard.press('Escape')
+  const event = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const out = await readFile(await (await event).path())
+  expect([out[0x5fc], out[0x5fd]]).toEqual([63, 5])
+  expect([out[0x734 + 4], out[0x734 + 5]]).toEqual([23, 3])
+})
+
 test('character stats, Hard Mode and the items behind "Show every item"', async ({ page }) => {
   await page.goto('/')
   // Thor Sword (an extra item) already over the cap: shown regardless, so the blocked download has somewhere to point
@@ -260,7 +288,7 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   const ryudo = page.locator('fieldset[data-group="Ryudo"]')
-  const level = ryudo.getByLabel('Level')
+  const level = ryudo.getByLabel('Level', { exact: true })
   const exp = ryudo.getByLabel('Exp', { exact: true })
   const remaining = ryudo.getByLabel('Remaining Exp')
   await expect(remaining).toHaveJSProperty('readOnly', true)

@@ -454,8 +454,9 @@ dialog.picker * {
 }
 
 /* The character window's Equipment button shows what is equipped: the window's width, icons side by side (without
-   the negative margin that tucks an item row's name up to its icon) */
-.equip-open {
+   the negative margin that tucks an item row's name up to its icon). Moves and Mana Egg buttons look the same */
+.equip-open,
+.picker-open {
   display: flex;
   align-items: center;
   gap: 0.25em;
@@ -465,6 +466,41 @@ dialog.picker * {
 
 .equip-open .item-icon {
   margin-right: 0;
+}
+
+/* Moves and Mana Egg magic: per slot, the ability's list and its level */
+#slots-list {
+  height: auto;
+  max-height: 60vh;
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.125em 0.25em;
+}
+
+#slots-list select,
+#slots-list input {
+  font: inherit;
+  color: #fff;
+  background: #0008;
+  border: 2px solid #8890c0;
+  text-shadow: none;
+}
+
+#slots-list select {
+  flex: 1;
+  min-width: 0;
+}
+
+#slots-list option {
+  background: #202860;
+}
+
+#slots-list input {
+  width: calc(1ch + 2em);
 }
 
 .equip-open .item-icon:first-of-type {

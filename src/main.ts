@@ -3,13 +3,17 @@ import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
 import items from './items.json'
 import {
+  ABILITIES,
   AREAS,
   CHARACTERS,
   crcMatches,
+  EGGS,
   equipOptions,
   expAgrees,
   FIELDS,
   formatFrames,
+  ITEMS,
+  type Item,
   icon,
   isPc,
   itemByRecord,
@@ -18,6 +22,7 @@ import {
   limit,
   load,
   metCharacters,
+  moveOptions,
   ROOMS,
   read,
   readName,
@@ -25,6 +30,7 @@ import {
   roomExists,
   roomName,
   roomPosition,
+  spellOptions,
   storyProgress,
   updateCrc,
   write,
@@ -133,8 +139,17 @@ const inputs = FIELDS.map((f, i) => {
   const text = document.createTextNode(f.name)
   label.append(text, input)
   if (item?.icon) label.prepend(itemIcon(item.icon))
-  // Equipment slots are set through the character's Equipment picker below; their number rows stay hidden
-  label.hidden = Boolean(f.slot)
+  // Equipment, moves and magic are set through pickers below, so their number rows stay hidden: unless the value is
+  // invalid (on load, or when the browser blocks a download over it), so it can be seen and fixed
+  if (f.slot || f.picker) {
+    label.hidden = true
+    refresh.push(() => {
+      label.hidden = input.validity.valid
+    })
+    input.addEventListener('invalid', () => {
+      label.hidden = false
+    })
+  }
   group.append(label)
   if (f.frames) {
     const show = () => {
@@ -412,6 +427,84 @@ for (const [n, c] of CHARACTERS.entries()) {
   refresh.push(summary)
   form.querySelector(`fieldset[data-group="${c}"]`)?.append(open)
 }
+
+// Moves and Mana Egg magic: a picker of slots, each an ability (save.ts ABILITIES) chosen from a list, and its level.
+// They stand in for the slots' hidden id and level inputs, which they set through their input events
+const slotsDialog = byId<HTMLDialogElement>('slots-dialog')
+const slotsList = byId('slots-list')
+const showSlotsArrows = scrollArrows(slotsList)
+const openSlots = (title: string, group: string, prefix: string, options: () => number[]) => {
+  byId('slots-title').textContent = title
+  const ids = FIELDS.flatMap((f, i) =>
+    f.group === group && f.picker && f.name.startsWith(`${prefix} `) && !f.name.endsWith(' Level')
+      ? [{ name: f.name, id: inputs[i], level: inputFor(group, `${f.name} Level`) }]
+      : [],
+  )
+  slotsList.replaceChildren(
+    ...ids.map(({ name, id, level }) => {
+      const select = document.createElement('select')
+      select.ariaLabel = name
+      const choices = [0, ...options()]
+      if (!choices.includes(id.valueAsNumber)) choices.push(id.valueAsNumber)
+      select.append(
+        ...choices.map((n) =>
+          Object.assign(document.createElement('option'), {
+            value: String(n),
+            textContent: n ? (ABILITIES[n]?.name ?? `Unknown ${n}`) : 'None',
+            title: ABILITIES[n]?.description ?? '',
+          }),
+        ),
+      )
+      select.value = id.value
+      select.addEventListener('change', () => {
+        id.value = select.value
+        id.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      const levelBox = Object.assign(document.createElement('input'), {
+        type: 'number',
+        min: '0',
+        max: level.max,
+        value: level.value,
+        required: true,
+      })
+      levelBox.ariaLabel = `${name} level`
+      levelBox.addEventListener('input', () => {
+        level.value = levelBox.value
+        level.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      const row = Object.assign(document.createElement('div'), { className: 'slot-row' })
+      row.append(select, 'Lv', levelBox)
+      return row
+    }),
+  )
+  slotsDialog.showModal()
+  slotsList.scrollTop = 0
+  showSlotsArrows() // only measurable once shown
+}
+const pickerButton = (text: string, onClick: () => void) => {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'picker-open' })
+  button.append(text)
+  button.addEventListener('click', onClick)
+  return button
+}
+// A Moves button in each character's window: their own moves (with game limits; anyone's without)
+for (const [n, c] of CHARACTERS.entries())
+  form
+    .querySelector(`fieldset[data-group="${c}"]`)
+    ?.append(
+      pickerButton('Moves', () => openSlots(`${c}'s moves`, c, 'Move', () => moveOptions(n, gameLimits.checked))),
+    )
+// and one per Mana Egg in the Mana Egg Magic window, showing its icon: any of the 40 spells in each of its 18 slots
+const eggIcon = (ITEMS['0xd71'] as Item).icon
+form.querySelector('fieldset[data-group="Mana Egg Magic"]')?.append(
+  ...EGGS.map((egg) => {
+    const button = pickerButton(`${egg} Egg`, () =>
+      openSlots(`${egg} Egg magic`, 'Mana Egg Magic', `${egg} Egg`, spellOptions),
+    )
+    button.prepend(itemIcon(eggIcon))
+    return button
+  }),
+)
 
 // Spoiler protection: a character's window shows once the story has reached them (one Roan at a time), unless
 // unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download

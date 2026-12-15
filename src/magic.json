@@ -1,0 +1,286 @@
+{
+  "1": {
+    "name": "Burn!",
+    "description": "Attack enemy with fireballs"
+  },
+  "2": {
+    "name": "Burnflame",
+    "description": "Attack with a huge pillar of fire"
+  },
+  "3": {
+    "name": "Burnstrike",
+    "description": "Attack enemy with countless firebirds"
+  },
+  "4": {
+    "name": "Hellburner",
+    "description": "Burn up enemy with hellfire"
+  },
+  "5": {
+    "name": "Howl",
+    "description": "Attack with tornado energy"
+  },
+  "6": {
+    "name": "Howlslash",
+    "description": "Attack with sharp wind blades"
+  },
+  "7": {
+    "name": "Howlnado",
+    "description": "Tornado attack that engulfs all enemies"
+  },
+  "8": {
+    "name": "Runner",
+    "description": "Boosts movement with a tailwind"
+  },
+  "9": {
+    "name": "Shhh!",
+    "description": "Blocks magic with a vacuum"
+  },
+  "10": {
+    "name": "Snooze",
+    "description": "Puts enemies to sleep with bubbles"
+  },
+  "11": {
+    "name": "Heal",
+    "description": "Restores a little HP"
+  },
+  "12": {
+    "name": "Healer",
+    "description": "Restores a lot of HP"
+  },
+  "13": {
+    "name": "Healer+",
+    "description": "Restores a whole lot of HP"
+  },
+  "14": {
+    "name": "Alhealer",
+    "description": "Restores a lot of HP"
+  },
+  "15": {
+    "name": "Resurrect",
+    "description": "Revives a fallen character"
+  },
+  "16": {
+    "name": "Tremor",
+    "description": "Call up earth energy and attack"
+  },
+  "17": {
+    "name": "Quake",
+    "description": "Attack all enemies with earth rage"
+  },
+  "18": {
+    "name": "Diggin'",
+    "description": "Ups defense with the power of earth"
+  },
+  "19": {
+    "name": "Def-Loss",
+    "description": "Drops defense with the power of earth"
+  },
+  "20": {
+    "name": "Gravity",
+    "description": "Use gravity to |gather enemies"
+  },
+  "21": {
+    "name": "BOOM!",
+    "description": "Attack with an explosion"
+  },
+  "22": {
+    "name": "BA-BOOM!",
+    "description": "Attack with a huge explosion"
+  },
+  "23": {
+    "name": "Meteor Strike",
+    "description": "Meteor attack |from the sky"
+  },
+  "24": {
+    "name": "WOW!",
+    "description": "Ups attack power"
+  },
+  "25": {
+    "name": "Zap!",
+    "description": "Attack by shooting balls of lightning"
+  },
+  "26": {
+    "name": "Zap All",
+    "description": "Lightning attack |Burns all enemies"
+  },
+  "27": {
+    "name": "GadZap",
+    "description": "Attack with holy lightning from heaven"
+  },
+  "28": {
+    "name": "DragonZap",
+    "description": "Attack with dragon lightning"
+  },
+  "29": {
+    "name": "Stram",
+    "description": "Robs strength and drops enemy defense"
+  },
+  "30": {
+    "name": "Poizn",
+    "description": "Covers a range with a poisonous gel"
+  },
+  "31": {
+    "name": "Speedy",
+    "description": "Forest life-force ups movement ability"
+  },
+  "32": {
+    "name": "Craze",
+    "description": "Confuse enemy by dropping spores"
+  },
+  "33": {
+    "name": "Cure",
+    "description": "Green power cures poison and paralysis"
+  },
+  "34": {
+    "name": "Refresh",
+    "description": "Unblocks magic/|moves"
+  },
+  "35": {
+    "name": "Halvah",
+    "description": "Cures all status abnormalities"
+  },
+  "36": {
+    "name": "Crackle",
+    "description": "Attack enemy with icicle knives"
+  },
+  "37": {
+    "name": "Crackling",
+    "description": "Attack enemies with diamond dust"
+  },
+  "38": {
+    "name": "Cold",
+    "description": "Drops movement with soul-chilling cold"
+  },
+  "39": {
+    "name": "Freeze!",
+    "description": "Drops action with bone-chilling cold"
+  },
+  "40": {
+    "name": "Fiora",
+    "description": "Magic symbol blocks enemy moves"
+  },
+  "61": {
+    "name": "Tenseiken Slash",
+    "description": "Upward slash from below  Cancel effect"
+  },
+  "62": {
+    "name": "Flying Tenseiken",
+    "description": "Uppercut slash |with Skye's help"
+  },
+  "63": {
+    "name": "Purple Lightning",
+    "description": "Deadly slash with a lightning-lit sword"
+  },
+  "64": {
+    "name": "Sky Dragon Slash",
+    "description": "The ultimate esoteric deadly slash"
+  },
+  "67": {
+    "name": "Impact Bomb",
+    "description": "Ball of light pounds enemy Cancel effect"
+  },
+  "68": {
+    "name": "Nightmare Ball",
+    "description": "Bubbles from staff put enemy to sleep"
+  },
+  "69": {
+    "name": "Droplets of Life",
+    "description": "Water of life |restores all"
+  },
+  "70": {
+    "name": "White Apocalypse",
+    "description": "Intense light reduces enemy to dust"
+  },
+  "73": {
+    "name": "Arrow Shot",
+    "description": "A single surefire shot  Cancel effect"
+  },
+  "74": {
+    "name": "Heel Crush",
+    "description": "Deadly heel attack saps enemy spirit"
+  },
+  "75": {
+    "name": "Fallen Wings",
+    "description": "Attack with wing power"
+  },
+  "76": {
+    "name": "Starving Tongue",
+    "description": "Absorb HP with tongue power"
+  },
+  "77": {
+    "name": "Spellbinding Eye",
+    "description": "Block enemy |movement"
+  },
+  "78": {
+    "name": "Grudging Claws",
+    "description": "Split enemy with claw power"
+  },
+  "79": {
+    "name": "Golden Hammer",
+    "description": "Attack with a hammer Cancel effect"
+  },
+  "80": {
+    "name": "Snowball Fight!",
+    "description": "Attack by throwing a huge snowball"
+  },
+  "81": {
+    "name": "Dragon Rise",
+    "description": "Legendary esoteric attack"
+  },
+  "82": {
+    "name": "Vitality March",
+    "description": "Cures status |disorders"
+  },
+  "85": {
+    "name": "Lotus Flower",
+    "description": "A splendid attack Cancel effect"
+  },
+  "86": {
+    "name": "Tornado",
+    "description": "A dance move that stops wind currents"
+  },
+  "87": {
+    "name": "Fast Dance-Whirl",
+    "description": "A legendary attack dance"
+  },
+  "88": {
+    "name": "Whisper to Stars",
+    "description": "Power of stars raise all variable status"
+  },
+  "91": {
+    "name": "Beast-Fang Cut",
+    "description": "Spirited axe attack  Cancel effect"
+  },
+  "92": {
+    "name": "Beast-King Blast",
+    "description": "Blast enemy with beast-soul power"
+  },
+  "93": {
+    "name": "Beast-King Smash",
+    "description": "Killer blow with all mind and body"
+  },
+  "94": {
+    "name": "Lion's Roar",
+    "description": "Heartening roar |ups attack power"
+  },
+  "97": {
+    "name": "Golden Hammer",
+    "description": "Attack with a hammer Cancel effect"
+  },
+  "98": {
+    "name": "Ice Prison",
+    "description": "Deadly slash with cold"
+  },
+  "99": {
+    "name": "True Dragon Rise",
+    "description": "True legendary esoteric attack"
+  },
+  "100": {
+    "name": "Vitality March",
+    "description": "Cures status |disorders"
+  },
+  "101": {
+    "name": "Taint of Wind",
+    "description": ""
+  }
+}

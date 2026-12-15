@@ -102,6 +102,14 @@ First Playwright run: `pnpm exec playwright install chromium`.
   bit n for character n in `CHARACTERS` order); without, any item of the type. Every real save's equipment passes
   (`tests/file.test.ts`). Both pickers share `dialog.picker`/`.picker-list`/`.picker-close` styles, `scrollArrows` and
   the close handling. Equipping doesn't touch the item counts.
+- Moves and magic: `src/magic.json` (`ABILITIES` in `save.ts`, extract script `magic()`) is `/WINDOW/XLS_DATA.AFS`
+  entry 4, 108-byte records keyed by number: spells 1-40, then each character's special moves in six-record blocks
+  from 61 (`CHARACTERS` order), name at +2, description at +68. Six move slots per character from 0x5FC (0x18 each)
+  and 18 spell slots per Mana Egg from 0x6EC (0x48 each, the item table's egg order, tutorial eggs included) are
+  4 bytes: id, level 0-5, two bytes left alone. Those `FIELDS` carry `picker` and their rows stay hidden (unless
+  invalid); the Moves button in each character window and the egg buttons in Mana Egg Magic open `#slots-dialog`, a
+  select and level per slot. `moveOptions`: the character's own moves with game limits, anyone's without. Every real
+  save's moves and spells pass (`tests/file.test.ts`).
 - Input widths: `main.ts` sets `--digits` on each number input from its field's `max` (2 for items, 10 for u32), and
   both sheets size `fieldset input` from it. The save point name fills the row instead. `AREAS` in `save.ts` names the guide's areas;
   `src/maps.json` (extract script `maps()`, from the disc's `/MAP/AAAARR.AFS` names: area, room in hex) lists every

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import items from '../src/items.json'
-import { equipOptions, FIELDS, ITEM_SAVE, ITEMS } from '../src/save'
+import { ABILITIES, equipOptions, FIELDS, ITEM_SAVE, ITEMS, moveOptions, spellOptions } from '../src/save'
 
 // src/items.json is the game's item table, ripped from the disc by scripts/extract-assets.py
 const table = items as Record<string, { name: string; description: string; type: number; icon: number }>
@@ -57,6 +57,20 @@ describe('items, against the game disc', () => {
     expect(equipOptions(3, 4, true)).not.toContain(record('Dirk'))
     expect(equipOptions(3, 9, true)).toContain(record('Holy Egg'))
     expect(equipOptions(3, 8, false)).not.toContain(record('Holy Egg'))
+  })
+
+  it("lists each character's own special moves, and the 40 spells", () => {
+    const names = (ids: number[]) => ids.map((n) => ABILITIES[n].name)
+    expect(names(moveOptions(0, true))).toEqual([
+      'Tenseiken Slash',
+      'Flying Tenseiken',
+      'Purple Lightning',
+      'Sky Dragon Slash',
+    ])
+    expect(names(moveOptions(5, true))).toContain("Lion's Roar")
+    expect(moveOptions(0, false)).toContain(moveOptions(5, true)[0])
+    expect(spellOptions()).toHaveLength(40)
+    expect(ABILITIES[1]).toEqual({ name: 'Burn!', description: 'Attack enemy with fireballs' })
   })
 
   it("has a menu icon on public/ui/items.png's 9 x 6 cells for every item", () => {
