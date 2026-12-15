@@ -3,6 +3,7 @@
 ## Kieran
 
 - Make local mode which looks at your saves in retroarch or steam
+- Thematic tooltips
 
 ## Check in the game
 
@@ -65,22 +66,16 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 ## UX ideas (from the UX audit)
 
 - [ ] Masonry layout: windows no longer stretch, but a grid row is still as tall as its tallest window, so the page
-  stays long (about 5,800px with a late save). CSS columns would pack them but flow top to bottom (characters down
+  stays long (about 5,100px with a late save, 5,800 before the egg and book windows merged). CSS columns would pack them but flow top to bottom (characters down
   one column); wait for `grid-lanes`/masonry, or order the windows by hand.
-- [ ] "Max" buttons: all items to 99, a character to level 99, every egg spell and book skill to Lv 5 (within game
-  limits unless "Allow dangerous edits").
 - [ ] A problems list by Download: the browser shows one bubble for the first invalid field, which may be off screen.
   List them all ("Ryudo Exp, Holy Egg count") as links.
-- [ ] Merge windows: a Magic / Skills button on each egg and book row instead of the separate Mana Egg Magic and
-  Skill Books windows.
-- [ ] Equipment, Moves and Skills on one row in each character window, not three stacked full-width buttons.
 - [ ] Section headings or jump links (Characters, Items, Abilities).
 - [ ] Tooltips carry real information (options, item descriptions) but don't show on touch screens: a visible note
   under the options, and item descriptions on tap.
-- [ ] Empty state: where saves live (RetroArch, Steam, a VMU dump) and that the file never leaves the browser.
-- [ ] Download keeps the original file name, so it's easy to overwrite the only copy: say "keep your original" by it.
 - [ ] Per-row reset (Reset all exists).
-- [ ] 320px wide screens still overflow by about 38px (360 and up fit).
+- [ ] 320px wide screens still overflow by about 38px (360 and up fit), and at 390 a character's HP/MP/SP value and
+  max wrap onto two lines.
 
 ## Known shortcuts (`ponytail:` comments)
 

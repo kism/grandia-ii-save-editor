@@ -293,6 +293,11 @@ describe('save', () => {
     updateCrc(view)
     expect(readName(view)).toBe('SOMEWHERE ELSE')
     expect(bytes.slice(0, 0x280)).toEqual(header)
+    // Any other length means the file was damaged, every offset after the damage moved
+    const longer = new Uint8Array(bytes.length + 243)
+    longer.set(bytes)
+    expect(() => load(longer)).toThrow('This PC save is 4851 bytes, not 4608, so it looks damaged')
+    expect(() => load(bytes.subarray(0, MIN_SIZE))).toThrow(/looks damaged/)
   })
 })
 

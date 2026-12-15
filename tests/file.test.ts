@@ -83,7 +83,10 @@ describe('openFile', () => {
 // load with a matching CRC, and packing it back unedited must give the exact same bytes
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)]))
-const real = existsSync('saves') ? files('saves').filter((f) => /\.(vms|dci|bin)$/i.test(f)) : []
+// Saves edited outside the game (in an edited/ folder) break its rules, so they're left out
+const real = existsSync('saves')
+  ? files('saves').filter((f) => /\.(vms|dci|bin)$/i.test(f) && !/\bedited\//.test(f))
+  : []
 
 describe.skipIf(!real.length)('real saves in saves/', () => {
   it.each(real)('%s loads with a matching CRC and packs back byte for byte', (path) => {

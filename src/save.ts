@@ -754,6 +754,7 @@ const NAME_OFFSET = 0x294
 const NAME_LENGTH = 0x20
 // Past story progress (0xEBC, 2 bytes), the furthest anything the editor reads reaches. Real saves are 0x1200
 export const MIN_SIZE = 0xebe
+export const PC_SIZE = 9 * 512
 
 // A .dci is the save's 32-byte VMU directory entry (0x33 for a data file), then the save with every 4-byte word
 // reversed. A .VMS is whole 512-byte blocks, so the length and that first byte tell them apart.
@@ -816,6 +817,10 @@ export function load(bytes: Uint8Array) {
   if (bytes.length < DATA + MAGIC.length || ascii(bytes, DATA, MAGIC.length) !== MAGIC)
     throw new Error('This says it is Grandia II, but its game data is missing or in an unknown layout')
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  // A PC save's header doesn't say how long it is, but the game always writes 9 blocks (as the Dreamcast does). Any
+  // other length is a damaged file, such as one with bytes pasted into it, where every offset after the paste is off
+  if (isPc(view) && bytes.length !== PC_SIZE)
+    throw new Error(`This PC save is ${bytes.length} bytes, not ${PC_SIZE}, so it looks damaged`)
   const expected = isPc(view) ? MIN_SIZE : Math.max(usedLength(bytes), MIN_SIZE)
   if (bytes.length < expected)
     throw new Error(`The save is cut short (${bytes.length} of ${expected} bytes). Was the download incomplete?`)

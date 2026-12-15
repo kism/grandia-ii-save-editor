@@ -86,6 +86,14 @@ fieldset {
   filter: brightness(1.4);
 }
 
+/* `SAVES=<dir> pnpm dev` only: that folder's saves, one row each */
+#local-saves:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  margin-top: 1em;
+}
+
 form:not([hidden]) {
   display: grid;
   /* As narrow as the widest row allows (an item name, icon and count; Play Time and its frame count) */
@@ -298,6 +306,11 @@ fieldset.changed > legend {
 /* After the checkbox rule, whose margin: 0 it overrides: a row with an icon pushes its input or checkbox right */
 fieldset label .item-icon ~ input {
   margin-left: auto;
+}
+
+/* unless an egg's or book's Magic/Skills button (.row-open) is doing the pushing, which would split the space */
+fieldset label .row-open ~ input {
+  margin-left: 0;
 }
 
 /* Swaps this sheet for boring.css (main.ts), styled like the download button */
@@ -526,6 +539,27 @@ dialog.picker * {
   margin-right: 0;
 }
 
+/* A character's Equipment, Moves, Skills and Max: one row, wrapping where the window is too narrow */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 0.5em;
+}
+
+.button-row .equip-open,
+.button-row .picker-open {
+  flex: 1 1 auto;
+  width: auto;
+  margin-top: 0;
+}
+
+/* An egg's Magic and a book's Skills, on its row between the name and the checkbox */
+.row-open {
+  margin-left: auto;
+  padding: 0 0.25em;
+}
+
 /* Moves and Mana Egg magic: per slot, the ability's list and its level */
 #slots-list {
   height: auto;
@@ -592,4 +626,18 @@ dialog.picker * {
 
 #file::file-selector-button:hover {
   background: #303880;
+}
+
+#local-saves button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0.125em 0.25em;
+  cursor: pointer;
+}
+
+#local-saves button:hover,
+#local-saves button:focus-visible {
+  background: #202860;
 }

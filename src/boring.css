@@ -37,6 +37,15 @@ main {
   background: #e6f4ea;
 }
 
+/* `SAVES=<dir> pnpm dev` only: that folder's saves, one row each */
+#local-saves:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.25em;
+  margin-top: 1em;
+}
+
 form:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
@@ -188,6 +197,26 @@ fieldset.changed > legend {
 .picker-open {
   display: block;
   margin-top: 0.5em;
+}
+
+/* A character's Equipment, Moves, Skills and Max: one row, wrapping where the window is too narrow */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 0.5em;
+}
+
+.button-row .equip-open,
+.button-row .picker-open {
+  flex: 1 1 auto;
+  width: auto;
+  margin-top: 0;
+}
+
+/* An egg's Magic and a book's Skills, on its row between the name and the checkbox */
+.row-open {
+  margin-left: auto;
 }
 
 #equip-list small {

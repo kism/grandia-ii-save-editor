@@ -13,9 +13,9 @@ import {
   equipOptions,
   expAgrees,
   FIELDS,
+  type Field,
   formatFrames,
   ITEMS,
-  type Item,
   icon,
   isPc,
   itemByRecord,
@@ -123,14 +123,17 @@ for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog.picker
     if (e.target === dialog) dialog.close()
   })
 }
-// One fieldset per group, one number input per field
+// One fieldset per group, one number input per field. Egg magic and book skills have no window of their own: their
+// rows are hidden (set through pickers), and each egg's and book's row in the Eggs and Books windows opens them
+const WINDOW: Record<string, string> = { 'Mana Egg Magic': 'Eggs', 'Skill Books': 'Books' }
+const windowOf = (f: Field) => WINDOW[f.group] ?? f.group
 let lastLabel: HTMLLabelElement | undefined
 const inputs = FIELDS.map((f, i) => {
-  let group = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${f.group}"]`)
+  let group = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${windowOf(f)}"]`)
   if (!group) {
     group = document.createElement('fieldset')
-    group.dataset.group = f.group
-    const legend = Object.assign(document.createElement('legend'), { textContent: f.group })
+    group.dataset.group = windowOf(f)
+    const legend = Object.assign(document.createElement('legend'), { textContent: windowOf(f) })
     // style.css shows the character's portrait from the game beside the name; King Roan is Roan's face
     if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
     group.append(legend)
@@ -538,32 +541,58 @@ const pickerButton = (text: string, onClick: () => void) => {
   button.addEventListener('click', onClick)
   return button
 }
-// A Moves button in each character's window
-for (const [n, c] of CHARACTERS.entries())
-  form.querySelector(`fieldset[data-group="${c}"]`)?.append(
+// "Max": everything in a window at the game's limit, whether or not dangerous edits are allowed: item counts 99, books
+// and eggs owned, a character's level (Exp follows), stats and skill slots, and the level of every move, spell and
+// skill a slot holds. Equipment, equipped skills and hidden extra items are left alone. Set as if typed, so the change
+// marks, Reset all and the level/Exp link all follow
+const maxButton = (group: string) => {
+  const targets = FIELDS.flatMap((f, i) => {
+    if (windowOf(f) !== group || f.slot || f.picker === 'equipped') return []
+    if (f.gameMax === undefined && !ITEMS[`0x${f.offset.toString(16)}`]) return []
+    const id = f.picker && f.name.endsWith(' Level') ? inputFor(f.group, f.name.slice(0, -' Level'.length)) : undefined
+    return [{ f, input: inputs[i], id }]
+  })
+  if (!targets.length) return []
+  const button = pickerButton('Max', () => {
+    for (const { f, input, id } of targets)
+      if ((!f.extra || allItems.checked) && (!id || id.valueAsNumber)) setInput(input, String(limit(f, true)))
+  })
+  button.title = "Everything in this window at the game's limit"
+  button.ariaLabel = `Max ${group}`
+  return [button]
+}
+// Each character's Equipment, Moves, Skills and Max on one wrapping row
+for (const [n, c] of CHARACTERS.entries()) {
+  const group = form.querySelector(`fieldset[data-group="${c}"]`) as HTMLFieldSetElement
+  const row = Object.assign(document.createElement('div'), { className: 'button-row' })
+  row.append(
+    group.querySelector('.equip-open') as HTMLButtonElement,
     pickerButton('Moves', () => openSlots(`${c}'s moves`, c, 'Move', 'moves', n)),
     pickerButton('Skills', () => openSkills(c)),
+    ...maxButton(c),
   )
-// and one per Mana Egg in the Mana Egg Magic window, showing its icon: 18 spell slots each
-const eggIcon = (ITEMS['0xd71'] as Item).icon
-form.querySelector('fieldset[data-group="Mana Egg Magic"]')?.append(
-  ...EGGS.map((egg, i) => {
-    const button = pickerButton(`${egg} Egg`, () =>
-      openSlots(`${egg} Egg magic`, 'Mana Egg Magic', `${egg} Egg`, 'magic', i),
-    )
-    button.prepend(itemIcon(eggIcon))
-    return button
-  }),
-)
-// and one per book in the Skill Books window, with its icon: 6 skill slots each
-form.querySelector('fieldset[data-group="Skill Books"]')?.append(
-  ...BOOKS.map((book, i) => {
-    const button = pickerButton(book, () => openSlots(book, 'Skill Books', book, 'skills', i))
-    const item = itemByRecord(BOOK_RECORD + i)
-    if (item) button.prepend(itemIcon(item.icon))
-    return button
-  }),
-)
+  group.append(row)
+}
+// Every other window with something to max (items, books, eggs) gets the button at its foot
+for (const group of new Set(FIELDS.map(windowOf)))
+  if (!CHARACTERS.includes(group)) form.querySelector(`fieldset[data-group="${group}"]`)?.append(...maxButton(group))
+// Each egg's magic (18 spell slots) and each book's skills (6) from a button on its row. The row's inputs keep just the
+// item's name, which the label would otherwise take the button's into
+const rowButton = (group: string, item: string, text: string, onClick: () => void) => {
+  const input = inputFor(group, item)
+  for (const control of input.labels?.[0].querySelectorAll('input') ?? []) control.ariaLabel = item
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'row-open' })
+  button.textContent = text
+  button.ariaLabel = `${item} ${text.toLowerCase()}`
+  button.addEventListener('click', onClick)
+  input.before(button)
+}
+for (const [i, egg] of EGGS.entries())
+  rowButton('Eggs', `${egg} Egg`, 'Magic', () =>
+    openSlots(`${egg} Egg magic`, 'Mana Egg Magic', `${egg} Egg`, 'magic', i),
+  )
+for (const [i, book] of BOOKS.entries())
+  rowButton('Books', book, 'Skills', () => openSlots(book, 'Skill Books', book, 'skills', i))
 
 // Story progress: shown in Metadata as the last story point reached, named by the guide where it can be, and the room
 // that sets it (only ever what the player has seen, so no spoiler). Editable in the Location and Story window
@@ -633,9 +662,9 @@ function showIcon(view?: DataView) {
 }
 
 // The opened file's VMS, and how to pack the edit back into the same kind of file (file.ts)
-let original: (Opened & { name: string }) | undefined
+let original: (Opened & { name: string; local?: true }) | undefined
 
-async function open(file: File) {
+async function open(file: File, local?: true) {
   if (unsaved && !confirm(`Discard your changes to ${original?.name}? They haven't been downloaded.`)) {
     fileInput.value = ''
     return
@@ -651,17 +680,21 @@ async function open(file: File) {
     refreshAll()
     unsaved = false
     showChanges()
-    original = { ...opened, name: file.name }
+    original = { ...opened, name: file.name, local }
+    downloadButton.textContent = local ? 'Save to the SAVES folder' : 'Download edited save'
     showIcon(view)
     form.hidden = false
     status.textContent = `Loaded ${opened.source ?? file.name}`
+    // The download takes the same name, so it's easy to save over the only copy
+    if (!local) status.textContent += '. Keep a copy of the original: the download has the same name'
     if (!crcMatches(view))
       status.textContent += `. Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it`
   } catch (e) {
     showIcon()
     form.hidden = true
     status.textContent = e instanceof Error ? e.message : String(e)
-  }
+  } // Where saves live, until one is open
+  byId('help').hidden = !form.hidden
 }
 
 // What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
@@ -724,6 +757,7 @@ form.addEventListener('submit', (e) => {
     })
     writeName(view, nameInput.value)
     updateCrc(view)
+    if (import.meta.env.DEV && original.local) return saveLocal(original.name, original.pack(bytes))
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([original.pack(bytes)]))
     a.download = original.name
@@ -734,3 +768,40 @@ form.addEventListener('submit', (e) => {
     status.textContent = `Could not save: ${err instanceof Error ? err.message : err}`
   }
 })
+
+// `SAVES=<dir> pnpm dev` (scripts/saves-dir.ts): that folder's saves as buttons, and saving writes back into it.
+// Vite leaves all this out of the build
+if (import.meta.env.DEV) {
+  fetch('/__saves').then(async (res) => {
+    if (!res.ok || !res.headers.get('Content-Type')?.includes('json')) return
+    const list = byId<HTMLElement>('local-saves')
+    for (const name of (await res.json()) as string[]) {
+      const bytes = new Uint8Array(await (await fetch(`/__saves/${encodeURIComponent(name)}`)).arrayBuffer())
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = name
+      try {
+        button.textContent += ` ${readName(load(openFile(bytes).vms))}`
+      } catch {}
+      button.addEventListener('click', async () => {
+        const fresh = await (await fetch(`/__saves/${encodeURIComponent(name)}`)).arrayBuffer()
+        open(new File([fresh], name), true)
+      })
+      list.append(button)
+    }
+    list.hidden = false
+  })
+}
+
+async function saveLocal(name: string, bytes: Uint8Array<ArrayBuffer>) {
+  const res = await fetch(`/__saves/${encodeURIComponent(name)}`, { method: 'PUT', body: new Blob([bytes]) })
+  if (!res.ok) {
+    status.textContent = `Could not save: ${await res.text()}`
+    return
+  }
+  const { path, backup } = await res.json()
+  // The file now holds what the form shows, so nothing differs from it any more
+  for (const input of [nameInput, ...inputs]) input.defaultValue = input.value
+  unsaved = showChanges()
+  status.textContent = `Saved over ${path} (the original is in ${backup})`
+}

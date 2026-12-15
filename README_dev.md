@@ -14,6 +14,7 @@ dependency needs one, `pnpm install` stops and names it, then approve it with `p
 
 ```bash
 pnpm dev                     # vite dev server
+SAVES=<dir> pnpm dev         # the same, listing that folder's saves (below)
 pnpm lint                    # biome check (pnpm format to fix)
 pnpm typecheck               # tsc
 pnpm test                    # vitest run, unit tests in tests/
@@ -75,6 +76,14 @@ Production is served at <https://grandia-ii-save-editor.autist.network>. Non-pro
 
 The domains are the `routes` in `wrangler.jsonc`. Deploys replace every custom domain on the Worker with that list,
 so add domains there, not in the dashboard.
+
+## Editing a folder of saves in place
+
+`SAVES=<dir> pnpm dev` (for the PC version, `SAVES="…/Grandia II Anniversary Edition/data/saves" pnpm dev`) lists
+the folder's `.VMS`, `.dci` and VMU images under the drop box, each with its save point name. Click one to open it;
+the Download button becomes "Save to the SAVES folder" and writes the edit back into that file. Every save first copies
+what the file held to `<name>.<local time>.bak` (`GRANDIA2_000.VMS.2026-12-15T17-32-05.bak`), so each version is
+kept. This is the dev server only (`scripts/saves-dir.ts`): the build and the deployed site don't have it.
 
 ## Testing saves in Flycast (RetroArch)
 

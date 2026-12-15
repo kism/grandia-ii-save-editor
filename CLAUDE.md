@@ -12,6 +12,7 @@ pnpm (version pinned in `package.json` `packageManager`), Node from `.nvmrc`.
 
 ```bash
 pnpm dev                 # vite dev server
+SAVES=<dir> pnpm dev     # ...listing that folder's saves; saving writes back, old file kept as .<time>.bak
 pnpm lint                # biome check (pnpm format to fix)
 pnpm typecheck           # tsc (Vite doesn't typecheck)
 pnpm test                # vitest, tests/**/*.test.ts in Node
@@ -50,7 +51,8 @@ texture when hunting for new art.
 - The VMS header's CRC (0x46, CRC-16/CCITT XMODEM over the used bytes with the field zeroed) is rewritten by
   `updateCrc`, last, before every download. `writeName` also rewrites the header description at 0x10 as the game does.
 - PC saves share the data from 0x280 but not the header (icon count 0, no CRC or size, junk in 0x90-0x27F). `isPc`
-  spots them, and CRC, length, icon and description are then left alone.
+  spots them, and CRC, icon and description are then left alone. Their length must be exactly `PC_SIZE` (4608), as
+  the game writes it; anything else is damaged. The PC version also loads Dreamcast-format saves.
 - Downloads write into a copy of the original bytes, so undocumented bytes survive. An unedited download of any real
   save is byte for byte identical (`tests/file.test.ts`).
 
@@ -72,7 +74,11 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
   reappears only if its value is invalid, so the browser's validation can point at it.
 - Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
   yellow arrows instead of scrollbars): Search locations, `#equip-dialog` (Equipment), `#slots-dialog` (Moves, Skills,
-  each Mana Egg and skill book).
+  and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
+  hidden rows in Eggs and Books, where each row has its picker button.
+- "Max" in each window sets everything there to the game's limit (always `gameMax`, even with dangerous edits) through
+  `setInput`, so the level/Exp link and change marks follow. It skips equipment, equipped skills, empty ability slots
+  and hidden extra items.
 - "Allow dangerous edits" (`#dangerous`, off by default) is the single switch for:
   - game limits: off means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again).
     Books and eggs 1, level 99, HP 9999, stats 999, skill slots 6, item counts 99 always (more crashes the game when
@@ -86,7 +92,8 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
-Each was checked against every real save in the gitignored `saves/` (`tests/file.test.ts`, skipped in CI):
+Each was checked against every real save in the gitignored `saves/` (`tests/file.test.ts`, skipped in CI; saves edited
+outside the game go in an `edited/` folder, which it skips):
 
 - `items.json`: the item table (`/WINDOW/XLS_DATA.AFS` entry 7), keyed by save offset; an item's record number is its
   offset less 0xAB4, which is what equipment slots and skill-book slots store. Carries names, descriptions, menu icon
