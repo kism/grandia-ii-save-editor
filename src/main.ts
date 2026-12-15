@@ -33,6 +33,7 @@ import {
   roomName,
   roomPosition,
   SKILLS,
+  STORY,
   storyPoint,
   storyProgress,
   updateCrc,
@@ -83,10 +84,10 @@ const refresh: (() => void)[] = []
 // Each option's detail is its label's tooltip; on the checkbox too, so screen readers say it
 for (const option of document.querySelectorAll<HTMLLabelElement>('.option'))
   if (option.control) option.control.title = option.title
-const gameLimits = byId<HTMLInputElement>('game-limits')
+// "Allow dangerous edits": off, the game's limits apply and the Location and Story window is hidden
+const dangerous = byId<HTMLInputElement>('dangerous')
 const allItems = byId<HTMLInputElement>('all-items')
 const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')
-const editLocation = byId<HTMLInputElement>('edit-location')
 // Which characters the loaded save has met (save.ts metCharacters)
 let met: string[] = []
 
@@ -174,7 +175,7 @@ const inputs = FIELDS.map((f, i) => {
     const box = Object.assign(document.createElement('input'), { id: `field-${i}-box`, type: 'checkbox' })
     label.append(box)
     const sync = () => {
-      const useBox = limit(f, gameLimits.checked) === 1 && Number(input.value) <= 1
+      const useBox = limit(f, !dangerous.checked) === 1 && Number(input.value) <= 1
       box.hidden = !useBox
       input.hidden = useBox
       box.checked = input.value === '1'
@@ -200,10 +201,10 @@ for (const c of CHARACTERS) {
   const exp = inputFor(c, 'Exp')
   const remaining = inputFor(c, 'Remaining Exp')
   const check = () => {
-    remaining.readOnly = gameLimits.checked
+    remaining.readOnly = !dangerous.checked
     const agrees = expAgrees(level.valueAsNumber, exp.valueAsNumber, remaining.valueAsNumber)
     exp.setCustomValidity(
-      gameLimits.checked && !agrees ? `Doesn't fit level ${level.value} and Remaining Exp: change Exp or Level` : '',
+      !dangerous.checked && !agrees ? `Doesn't fit level ${level.value} and Remaining Exp: change Exp or Level` : '',
     )
   }
   const set = (n: number) => {
@@ -211,7 +212,7 @@ for (const c of CHARACTERS) {
     remaining.value = String(remainingExp(n))
   }
   exp.addEventListener('input', () => {
-    if (gameLimits.checked && Number.isInteger(exp.valueAsNumber) && exp.valueAsNumber >= 0) {
+    if (!dangerous.checked && Number.isInteger(exp.valueAsNumber) && exp.valueAsNumber >= 0) {
       level.value = String(levelFor(exp.valueAsNumber))
       remaining.value = String(remainingExp(exp.valueAsNumber))
     }
@@ -219,7 +220,7 @@ for (const c of CHARACTERS) {
   })
   level.addEventListener('input', () => {
     const n = level.valueAsNumber
-    if (gameLimits.checked && Number.isInteger(n) && n >= 1 && n <= LEVEL_EXP.length) {
+    if (!dangerous.checked && Number.isInteger(n) && n >= 1 && n <= LEVEL_EXP.length) {
       // Keep Exp if it's already within the level
       if (levelFor(exp.valueAsNumber) !== n) set(LEVEL_EXP[n - 1])
       else remaining.value = String(remainingExp(exp.valueAsNumber))
@@ -231,7 +232,7 @@ for (const c of CHARACTERS) {
 
 // Location: area and room in hex, as the guide and the disc's map files name them, each with its name. Changing
 // them to a room the disc has no map for is invalid (the room a save loads in is left alone). The window shows only
-// while "Edit location" is ticked; unticking it puts both back as the save had them. Moving also renames the save
+// while "Allow dangerous edits" is ticked; unticking it puts both back as the save had them. Moving also renames the save
 // point to the new room, unless the name was already something other than the old room's
 const area = inputFor('Location', 'Area')
 const room = inputFor('Location', 'Room')
@@ -340,9 +341,9 @@ for (const input of [area, room])
     followRoom()
     showLocation()
   })
-editLocation.addEventListener('change', () => {
-  if (editLocation.checked) return
-  for (const name of ['Area', 'Room', 'X', 'Y', 'Z']) {
+dangerous.addEventListener('change', () => {
+  if (dangerous.checked) return
+  for (const name of ['Story', 'Area', 'Room', 'X', 'Y', 'Z']) {
     const input = inputFor('Location', name)
     input.value = input.defaultValue
   }
@@ -351,7 +352,7 @@ editLocation.addEventListener('change', () => {
 })
 refresh.push(showLocation, () => {
   shownRoomName = roomName(area.valueAsNumber, room.valueAsNumber)
-  locationGroup.hidden = !editLocation.checked
+  locationGroup.hidden = !dangerous.checked
 })
 
 // Equipment: each character window's Equipment button (showing what is equipped) opens a picker like Search
@@ -388,7 +389,7 @@ const showSlots = () =>
   )
 const showItems = () => {
   const { field, input } = equipping.slots[equipping.slot]
-  const records = [0, ...equipOptions(equipping.character, field.slot ?? 0, gameLimits.checked)]
+  const records = [0, ...equipOptions(equipping.character, field.slot ?? 0, !dangerous.checked)]
   equipList.replaceChildren(
     ...records.map((record) => {
       const button = record ? itemRow(record) : itemRow(0, 'Nothing')
@@ -486,7 +487,7 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
     title,
     ids.map(({ name, id, level }, j) => {
       const label = (a: number) => (a ? (names[a]?.name ?? `Unknown (${a})`) : 'None')
-      const options = abilityOptions(kind, n, j, gameLimits.checked)
+      const options = abilityOptions(kind, n, j, !dangerous.checked)
       const choices = options.map((a): [string, string, string] => [String(a), label(a), names[a]?.description ?? ''])
       const current = id.valueAsNumber
       if (!options.includes(current)) choices.push([String(current), `${label(current)} (not the game's)`, ''])
@@ -513,7 +514,7 @@ const openSkills = (c: string) => {
     for (let j = 0; j < 6; j++) {
       const skill = SKILLS[inputFor('Skill Books', `${book} ${j + 1}`).value]
       const level = inputFor('Skill Books', `${book} ${j + 1} Level`).valueAsNumber
-      if (skill && (level > 0 || !gameLimits.checked))
+      if (skill && (level > 0 || !!dangerous.checked))
         choices.push([`${BOOK_RECORD + i}:${j}`, `${skill.name} Lv ${level} (${book})`, skill.description])
     }
   })
@@ -567,16 +568,40 @@ form.querySelector('fieldset[data-group="Skill Books"]')?.append(
   }),
 )
 
-// Story progress, read only: the last story point reached, named by the guide where it can be, and the room that
-// sets it. Only ever what the player has already seen, so no spoiler
+// Story progress: shown in Metadata as the last story point reached, named by the guide where it can be, and the room
+// that sets it (only ever what the player has seen, so no spoiler). Editable in the Location and Story window
 const storyOutput = byId<HTMLOutputElement>('story')
-const showStory = (progress: number) => {
-  const point = storyPoint(progress)
+const storyInput = inputFor('Location', 'Story')
+const storySelect = byId<HTMLSelectElement>('story-select')
+// "Elena joined the party at CARBO VILLAGE (3200)": the last story point reached, the guide's words where it has them
+const storyLabel = (at: number) => {
+  const point = storyPoint(at)
   const room = point?.rooms[0]
   const where = room ? placeName(...room) : 'no room'
   const text = !point ? 'Before the story' : `${point.exact ? '' : 'After: '}${point.event ?? 'A scene'} at ${where}`
-  storyOutput.value = `${text} (${progress.toString(16).toUpperCase().padStart(4, '0')})`
+  return `${text} (${at.toString(16).toUpperCase().padStart(4, '0')})`
 }
+// Story, under "Allow dangerous edits": any point the scripts set (and the loaded value, if it isn't one)
+const showStorySelect = () => {
+  const at = storyInput.valueAsNumber
+  const points = STORY.map((p) => p.at)
+  if (!points.includes(at)) points.push(at)
+  storySelect.replaceChildren(
+    ...points
+      .sort((a, b) => a - b)
+      .map((p) => Object.assign(document.createElement('option'), { value: String(p), textContent: storyLabel(p) })),
+  )
+  storySelect.value = String(at)
+}
+storySelect.addEventListener('change', () => {
+  storyInput.value = storySelect.value
+  storyInput.dispatchEvent(new Event('input', { bubbles: true }))
+})
+const showStory = () => {
+  storyOutput.value = storyLabel(storyInput.valueAsNumber)
+}
+storyInput.addEventListener('input', showStory)
+refresh.push(showStorySelect, showStory)
 
 // Spoiler protection: a character's window shows once the story has reached them (one Roan at a time), unless
 // unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download
@@ -587,16 +612,16 @@ refresh.push(() => {
   }
 })
 
-// "Game limits" checkbox: on, fields with a gameMax (books, eggs) cap at what regular play allows. The native max
-// flags values over it and blocks the download; write() checks again
-gameLimits.addEventListener('change', () => {
+// Game limits, while "Allow dangerous edits" is off: fields with a gameMax (books, eggs) cap at what regular play
+// allows. The native max flags values over it and blocks the download; write() checks again
+dangerous.addEventListener('change', () => {
   FIELDS.forEach((f, i) => {
-    inputs[i].max = String(limit(f, gameLimits.checked))
+    inputs[i].max = String(limit(f, !dangerous.checked))
   })
   for (const r of refresh) r()
 })
 for (const r of refresh) r()
-for (const box of [allItems, hideSpoilers, editLocation])
+for (const box of [allItems, hideSpoilers])
   box.addEventListener('change', () => {
     for (const r of refresh) r()
   })
@@ -627,7 +652,6 @@ async function open(file: File) {
     })
     nameInput.defaultValue = nameInput.value = readName(view)
     met = metCharacters(storyProgress(view))
-    showStory(storyProgress(view))
     for (const r of refresh) r()
     downloadButton.classList.remove('changed')
     original = { ...opened, name: file.name }
@@ -675,7 +699,7 @@ form.addEventListener('submit', (e) => {
     const bytes = original.vms.slice()
     const view = load(bytes)
     FIELDS.forEach((f, i) => {
-      write(view, f, inputs[i].valueAsNumber, gameLimits.checked)
+      write(view, f, inputs[i].valueAsNumber, !dangerous.checked)
     })
     writeName(view, nameInput.value)
     updateCrc(view)

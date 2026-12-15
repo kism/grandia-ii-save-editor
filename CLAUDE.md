@@ -66,7 +66,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
   `story_points()`) lists the 388 values set (10000 a new game to 41800), each with the rooms that set it (nearly
   always one) and, for 144, the guide's "Plot Events" description (read from `dump/othersteam.txt` if present).
   Metadata's read-only Story row shows the last point reached and its room. Every real save sits on one, and every
-  `JOINS` value is one.
+  `JOINS` value is one. Story is a `FIELDS` entry (`bigEndian`, hidden row) set by `#story-select` in the Location
+  and Story window: the 388 points. That select sits in a div, not a `<label>` (a label would take every option's
+  text into its name), and keeps the WOFF text, which bitmapText.ts can't draw for a select.
 - HP, MP and SP: `FIELDS` lists the value before its "Max", and `main.ts` puts the "Max" input on the value's row as
   "HP value / max", each input with its own `aria-label`.
 - `MIN_SIZE` covers everything the editor reads, up to story progress at 0xEBC.
@@ -77,9 +79,10 @@ First Playwright run: `pnpm exec playwright install chromium`.
   and its menu icon (`icon`, the record's byte 62) as a `.item-icon` cell of `public/ui/items.png`: the top left of
   `/WINDOW/F_WINTEX.AFS` entry 10 (palette entry 0), 26px cells, 9 to a row.
 - Location: area (0xEB9) and room (0xEB8), plus the player position X/Y/Z (`f32` fields at 0x2E0, step "any" so an
-  untouched float writes back byte for byte), in a window shown only while "Edit location" (`#edit-location`) is
-  ticked, with a warning, since the position isn't moved with the room. Unticking puts all five back as loaded, so
-  the hidden window can't hold a change, and only a changed room is checked (an unlisted room a save loads in is fine).
+  untouched float writes back byte for byte), and story progress, in the Location and Story window, shown only while
+  "Allow dangerous edits" (`#dangerous`) is ticked, with a warning, since the position isn't moved with the room.
+  Unticking puts all six back as loaded, so the hidden window can't hold a change, and only a changed room is checked
+  (an unlisted room a save loads in is fine). That one checkbox also lifts the game limits (below): off by default.
 - Room names: `src/room-names.json` (`roomName` in `save.ts`), scraped by the extract script's `room_names()` from the
   PC version's uncompressed map scripts (`dump/Grandia II Anniversary Edition/data/afs/map/AARR/AARR.mdt`; the
   Dreamcast's are compressed in an unknown LZ variant). A map's first non-exit text label is its name, the one the
@@ -150,9 +153,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
   `aria-pressed`) disables the page's own stylesheets, adds `src/boring.css` (the plain pre-theme sheet) and stops the
   bitmap text.
 - Item caps: 99 (more crashes the game when selling), always. Fields can also have a `gameMax`, applied by
-  `limit(f, gameLimits)` while the "Game limits" checkbox (`#game-limits`, on by default) is ticked: books and eggs 1
+  `limit(f, gameLimits)` while "Allow dangerous edits" (`#dangerous`, off by default) is unticked: books and eggs 1
   (regular play gives one of each), level 99, HP 9999, other stats 999, skill slots 6. `main.ts` sets each input's
-  native `max` from it and passes it to `write()`. A field whose limit is 1 (books and eggs while it's ticked, Hard
+  native `max` from it and passes it to `write()`. A field whose limit is 1 (books and eggs within game limits, Hard
   Mode always) shows a checkbox instead of its number input; the hidden number input stays the value read and
   written, and comes back (invalid) if the save holds more than one.
 

@@ -23,33 +23,34 @@
       <form id="editor" hidden>
         <!-- Short names; the detail is each one's tooltip. Their own grid puts them in a row when there is room -->
         <div class="options">
-          <label class="option" title="One of each book and egg, stats within the game's caps"
-            ><input type="checkbox" id="game-limits" checked /> Game limits</label
-          >
           <label class="option" title="Show every item, not just the useful ones"
             ><input type="checkbox" id="all-items" /> Show every item</label
           >
           <label class="option" title="Hide characters you haven't met yet"
             ><input type="checkbox" id="hide-spoilers" checked /> Hide spoilers</label
           >
-          <label class="option" title="Dangerous: can leave the game stuck"
-            ><input type="checkbox" id="edit-location" /> Edit location</label
+          <label
+            class="option"
+            title="Lifts the game's limits (stats, books and eggs, equipment, moves, magic and skills) and lets you change location and story. Can leave the game stuck"
+            ><input type="checkbox" id="dangerous" /> Allow dangerous edits</label
           >
         </div>
         <button type="submit">Download edited save</button>
         <fieldset data-group="Metadata">
           <legend>Metadata</legend>
           <label>Save Point Name <input id="name" maxlength="32" pattern="[ -~]*" /></label>
-          <label title="The story is one counter that only goes up. Read only: changing it alone can soft-lock the game"
+          <label title="The story is one counter that only goes up. Change it under Allow dangerous edits"
             >Story <output id="story"></output
           ></label>
         </fieldset>
         <fieldset data-group="Location">
-          <legend>Location</legend>
+          <legend>Location and Story</legend>
           <p class="warning">
             Changes where the save loads. A room with a save point puts you on it; elsewhere X, Y, Z (Y is height) stay
-            as they were. A bad spot can leave you stuck: keep a copy of the original save.
+            as they were. Story moves the plot to any point the game sets, without what the scenes in between give. A
+            bad spot or story point can leave you stuck: keep a copy of the original save.
           </p>
+          <div id="story-row"><span id="story-select-name">Story</span> <select id="story-select" aria-labelledby="story-select-name"></select></div>
           <button type="button" id="location-open">Search locations</button>
         </fieldset>
       </form>

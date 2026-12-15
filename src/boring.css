@@ -157,6 +157,16 @@ form button.changed {
   flex: 1;
 }
 
+#story-row {
+  display: flex;
+  gap: 1em;
+}
+
+#story-row select {
+  flex: 1;
+  width: 0;
+}
+
 .picker-open {
   display: block;
   margin-top: 0.5em;

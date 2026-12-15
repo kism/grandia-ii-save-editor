@@ -22,7 +22,7 @@
 
 ## Fields from Cofeiini's guide (Steam, "Dissecting Grandia 2 save data for editing", in `dump/othersteam.txt`)
 
-- [x] Per-character stats, level and skill slots (with the game's caps under "Game limits").
+- [x] Per-character stats, level and skill slots (with the game's caps unless "Allow dangerous edits").
 - [x] Hard Mode as a checkbox.
 - [x] Every item, the ones past the hand-picked set behind "Show every item".
 - [x] Special moves and Mana Egg magic by name, with levels (names from XLS_DATA entry 4).
@@ -51,9 +51,10 @@
   Bit order: check whether the guide's "bit 1" is the low bit against a save before and after opening one chest.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
-- [ ] Story progress picker: let it move only between those 388 points, behind a warning like Edit location's. Going
-  back a little to replay a scene is probably fine; skipping ahead misses what the scenes give (party members at
-  0xFB4, items, boss flags), which is how the guide's soft-locks happen. Try in game first.
+- [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.
+- [ ] Story progress in game: going back a little to replay a scene is probably fine; skipping ahead misses what the
+  scenes give (party members at 0xFB4, items, boss flags), which is how the guide's soft-locks happen. Try both, and
+  word the warning from what happens. Spoiler protection still follows the story as loaded, not as edited.
 - [ ] Spoiler joins from the scripts: `JOINS` comes from the guide; the scripts that set each join point could
   confirm it, and find when King Roan rejoins (see "Check in the game" above).
 - [ ] Describe the other 244 story points: the text the script shows around each `09 08 00` write might name it.

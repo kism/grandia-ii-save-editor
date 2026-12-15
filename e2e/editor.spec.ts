@@ -46,11 +46,13 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   expect(out.readUInt16LE(0x46)).toBe(crc(out))
 })
 
-test('with game limits on, eggs are have-it-or-not checkboxes; off, they are numbers again', async ({ page }) => {
+test('within game limits, eggs are have-it-or-not checkboxes; with dangerous edits, numbers again', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
-  const limits = page.getByLabel(/Game limits/)
-  await expect(limits).toHaveAccessibleDescription(/one of each book and egg/i)
+  const dangerous = page.getByLabel(/Allow dangerous edits/)
+  await expect(dangerous).toHaveAccessibleDescription(/lifts the game's limits/i)
   const eggBox = page.getByRole('checkbox', { name: 'Holy Egg' })
   const eggNumber = page.getByRole('spinbutton', { name: 'Holy Egg' })
   const download = async () => {
@@ -58,7 +60,7 @@ test('with game limits on, eggs are have-it-or-not checkboxes; off, they are num
     await page.getByRole('button', { name: 'Download edited save' }).click()
     return readFile(await (await event).path())
   }
-  await expect(limits).toBeChecked()
+  await expect(dangerous).not.toBeChecked()
   await expect(eggNumber).toBeHidden()
   await expect(eggBox).not.toBeChecked()
   // Clicking the name toggles it, like any checkbox label
@@ -68,12 +70,12 @@ test('with game limits on, eggs are have-it-or-not checkboxes; off, they are num
   expect((await download())[0xd71]).toBe(1)
 
   // Off: a number input up to 99, showing the same value
-  await limits.uncheck()
+  await dangerous.check()
   await expect(eggBox).toBeHidden()
   await expect(eggNumber).toHaveValue('1')
   await eggNumber.fill('2')
   // Back on with 2: the number stays, flagged invalid, and the browser's validation stops the download
-  await limits.check()
+  await dangerous.uncheck()
   await expect(eggBox).toBeHidden()
   expect(await eggNumber.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
   let downloaded = false
@@ -83,7 +85,7 @@ test('with game limits on, eggs are have-it-or-not checkboxes; off, they are num
   await page.getByRole('button', { name: 'Download edited save' }).click()
   await page.waitForTimeout(200)
   expect(downloaded).toBe(false)
-  await limits.uncheck()
+  await dangerous.check()
   expect((await download())[0xd71]).toBe(2)
 })
 
@@ -232,7 +234,7 @@ test('the Moves and Mana Egg pickers set a slot and its level', async ({ page })
   await moves.getByLabel('Move 3 level').fill('5')
   await page.keyboard.press('Escape')
   // Without, any spell
-  await page.getByLabel(/Game limits/).uncheck()
+  await page.getByLabel(/Allow dangerous edits/).check()
   await page.locator('fieldset[data-group="Mana Egg Magic"]').getByRole('button', { name: 'Chaos Egg' }).click()
   const egg = page.getByRole('dialog', { name: 'Chaos Egg magic' })
   await egg.getByLabel('Chaos Egg 2', { exact: true }).selectOption('Meteor Strike')
@@ -328,12 +330,12 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   await expect(remaining).toHaveValue('13943')
 
   // Off: each is its own number again, and a mismatch is allowed
-  await page.getByLabel(/Game limits/).uncheck()
+  await page.getByLabel(/Allow dangerous edits/).check()
   await expect(remaining).toHaveJSProperty('readOnly', false)
   await remaining.fill('5')
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
   // Back on, the mismatch shows on Exp and blocks the download until Exp or Level is edited
-  await page.getByLabel(/Game limits/).check()
+  await page.getByLabel(/Allow dangerous edits/).uncheck()
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
   await level.fill('58')
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
@@ -375,12 +377,38 @@ test('hides characters the story has not reached, unless spoilers are allowed', 
   await expect(window('Roan')).toBeHidden()
 })
 
+test('story progress: named in Metadata, editable with dangerous edits, and put back when they are off', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  const story = page.locator('#story')
+  await expect(story).toHaveText(/^A scene at .+ \(9A4C\)$/)
+  await page.getByLabel(/Allow dangerous edits/).check()
+  const select = page.getByRole('combobox', { name: 'Story' })
+  // Every point the scripts set, in order
+  await expect(select.locator('option')).toHaveCount(388)
+  await select.selectOption({ label: 'Elena joined the party at CARBO VILLAGE (3200)' })
+  await expect(story).toHaveText('Elena joined the party at CARBO VILLAGE (3200)')
+  const download = async () => {
+    const event = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Download edited save' }).click()
+    return readFile(await (await event).path())
+  }
+  // Big endian
+  expect([...(await download()).subarray(0xebc, 0xebe)]).toEqual([0x32, 0x00])
+  // Off: back as loaded
+  await page.getByLabel(/Allow dangerous edits/).uncheck()
+  await expect(story).toHaveText(/\(9A4C\)$/)
+  expect([...(await download()).subarray(0xebc, 0xebe)]).toEqual([0x9a, 0x4c])
+})
+
 test('location is hidden behind a warning, named, and checked against the rooms on the disc', async ({ page }) => {
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   const location = page.locator('fieldset[data-group="Location"]')
   await expect(location).toBeHidden()
-  await page.getByLabel(/Edit location/).check()
+  await page.getByLabel(/Allow dangerous edits/).check()
   await expect(location).toBeVisible()
   const area = location.getByLabel(/^Area/)
   const room = location.getByLabel(/^Room/)
@@ -397,9 +425,9 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await x.fill('-12.5')
   expect(await x.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
   // Unticked with a bad room: hidden all the same, and back as the save had it
-  await page.getByLabel(/Edit location/).uncheck()
+  await page.getByLabel(/Allow dangerous edits/).uncheck()
   await expect(location).toBeHidden()
-  await page.getByLabel(/Edit location/).check()
+  await page.getByLabel(/Allow dangerous edits/).check()
   await expect(area).toHaveValue(String(0x20))
   await expect(room).toHaveValue(String(0x10))
   await expect(name).toHaveValue('CARBO INN')

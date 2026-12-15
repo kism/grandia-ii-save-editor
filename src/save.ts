@@ -30,7 +30,8 @@ export type Field = {
   frames?: true
   extra?: true
   slot?: number
-  picker?: 'moves' | 'magic' | 'skills' | 'equipped'
+  picker?: 'moves' | 'magic' | 'skills' | 'equipped' | 'story'
+  bigEndian?: true
 }
 
 const U16_MAX = 0xffff
@@ -248,7 +249,7 @@ export const storyProgress = (view: DataView) => view.getUint16(0xebc, false)
 // The story is that one counter: every value the map scripts set it to (story.json, 388 of them), with the rooms that
 // set it (area, room) and the guide's description where it has one. storyPoint is the last one reached: `exact` when
 // the save sits on it, as every real save does
-const STORY = storyTable.map(({ at, rooms, event }: { at: number; rooms: string[]; event?: string }) => ({
+export const STORY = storyTable.map(({ at, rooms, event }: { at: number; rooms: string[]; event?: string }) => ({
   at,
   rooms: rooms.map((key) => [Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)] as const),
   event,
@@ -275,6 +276,8 @@ export const FIELDS: Field[] = [
   u32('Currency', 'Magic Coins', 0x2c8),
   { ...u32('Metadata', 'Play Time', 0x290), frames: true },
   { group: 'Metadata', name: 'Hard Mode', offset: 0x2b6, type: 'u8', max: 1 },
+  // Story progress (big endian), set through main.ts's list of the story points the scripts set
+  { group: 'Location', name: 'Story', offset: 0xebc, type: 'u16', max: 0xffff, bigEndian: true, picker: 'story' },
   { group: 'Location', name: 'Area', offset: 0xeb9, type: 'u8', max: 0xff },
   { group: 'Location', name: 'Room', offset: 0xeb8, type: 'u8', max: 0xff },
   // Where the player stood when saving (Y is height); not moved with the room, which is what can leave you stuck.
@@ -827,7 +830,7 @@ const shortestFloat = (v: number) => {
 
 export function read(view: DataView, f: Field) {
   if (f.type === 'u8') return view.getUint8(f.offset)
-  if (f.type === 'u16') return view.getUint16(f.offset, true)
+  if (f.type === 'u16') return view.getUint16(f.offset, !f.bigEndian)
   if (f.type === 'f32') return shortestFloat(view.getFloat32(f.offset, true))
   return view.getUint32(f.offset, true)
 }
@@ -843,7 +846,7 @@ export function write(view: DataView, f: Field, value: number, gameLimits = true
     throw new RangeError(`${f.group} ${f.name}: ${value} out of range`)
   if (f.type === 'u8') view.setUint8(f.offset, value)
   else if (f.type === 'f32') view.setFloat32(f.offset, value, true)
-  else if (f.type === 'u16') view.setUint16(f.offset, value, true)
+  else if (f.type === 'u16') view.setUint16(f.offset, value, !f.bigEndian)
   else view.setUint32(f.offset, value, true)
 }
 
