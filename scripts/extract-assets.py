@@ -460,6 +460,9 @@ def assets(disc: Disc, out: Path) -> None:
     menu = tex(9, palette(win[0]))
     menu.crop((217, 70, 248, 100)).save(out / 'arrow-up.png')
     menu.crop((149, 103, 180, 133)).save(out / 'arrow-down.png')
+    # The characters' names as the menus draw them: 24px rows in CHARACTERS order (Ryudo to Mareg), beside the battle
+    # tactics' words
+    tex(8, palette(win[0])).crop((128, 0, 224, 144)).save(out / 'names.png')
     # The menu's VMU, marking the rooms in the location search whose save point gives a position
     tex(7, palette(win[0])).crop((4, 209, 22, 233)).save(out / 'save-point.png')
     # and its figure on a pad, marking those placed at an entrance instead

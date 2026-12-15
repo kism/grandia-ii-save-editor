@@ -34,9 +34,13 @@ textarea {
   font: inherit;
 }
 
+/* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
+   game's is (fixed), drifting up and left while html.drift (main.ts) */
 body {
   margin: 0;
-  background: #000818;
+  background: #4d4c8c url("/ui/window.png") fixed;
+  image-rendering: pixelated;
+  animation: page-drift 8s steps(256) infinite paused;
   color: #fff;
 }
 
@@ -57,18 +61,16 @@ code {
   color: #f8d850;
 }
 
-/* A game window: gold tube frame around a stone fill. The image sits 6px outside the border box so the padding box
-   (and so the background) starts at the tube's inner edge. */
+/* A game window: gold tube frame around the game's blue to green gradient, a little see-through (the screenshot's
+   colours over the page background). The image sits 6px outside the border box so the padding box (and so the
+   background) starts at the tube's inner edge. */
 .window,
 fieldset {
   /* A fieldset is otherwise never narrower than its content, which would push it past its grid column on a phone */
   min-width: 0;
   border: 12px solid transparent;
   border-image: url("/ui/frame.png") 24 / 24px / 6px round;
-  background: url("/ui/window.png");
-  background-clip: padding-box;
-  /* Drifts up and left as in the game's menus while html.drift (main.ts) */
-  animation: window-drift 8s steps(256) infinite paused;
+  background: linear-gradient(#1c1c5f99, #21495f99) padding-box;
   image-rendering: pixelated;
   margin: 6px;
   padding: 0.5em 0.75em;
@@ -116,7 +118,8 @@ form:not([hidden]) {
   grid-template-columns: 1fr auto;
   gap: 1em;
   padding: 0.5em 0;
-  background: #000818;
+  /* The windows' gradient as the game shows it, opaque */
+  background: linear-gradient(#262668, #2a4a6a);
 }
 
 /* Floated so it sits inside the window instead of cutting into the frame */
@@ -213,6 +216,27 @@ legend[data-face] {
   background: left center / 48px no-repeat;
 }
 
+/* The game's drawn name (main.ts --name-row) instead of the text, which stays for screen readers and copying at
+   size 0 (so bitmapText.ts draws nothing for it). Multiplied with a colour, kept as a variable since the text's own
+   colour no longer shows: white (the game's own look), or green once the window has changes */
+legend[style*="--name-row"] {
+  font-size: 0;
+}
+
+legend[style*="--name-row"]::after {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 96px;
+  height: 24px;
+  --name-at: 0 calc(var(--name-row) * -24px);
+  background:
+    url("/ui/names.png") var(--name-at),
+    var(--legend-colour, #fff);
+  background-blend-mode: multiply;
+  mask: url("/ui/names.png") var(--name-at);
+}
+
 legend[data-face="ryudo"] {
   background-image: url("/ui/face-ryudo.png");
 }
@@ -259,6 +283,7 @@ form button.changed {
 fieldset label.changed,
 fieldset.changed > legend {
   color: #7ee2a0;
+  --legend-colour: #7ee2a0;
 }
 
 /* The option checkboxes (index.html), in a row when there is room, above the sticky Download and Reset */
@@ -320,13 +345,13 @@ fieldset label .row-open ~ input {
 
 /* 256px along both ways is where the bricked tile (128 wide, rows 128 tall and half a tile along) next lines up
    diagonally, so the loop has no seam; 256 steps keep it on whole pixels */
-@keyframes window-drift {
+@keyframes page-drift {
   to {
     background-position: -256px -256px;
   }
 }
 
-html.drift :is(.window, fieldset) {
+html.drift body {
   animation-play-state: running;
 }
 
@@ -357,6 +382,8 @@ html.bitmap-text * {
 .picker {
   /* The browser centres a modal with margin: auto, which .window's margin would undo */
   margin: auto;
+  /* Over the dark backdrop, not the page: opaque, in the colours the see-through windows come out as */
+  background: linear-gradient(#262668, #2a4a6a) padding-box;
   width: min(44rem, 92vw);
   color: #fff;
   -webkit-text-fill-color: currentcolor;
@@ -454,9 +481,10 @@ dialog.picker * {
   cursor: pointer;
 }
 
+/* The game's selection bar: green fading to blue, opaque */
 .picker-list button:hover,
 .picker-list button:focus-visible {
-  background: #202860;
+  background: linear-gradient(#1b7e3f, #1b5c80);
 }
 
 /* Where picking a room puts you (main.ts): the game's VMU for a save point, its figure on a pad for an entrance.
@@ -523,7 +551,7 @@ dialog.picker * {
 
 #equip-slots button:hover,
 #equip-slots button[aria-pressed="true"] {
-  background: #202860;
+  background: linear-gradient(#1b7e3f, #1b5c80);
 }
 
 #equip-list {

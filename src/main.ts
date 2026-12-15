@@ -185,6 +185,9 @@ const inputs = FIELDS.map((f, i) => {
     const legend = Object.assign(document.createElement('legend'), { textContent: windowOf(f) })
     // style.css shows the character's portrait from the game beside the name; King Roan is Roan's face
     if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
+    // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text
+    const row = CHARACTERS.indexOf(f.group)
+    if (row >= 0 && row < 6) legend.style.setProperty('--name-row', String(row))
     group.append(legend)
     form.append(group)
   }
