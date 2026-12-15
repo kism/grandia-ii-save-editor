@@ -536,7 +536,7 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   expect(await rows.count()).toBeGreaterThan(250)
   await expect(dialog.locator('[aria-current="true"]')).toHaveText('CARBO INN, Carbo Village (32:16, 0x20:0x10)')
   // No scrollbar: the game's arrows say there is more below, then above too, then neither once the list fits
-  const arrows = dialog.locator('.scroll-arrows')
+  const arrows = dialog
   await expect(arrows).toHaveClass(/more-below/)
   await expect(arrows).not.toHaveClass(/more-above/)
   await dialog.locator('#location-list').evaluate((e) => e.scrollBy(0, 300))

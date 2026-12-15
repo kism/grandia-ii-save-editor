@@ -492,55 +492,51 @@ dialog.picker * {
   display: flex;
   flex-direction: column;
   height: 60vh;
-  /* Room for the arrows straddling its edges */
   margin: 1em 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
 
-/* The game's "more above / more below" arrows (main.ts), on the right of the list's top and bottom edges */
-.scroll-arrows {
-  position: relative;
+/* The game's "more above / more below" arrows (main.ts scrollArrows), on the window's frame near its right corner as the
+   game puts them: the up arrow resting on the top tube, the down one hanging from the bottom (measured off the game's
+   item menu). Offsets are from the padding box, inside the 12px frame. A modal dialog clips what overflows it, so
+   this one doesn't */
+.picker {
+  overflow: visible;
 }
 
-.scroll-arrows::before,
-.scroll-arrows::after {
+.picker::before,
+.picker::after {
   content: "";
   position: absolute;
-  right: 1em;
+  right: 8px;
   width: 31px;
   height: 30px;
   pointer-events: none;
   visibility: hidden;
 }
 
-.scroll-arrows::before {
-  top: -15px;
+.picker::before {
+  top: -33px;
   background: url("/ui/arrow-up.png");
+  --bob: -8px;
 }
 
-.scroll-arrows::after {
-  bottom: -15px;
+.picker::after {
+  bottom: -21px;
   background: url("/ui/arrow-down.png");
+  --bob: 8px;
 }
 
-.scroll-arrows.more-above::before,
-.scroll-arrows.more-below::after {
+.picker.more-above::before,
+.picker.more-below::after {
   visibility: visible;
 }
 
 /* They bob outward and back, as in the game. ponytail: distance eyeballed, speed matched by eye */
-.scroll-arrows::before {
-  --bob: -8px;
-}
-
-.scroll-arrows::after {
-  --bob: 8px;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .scroll-arrows::before,
-  .scroll-arrows::after {
+  .picker::before,
+  .picker::after {
     animation: scroll-arrow-bob 0.4s linear infinite alternate;
   }
 }
