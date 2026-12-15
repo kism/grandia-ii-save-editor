@@ -24,11 +24,14 @@
 - [ ] Maybe: move, magic and skill levels (0-5). Their types index lists the guide doesn't give, so levels only.
 
 - [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
-- [ ] Location: the player position (floats at 0x2E0) stays as it was when moving. The PC map scripts
-  (`AARR.mdt`) are plain, so a save point's spawn spot may be findable there: compare a save's position with its
-  room's script.
+- [ ] Location: set the player position (X/Y/Z, editable by hand now) when moving to a room, from the PC map
+  scripts (`AARR.mdt`). Saves hold where the player stood (560.87, 75, 178.4 in Carbo Inn), not a fixed spot. In the
+  Room of Chaos (A4F4 and A4FC) the only nearby float triple is (-2600, 100, 600), likely the save point, preceded
+  by `02 00 32 00 01 00 06 00`; Carbo Inn (2010) has eight round triples near the save and no shared prefix yet.
+  Find the command that places a save point; rooms without one need a door's entry spot. Camera mode and rotation
+  (0x2EC, 0x2F0) may need setting too.
 
-Left out on purpose: plot events, location, party members and boss flags (the guide says they soft-lock or crash),
+Left out on purpose: plot events, party members and boss flags (the guide says they soft-lock or crash),
 collected-item flags (hundreds of bits), equipment slots (index a full item list), the name at +0x00 (unused).
 
 ## Known shortcuts (`ponytail:` comments)

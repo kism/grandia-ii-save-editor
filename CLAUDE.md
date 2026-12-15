@@ -26,7 +26,7 @@ First Playwright run: `pnpm exec playwright install chromium`.
 ## Architecture
 
 - `src/save.ts`: pure save-format logic, no DOM, so Vitest can test it. `FIELDS` is the single table of
-  `{ group, name, offset, type: 'u8' | 'u16' | 'u32', max, gameMax?, frames?, extra? }`. The UI is generated from it, so adding a documented
+  `{ group, name, offset, type: 'u8' | 'u16' | 'u32' | 'f32', min?, max, gameMax?, frames?, extra? }`. The UI is generated from it, so adding a documented
   offset there is all it takes to add a field. Integers are little endian. The save point name is 32 bytes of printable
   ASCII, null padded, at 0x294; `writeName` also rewrites the header description at 0x10 (`GRANDIA2 <name>`, 32 bytes,
   space padded). Play Time (0x290) counts 1/60 s frames.
@@ -70,9 +70,10 @@ First Playwright run: `pnpm exec playwright install chromium`.
   the two debug items), and each group matching the type byte. `main.ts` shows each description as the row's tooltip,
   and its menu icon (`icon`, the record's byte 62) as a `.item-icon` cell of `public/ui/items.png`: the top left of
   `/WINDOW/F_WINTEX.AFS` entry 10 (palette entry 0), 26px cells, 9 to a row.
-- Location: area (0xEB9) and room (0xEB8), in a window shown only while "Edit location" (`#edit-location`) is
-  ticked, with a warning, since the player position isn't moved with them. Unticking puts both back as loaded, so the
-  hidden window can't hold a change, and only a changed room is checked (an unlisted room a save loads in is fine).
+- Location: area (0xEB9) and room (0xEB8), plus the player position X/Y/Z (`f32` fields at 0x2E0, step "any" so an
+  untouched float writes back byte for byte), in a window shown only while "Edit location" (`#edit-location`) is
+  ticked, with a warning, since the position isn't moved with the room. Unticking puts all five back as loaded, so
+  the hidden window can't hold a change, and only a changed room is checked (an unlisted room a save loads in is fine).
 - Room names: `src/room-names.json` (`roomName` in `save.ts`), scraped by the extract script's `room_names()` from the
   PC version's uncompressed map scripts (`dump/Grandia II Anniversary Edition/data/afs/map/AARR/AARR.mdt`; the
   Dreamcast's are compressed in an unknown LZ variant). A map's first non-exit text label is its name, the one the

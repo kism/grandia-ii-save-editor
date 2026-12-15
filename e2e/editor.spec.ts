@@ -310,6 +310,10 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   // No such room in New Valmar
   await room.fill(String(0x11))
   expect(await room.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
+  // The player position (floats) is there too, and goes back with the rest
+  const x = location.getByLabel('X', { exact: true })
+  await x.fill('-12.5')
+  expect(await x.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
   // Unticked with a bad room: hidden all the same, and back as the save had it
   await page.getByLabel(/Edit location/).uncheck()
   await expect(location).toBeHidden()
@@ -317,6 +321,7 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await expect(area).toHaveValue(String(0x20))
   await expect(room).toHaveValue(String(0x10))
   await expect(name).toHaveValue('CARBO INN')
+  await expect(x).toHaveValue('0')
   await expect(page.getByRole('button', { name: 'Download edited save' })).not.toHaveClass(/changed/)
   // "Search locations" opens a centred box: every room, filtered by every word typed; picking one sets Area and Room,
   // and the name follows

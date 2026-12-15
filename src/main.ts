@@ -94,12 +94,14 @@ const inputs = FIELDS.map((f, i) => {
   const input = Object.assign(document.createElement('input'), {
     id: `field-${i}`,
     type: 'number',
-    min: '0',
+    min: String(f.min ?? 0),
     max: String(limit(f, true)),
+    // A float keeps every digit it was read with, so an untouched one writes back byte for byte
+    step: f.type === 'f32' ? 'any' : '1',
     required: true,
   })
-  // Sized to the widest value it can hold (style.css): 2 digits for items, 10 for gold
-  input.style.setProperty('--digits', String(String(f.max).length))
+  // Sized to the widest value it can hold (style.css): 2 digits for items, 10 for gold and positions
+  input.style.setProperty('--digits', f.type === 'f32' ? '10' : String(String(f.max).length))
   // "Max HP" and the like join the row before (HP) as "HP value / max". Both get their own names, as the label's would
   // take in the slash and the values
   if (f.name.startsWith('Max ') && lastLabel) {
@@ -285,8 +287,10 @@ for (const input of [area, room])
   })
 editLocation.addEventListener('change', () => {
   if (editLocation.checked) return
-  area.value = area.defaultValue
-  room.value = room.defaultValue
+  for (const name of ['Area', 'Room', 'X', 'Y', 'Z']) {
+    const input = inputFor('Location', name)
+    input.value = input.defaultValue
+  }
   // Through the form's input handler too, so the download button forgets the change
   area.dispatchEvent(new Event('input', { bubbles: true }))
 })

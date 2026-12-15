@@ -9,11 +9,13 @@ import roomNames from './room-names.json' with { type: 'json' }
 // frames: a count of 1/60 s frames, shown as h:mm:ss beside the input.
 // gameMax: the most regular play gives you, enforced unless the user turns that check off (main.ts); max always holds
 // extra: an item past the hand-picked useful ones, shown only with "Show every item" (main.ts)
+// f32: a float, any value from min to max (integers have min 0)
 export type Field = {
   group: string
   name: string
   offset: number
-  type: 'u8' | 'u16' | 'u32'
+  type: 'u8' | 'u16' | 'u32' | 'f32'
+  min?: number
   max: number
   gameMax?: number
   frames?: true
@@ -36,7 +38,7 @@ const extra = (group: string, list: [string, number][]): Field[] =>
 // gameMax: the game's caps, per the guide (level 99, HP 9999, the rest 999; 6 skill slots is the most seen)
 const character = (group: string, i: number): Field[] => {
   const at = 0x308 + i * 0x6c
-  const f = (name: string, offset: number, type: Field['type'], gameMax?: number): Field => ({
+  const f = (name: string, offset: number, type: 'u8' | 'u16' | 'u32', gameMax?: number): Field => ({
     group,
     name,
     offset: at + offset,
@@ -160,6 +162,11 @@ export const FIELDS: Field[] = [
   { group: 'Metadata', name: 'Hard Mode', offset: 0x2b6, type: 'u8', max: 1 },
   { group: 'Location', name: 'Area', offset: 0xeb9, type: 'u8', max: 0xff },
   { group: 'Location', name: 'Room', offset: 0xeb8, type: 'u8', max: 0xff },
+  // Where the player stood when saving (Y is height); not moved with the room, which is what can leave you stuck.
+  // ponytail: the range is a guess wide enough for every map seen (-2629 to 641)
+  ...['X', 'Y', 'Z'].map(
+    (axis, i): Field => ({ group: 'Location', name: axis, offset: 0x2e0 + 4 * i, type: 'f32', min: -1e6, max: 1e6 }),
+  ),
   ...CHARACTERS.flatMap(character),
   ...items('Consumables', ITEM_MAX, [
     ['Miracle Elixir', 0xb2d],
@@ -691,9 +698,20 @@ export function load(bytes: Uint8Array) {
   return view
 }
 
+// A float32 as the fewest digits that still round to it (-2617.0183, not -2617.018310546875), so it reads well and an
+// untouched value writes back byte for byte
+const shortestFloat = (v: number) => {
+  for (let digits = 1; digits < 9; digits++) {
+    const n = Number(v.toPrecision(digits))
+    if (Math.fround(n) === v) return n
+  }
+  return v
+}
+
 export function read(view: DataView, f: Field) {
   if (f.type === 'u8') return view.getUint8(f.offset)
   if (f.type === 'u16') return view.getUint16(f.offset, true)
+  if (f.type === 'f32') return shortestFloat(view.getFloat32(f.offset, true))
   return view.getUint32(f.offset, true)
 }
 
@@ -701,9 +719,13 @@ export function read(view: DataView, f: Field) {
 export const limit = (f: Field, gameLimits: boolean) => (gameLimits ? (f.gameMax ?? f.max) : f.max)
 
 export function write(view: DataView, f: Field, value: number, gameLimits = true) {
-  if (!Number.isInteger(value) || value < 0 || value > limit(f, gameLimits))
+  const whole = f.type !== 'f32'
+  if (!Number.isFinite(value) || (whole && !Number.isInteger(value)))
+    throw new RangeError(`${f.group} ${f.name}: ${value} out of range`)
+  if (value < (f.min ?? 0) || value > limit(f, gameLimits))
     throw new RangeError(`${f.group} ${f.name}: ${value} out of range`)
   if (f.type === 'u8') view.setUint8(f.offset, value)
+  else if (f.type === 'f32') view.setFloat32(f.offset, value, true)
   else if (f.type === 'u16') view.setUint16(f.offset, value, true)
   else view.setUint32(f.offset, value, true)
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Field } from '../src/save'
 import {
   AREAS,
   crc,
@@ -51,6 +52,22 @@ describe('save', () => {
     expect(() => write(view, field('Holy Egg'), 2)).toThrow()
     expect(() => write(view, field('Gold'), -1)).toThrow()
     expect(() => write(view, field('Gold'), 1.5)).toThrow()
+  })
+
+  it('reads and writes the player position as little endian floats, the read value writing back byte for byte', () => {
+    const view = new DataView(vms().buffer)
+    const x = FIELDS.find((f) => f.group === 'Location' && f.name === 'X') as Field
+    expect(FIELDS.filter((f) => f.type === 'f32').map((f) => f.offset)).toEqual([0x2e0, 0x2e4, 0x2e8])
+    view.setFloat32(0x2e0, 560.87, true)
+    const bytes = view.getUint32(0x2e0)
+    // As the input holds it: the string of the number read
+    write(view, x, Number(String(read(view, x))))
+    expect(view.getUint32(0x2e0)).toBe(bytes)
+    expect(read(view, x)).toBe(560.87)
+    write(view, x, -2617.5)
+    expect(read(view, x)).toBe(-2617.5)
+    expect(() => write(view, x, Number.NaN)).toThrow(RangeError)
+    expect(() => write(view, x, -2e6)).toThrow(RangeError)
   })
 
   it('caps books and eggs at one with game limits on, and at the item cap of 99 with them off', () => {
@@ -225,7 +242,7 @@ describe('save', () => {
   it('has unique, non-overlapping offsets inside the file', () => {
     const used = new Set<number>()
     for (const f of FIELDS) {
-      for (let i = 0; i < { u8: 1, u16: 2, u32: 4 }[f.type]; i++) {
+      for (let i = 0; i < { u8: 1, u16: 2, u32: 4, f32: 4 }[f.type]; i++) {
         const at = f.offset + i
         expect(used.has(at), `${f.name} overlaps at ${at.toString(16)}`).toBe(false)
         expect(at).toBeLessThan(MIN_SIZE)
