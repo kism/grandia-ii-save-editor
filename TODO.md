@@ -6,6 +6,7 @@
 - Thematic tooltips
 - Scrolling make images uuuh
 - Background scrolling
+- Remove max
 
 ## Check in the game
 

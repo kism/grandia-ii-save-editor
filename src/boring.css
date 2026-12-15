@@ -124,7 +124,7 @@ fieldset.changed > legend {
   width: min(40rem, 92vw);
 }
 
-#location-search {
+.picker input[type="search"] {
   box-sizing: border-box;
   width: 100%;
 }
@@ -182,16 +182,6 @@ fieldset.changed > legend {
 
 .slot-row select {
   flex: 1;
-}
-
-#story-row {
-  display: flex;
-  gap: 1em;
-}
-
-#story-row select {
-  flex: 1;
-  width: 0;
 }
 
 .picker-open {

@@ -137,34 +137,12 @@ fieldset label {
   margin: 0.25em 0;
 }
 
-/* Story: a field row, with the list of story points filling it. width: 0 so its longest option doesn't widen the
-   window (a fieldset is never narrower than its content); flex grows it back. bitmapText.ts can't draw a select's
-   shown value, so it keeps the WOFF text */
 #story-row {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-  margin: 0.25em 0;
+  margin: 0.25em 0 0.5em;
 }
 
-#story-row select {
-  flex: 1;
-  width: 0;
-  font: inherit;
-  color: #fff;
-  -webkit-text-fill-color: currentcolor;
-  background: #0008;
-  border: 2px solid #8890c0;
-}
-
-#story-row option {
-  background: #202860;
-}
-
-/* The Location window's warning (index.html) */
+/* The dangerous edits popup's last line (index.html) */
 .warning {
-  clear: both;
-  margin: 0 0 0.5em;
   color: #f8d850;
 }
 
@@ -353,7 +331,7 @@ html.bitmap-text * {
 }
 
 /* Its button and file name are shadow DOM, which bitmapText.ts can't draw, so they keep the WOFF text */
-/* "Search locations" and equipment (main.ts): a game window, centred by the browser as a modal dialog. The open modal sits above
+/* Search locations and story, equipment (main.ts): a game window, centred by the browser as a modal dialog. The open modal sits above
    the bitmap text canvas, so it shows its own (WOFF) text and shadow */
 .picker {
   /* The browser centres a modal with margin: auto, which .window's margin would undo */
@@ -371,7 +349,7 @@ dialog.picker * {
   text-shadow: var(--text-shadow);
 }
 
-#location-search {
+.picker input[type="search"] {
   box-sizing: border-box;
   width: 100%;
   font: inherit;

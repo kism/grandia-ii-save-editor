@@ -73,8 +73,8 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
 - Values set through a picker (`slot`, `picker`) have hidden number rows that are still what's read and written; a row
   reappears only if its value is invalid, so the browser's validation can point at it.
 - Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
-  yellow arrows instead of scrollbars): Search locations, `#equip-dialog` (Equipment), `#slots-dialog` (Moves, Skills,
-  and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
+  yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
+  (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
   hidden rows in Eggs and Books, where each row has its picker button.
 - "Max" in each window sets everything there to the game's limit (always `gameMax`, even with dangerous edits) through
   `setInput`, so the level/Exp link and change marks follow. It skips equipment, equipped skills, empty ability slots
@@ -122,7 +122,7 @@ questions about the data, and things to try in game, are in TODO.md.
 - `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays
   crisp at fractional device-pixel ratios. Consequences when touching markup or CSS:
   - text shadow comes from `--text-shadow` (the real `text-shadow` is off);
-  - it can't draw shadow DOM or a `<select>`'s shown value, so `#file` and `#story-select` keep the WOFF text
+  - it can't draw shadow DOM or a `<select>`'s shown value, so `#file` keeps the WOFF text
     (`-webkit-text-fill-color: currentcolor`);
   - modal dialogs sit above the canvas and show their own text, so it skips them;
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the

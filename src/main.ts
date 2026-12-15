@@ -116,6 +116,38 @@ const scrollArrows = (list: HTMLElement) => {
   list.addEventListener('scroll', show)
   return show
 }
+// A picker with a search box over a fixed list of rows (Search locations, Search story): every word typed must appear
+// in a row (its aria-label, else its text); Enter picks the first match. Rows close the dialog themselves when picked.
+// Returns the opener, which marks the rows isCurrent says hold the value now
+const searchPicker = (id: string, rows: HTMLButtonElement[], isCurrent: (i: number) => boolean) => {
+  const dialog = byId<HTMLDialogElement>(`${id}-dialog`)
+  const search = byId<HTMLInputElement>(`${id}-search`)
+  const list = byId(`${id}-list`)
+  list.append(...rows)
+  const showArrows = scrollArrows(list)
+  const filter = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+    for (const row of rows)
+      row.hidden = !words.every((w) => (row.ariaLabel ?? row.textContent)?.toLowerCase().includes(w))
+    showArrows()
+  }
+  search.addEventListener('input', filter)
+  search.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    rows.find((row) => !row.hidden)?.click()
+  })
+  return () => {
+    search.value = ''
+    filter()
+    rows.forEach((row, i) => {
+      row.ariaCurrent = isCurrent(i) ? 'true' : null
+    })
+    dialog.showModal()
+    showArrows() // only measurable once shown
+    search.focus()
+  }
+}
 // Every picker dialog closes from its Close button, or a click on the backdrop (which lands on the dialog itself)
 for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog.picker')) {
   dialog.querySelector('.picker-close')?.addEventListener('click', () => dialog.close())
@@ -263,10 +295,9 @@ const locationGroup = form.querySelector('fieldset[data-group="Location"]') as H
 const labelText = (input: HTMLInputElement) => input.labels?.[0].firstChild as Text
 const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCase().padStart(2, '0')}` : '?')
 // "Search locations": a modal <dialog> (centred, Esc closes, the page behind it inert) with a search box over every
-// room. Many rooms share a name, so each row also has its area and the numbers as in the boxes, then in hex. Every
-// word typed must appear; Enter picks the first match. Picking sets Area and Room through their input events
+// room (searchPicker). Many rooms share a name, so each row also has its area and the numbers as in the boxes, then in
+// hex. Picking sets Area and Room through their input events
 const locationDialog = byId<HTMLDialogElement>('location-dialog')
-const locationSearch = byId<HTMLInputElement>('location-search')
 // A room's name, with its area's when the name doesn't already say it ("CARBO INN, Carbo Village")
 const placeName = (a: number, r: number) => {
   const name = roomName(a, r)
@@ -293,30 +324,14 @@ const roomButtons = ROOMS.map((r) => {
   })
   return { ...r, button }
 })
-const locationList = byId('location-list')
-locationList.append(...roomButtons.map((r) => r.button))
-const showArrows = scrollArrows(locationList)
-const filterRooms = () => {
-  const words = locationSearch.value.toLowerCase().split(/\s+/).filter(Boolean)
-  for (const { button } of roomButtons)
-    button.hidden = !words.every((w) => (button.ariaLabel ?? button.textContent)?.toLowerCase().includes(w))
-  showArrows()
-}
-locationSearch.addEventListener('input', filterRooms)
-locationSearch.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return
-  e.preventDefault()
-  roomButtons.find((r) => !r.button.hidden)?.button.click()
-})
-byId('location-open').addEventListener('click', () => {
-  locationSearch.value = ''
-  filterRooms()
-  for (const r of roomButtons)
-    r.button.ariaCurrent = r.area === area.valueAsNumber && r.room === room.valueAsNumber ? 'true' : null
-  locationDialog.showModal()
-  showArrows() // only measurable once shown
-  locationSearch.focus()
-})
+byId('location-open').addEventListener(
+  'click',
+  searchPicker(
+    'location',
+    roomButtons.map((r) => r.button),
+    (i) => roomButtons[i].area === area.valueAsNumber && roomButtons[i].room === room.valueAsNumber,
+  ),
+)
 const showLocation = () => {
   labelText(area).data = `Area (${AREAS[area.valueAsNumber] ?? 'unnamed'})`
   labelText(room).data = `Room (${roomName(area.valueAsNumber, room.valueAsNumber) ?? 'no name'})`
@@ -598,7 +613,7 @@ for (const [i, book] of BOOKS.entries())
 // that sets it (only ever what the player has seen, so no spoiler). Editable in the Location and Story window
 const storyOutput = byId<HTMLOutputElement>('story')
 const storyInput = inputFor('Location', 'Story')
-const storySelect = byId<HTMLSelectElement>('story-select')
+const storyCurrent = byId<HTMLOutputElement>('story-current')
 // "Elena joined the party at CARBO VILLAGE (3200)": the last story point reached, the guide's words where it has them
 const storyLabel = (at: number) => {
   const point = storyPoint(at)
@@ -607,24 +622,26 @@ const storyLabel = (at: number) => {
   const text = !point ? 'Before the story' : `${point.exact ? '' : 'After: '}${point.event ?? 'A scene'} at ${where}`
   return `${text} (${at.toString(16).toUpperCase().padStart(4, '0')})`
 }
-// Story, under "Allow dangerous edits": any point the scripts set (and the loaded value, if it isn't one)
-const showStorySelect = () => {
-  const at = storyInput.valueAsNumber
-  const points = STORY.map((p) => p.at)
-  if (!points.includes(at)) points.push(at)
-  storySelect.replaceChildren(
-    ...points
-      .sort((a, b) => a - b)
-      .map((p) => Object.assign(document.createElement('option'), { value: String(p), textContent: storyLabel(p) })),
-  )
-  storySelect.value = String(at)
-}
-storySelect.addEventListener('change', () => setInput(storyInput, storySelect.value))
+// "Search story", under "Allow dangerous edits": any point the scripts set, in order (searchPicker).
+// ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
+const storyDialog = byId<HTMLDialogElement>('story-dialog')
+const storyButtons = STORY.map(({ at }) => {
+  const button = Object.assign(document.createElement('button'), { type: 'button', textContent: storyLabel(at) })
+  button.addEventListener('click', () => {
+    setInput(storyInput, String(at))
+    storyDialog.close()
+  })
+  return button
+})
+byId('story-open').addEventListener(
+  'click',
+  searchPicker('story', storyButtons, (i) => STORY[i].at === storyInput.valueAsNumber),
+)
 const showStory = () => {
-  storyOutput.value = storyLabel(storyInput.valueAsNumber)
+  storyOutput.value = storyCurrent.value = storyLabel(storyInput.valueAsNumber)
 }
 storyInput.addEventListener('input', showStory)
-refresh.push(showStorySelect, showStory)
+refresh.push(showStory)
 
 // Spoiler protection: a character's window shows once the story (as loaded) has reached them (one Roan at a time),
 // unless unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download
@@ -639,7 +656,9 @@ refresh.push(() => {
 // Game limits, while "Allow dangerous edits" is off: fields with a gameMax (books, eggs) cap at what regular play
 // allows. The native max flags values over it and blocks the download; write() checks again
 dangerous.addEventListener('change', () => {
-  if (!dangerous.checked) revertLocation()
+  // Ticking it says what it risks, in a popup (index.html)
+  if (dangerous.checked) byId<HTMLDialogElement>('dangerous-dialog').showModal()
+  else revertLocation()
   FIELDS.forEach((f, i) => {
     inputs[i].max = String(limit(f, !dangerous.checked))
   })

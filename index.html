@@ -58,13 +58,11 @@
         </fieldset>
         <fieldset data-group="Location">
           <legend>Location and Story</legend>
-          <p class="warning">
-            Changes where the save loads. A room with a save point puts you on it; elsewhere X, Y, Z (Y is height) stay
-            as they were. Story moves the plot to any point the game sets, without what the scenes in between give. A
-            bad spot or story point can leave you stuck: keep a copy of the original save.
-          </p>
-          <div id="story-row"><span id="story-select-name">Story</span> <select id="story-select" aria-labelledby="story-select-name"></select></div>
-          <button type="button" id="location-open">Search locations</button>
+          <p id="story-row">Story: <output id="story-current"></output></p>
+          <div class="button-row">
+            <button type="button" id="location-open">Search locations</button>
+            <button type="button" id="story-open">Search story</button>
+          </div>
         </fieldset>
       </form>
     </main>
@@ -76,6 +74,22 @@
         (world map, story scenes) keep your spot. Numbers are area:room.
       </p>
       <div class="scroll-arrows"><div id="location-list" class="picker-list"></div></div>
+      <button type="button" class="picker-close">Close</button>
+    </dialog>
+    <dialog id="dangerous-dialog" class="window picker" aria-labelledby="dangerous-title">
+      <h2 id="dangerous-title">Dangerous edits</h2>
+      <p>Game limits are off: values past what the game allows can crash it or behave oddly.</p>
+      <p>
+        The Location and Story window changes where the save loads. A room with a save point puts you on it; elsewhere
+        X, Y, Z (Y is height) stay as they were.
+      </p>
+      <p>Story moves the plot to any point the game sets, without what the scenes in between give.</p>
+      <p class="warning">A bad spot or story point can leave you stuck: keep a copy of the original save.</p>
+      <button type="button" class="picker-close">OK</button>
+    </dialog>
+    <dialog id="story-dialog" class="window picker" aria-label="Search story">
+      <input id="story-search" type="search" placeholder="Search by event, place or number" autocomplete="off" />
+      <div class="scroll-arrows"><div id="story-list" class="picker-list"></div></div>
       <button type="button" class="picker-close">Close</button>
     </dialog>
     <dialog id="slots-dialog" class="window picker" aria-labelledby="slots-title">
