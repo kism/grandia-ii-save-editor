@@ -65,8 +65,13 @@ form button.changed {
   color: #fff;
 }
 
+#game-limits-row {
+  grid-column: 1 / -1;
+}
+
 #css-toggle {
-  position: fixed;
+  /* At the top of the page, scrolling away with it */
+  position: absolute;
   top: 0.5em;
   right: 1em;
   padding: 0.25em 0.5em;

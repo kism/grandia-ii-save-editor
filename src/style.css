@@ -169,9 +169,26 @@ form button.changed {
   background: #1a7f37;
 }
 
+/* The game limits checkbox (main.ts), on its own row above the download button */
+#game-limits-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  cursor: pointer;
+}
+
+#game-limits {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: #f8d850;
+}
+
 /* Swaps this sheet for boring.css (main.ts), styled like the download button */
 #css-toggle {
-  position: fixed;
+  /* At the top of the page, scrolling away with it */
+  position: absolute;
   top: 0.5em;
   right: 0.75em;
   z-index: 1;
@@ -212,4 +229,19 @@ html.bitmap-text * {
   -webkit-text-fill-color: currentcolor;
   display: block;
   margin: 1em auto 0;
+}
+
+/* "Choose File" doesn't inherit the page font (Chrome gives it Arial), so set it, and match the other buttons */
+#file::file-selector-button {
+  font: inherit;
+  margin-right: 0.5em;
+  padding: 0 0.5em;
+  background: #202860;
+  color: #fff;
+  border: 3px solid #f8d850;
+  cursor: pointer;
+}
+
+#file::file-selector-button:hover {
+  background: #303880;
 }

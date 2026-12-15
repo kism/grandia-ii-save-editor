@@ -44,6 +44,31 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   expect(out.readUInt16LE(0x46)).toBe(crc(out))
 })
 
+test('game limits allow one of each egg until the checkbox is turned off', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  const limits = page.getByLabel(/Game limits/)
+  const egg = page.getByLabel('Holy Egg', { exact: true })
+  await expect(limits).toBeChecked()
+  await egg.fill('2')
+  expect(await egg.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
+  // The browser's own validation stops the download
+  let downloaded = false
+  page.on('download', () => {
+    downloaded = true
+  })
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  await page.waitForTimeout(200)
+  expect(downloaded).toBe(false)
+
+  await limits.uncheck()
+  expect(await egg.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const out = await readFile(await (await download).path())
+  expect(out[0xd71]).toBe(2)
+})
+
 test("the tab shows the loaded save's icon, and the site's again after a bad file", async ({ page }) => {
   await page.goto('/')
   const favicon = page.locator('link[rel=icon]')

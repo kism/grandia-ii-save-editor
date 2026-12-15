@@ -1,15 +1,25 @@
 // Offsets from Retro-Game-Save-Documentation/dreamcast/grandia-ii. All integers are little endian.
 
-// frames: a count of 1/60 s frames, shown as h:mm:ss beside the input
-export type Field = { group: string; name: string; offset: number; type: 'u8' | 'u32'; max: number; frames?: true }
+// frames: a count of 1/60 s frames, shown as h:mm:ss beside the input.
+// gameMax: the most regular play gives you, enforced unless the user turns that check off (main.ts); max always holds
+export type Field = {
+  group: string
+  name: string
+  offset: number
+  type: 'u8' | 'u32'
+  max: number
+  gameMax?: number
+  frames?: true
+}
 
 const U32_MAX = 0xffffffff
-// The guide: over 99 of an item crashes the game when selling. Books and eggs only ever come one at a time.
+// The guide: over 99 of an item crashes the game when selling, so that holds even with the in-game limits off.
+// Regular play only gives one of each book and egg (their gameMax).
 const ITEM_MAX = 99
 
 const u32 = (group: string, name: string, offset: number): Field => ({ group, name, offset, type: 'u32', max: U32_MAX })
-const items = (group: string, max: number, list: [string, number][]): Field[] =>
-  list.map(([name, offset]) => ({ group, name, offset, type: 'u8', max }))
+const items = (group: string, max: number, list: [string, number][], gameMax?: number): Field[] =>
+  list.map(([name, offset]) => ({ group, name, offset, type: 'u8', max, gameMax }))
 
 // Characters are 0x6C apart. The docs list Tio's current exp at 3CC, a typo for 4CC.
 const exp = (
@@ -103,29 +113,39 @@ export const FIELDS: Field[] = [
     ['Astral Miracle', 0xb07],
     ['Ethereal Miracle', 0xb08],
   ]),
-  ...items('Books', 1, [
-    ['Adventure Book', 0xae7],
-    ['Book of Wizards', 0xae8],
-    ['Book of Warriors', 0xae9],
-    ['Book of Priests', 0xaea],
-    ['Book of Gales', 0xaeb],
-    ['Book of Swords', 0xaec],
-    ['Book of War', 0xaed],
-    ['Book of Sages', 0xaee],
-    ['Book of Learning', 0xaef],
-  ]),
-  ...items('Eggs', 1, [
-    ['Holy Egg', 0xd71],
-    ['Chaos Egg', 0xd72],
-    ['Mist Egg', 0xd73],
-    ['Gravity Egg', 0xd74],
-    ['Soul Egg', 0xd75],
-    ['Star Egg', 0xd76],
-    ['Tutor Egg', 0xd77],
-    ['Change Egg', 0xd78],
-    ['Fairy Egg', 0xd79],
-    ['Dragon Egg', 0xd7a],
-  ]),
+  ...items(
+    'Books',
+    ITEM_MAX,
+    [
+      ['Adventure Book', 0xae7],
+      ['Book of Wizards', 0xae8],
+      ['Book of Warriors', 0xae9],
+      ['Book of Priests', 0xaea],
+      ['Book of Gales', 0xaeb],
+      ['Book of Swords', 0xaec],
+      ['Book of War', 0xaed],
+      ['Book of Sages', 0xaee],
+      ['Book of Learning', 0xaef],
+    ],
+    1,
+  ),
+  ...items(
+    'Eggs',
+    ITEM_MAX,
+    [
+      ['Holy Egg', 0xd71],
+      ['Chaos Egg', 0xd72],
+      ['Mist Egg', 0xd73],
+      ['Gravity Egg', 0xd74],
+      ['Soul Egg', 0xd75],
+      ['Star Egg', 0xd76],
+      ['Tutor Egg', 0xd77],
+      ['Change Egg', 0xd78],
+      ['Fairy Egg', 0xd79],
+      ['Dragon Egg', 0xd7a],
+    ],
+    1,
+  ),
 ]
 
 export const NAME_OFFSET = 0x294
@@ -198,8 +218,12 @@ export function load(bytes: Uint8Array) {
 export const read = (view: DataView, f: Field) =>
   f.type === 'u8' ? view.getUint8(f.offset) : view.getUint32(f.offset, true)
 
-export function write(view: DataView, f: Field, value: number) {
-  if (!Number.isInteger(value) || value < 0 || value > f.max) throw new RangeError(`${f.name}: ${value} out of range`)
+// The cap for a field: its in-game limit when gameLimits is on, else the hard one
+export const limit = (f: Field, gameLimits: boolean) => (gameLimits ? (f.gameMax ?? f.max) : f.max)
+
+export function write(view: DataView, f: Field, value: number, gameLimits = true) {
+  if (!Number.isInteger(value) || value < 0 || value > limit(f, gameLimits))
+    throw new RangeError(`${f.name}: ${value} out of range`)
   if (f.type === 'u8') view.setUint8(f.offset, value)
   else view.setUint32(f.offset, value, true)
 }

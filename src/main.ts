@@ -1,7 +1,19 @@
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
-import { crcMatches, FIELDS, formatFrames, icon, load, read, readName, updateCrc, write, writeName } from './save'
+import {
+  crcMatches,
+  FIELDS,
+  formatFrames,
+  icon,
+  limit,
+  load,
+  read,
+  readName,
+  updateCrc,
+  write,
+  writeName,
+} from './save'
 
 // The top-right button swaps the game theme (style.css, with bitmapText.ts drawing its font) for the pre-theme
 // boring.css, kept in ?css=boring.
@@ -54,7 +66,7 @@ const inputs = FIELDS.map((f) => {
   const input = Object.assign(document.createElement('input'), {
     type: 'number',
     min: '0',
-    max: String(f.max),
+    max: String(limit(f, true)),
     required: true,
   })
   const label = document.createElement('label')
@@ -72,6 +84,15 @@ const inputs = FIELDS.map((f) => {
     frameLabels.push(show)
   }
   return input
+})
+
+// "Game limits" checkbox: on, fields with a gameMax (books, eggs) cap at what regular play allows. The native max
+// flags values over it and blocks the download; write() checks again
+const gameLimits = byId<HTMLInputElement>('game-limits')
+gameLimits.addEventListener('change', () => {
+  FIELDS.forEach((f, i) => {
+    inputs[i].max = String(limit(f, gameLimits.checked))
+  })
 })
 
 // The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
@@ -146,7 +167,7 @@ form.addEventListener('submit', (e) => {
     const bytes = original.vms.slice()
     const view = load(bytes)
     FIELDS.forEach((f, i) => {
-      write(view, f, inputs[i].valueAsNumber)
+      write(view, f, inputs[i].valueAsNumber, gameLimits.checked)
     })
     writeName(view, nameInput.value)
     updateCrc(view)

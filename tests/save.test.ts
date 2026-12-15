@@ -6,6 +6,7 @@ import {
   formatFrames,
   icon,
   isDci,
+  limit,
   load,
   MIN_SIZE,
   read,
@@ -40,6 +41,22 @@ describe('save', () => {
     expect(() => write(view, field('Holy Egg'), 2)).toThrow()
     expect(() => write(view, field('Gold'), -1)).toThrow()
     expect(() => write(view, field('Gold'), 1.5)).toThrow()
+  })
+
+  it('caps books and eggs at one with game limits on, and at the item cap of 99 with them off', () => {
+    const view = blank()
+    const egg = field('Holy Egg')
+    expect(limit(egg, true)).toBe(1)
+    expect(limit(egg, false)).toBe(99)
+    expect(limit(field('Panacea'), true)).toBe(99)
+    expect(FIELDS.filter((f) => f.gameMax).map((f) => f.group)).toEqual([
+      ...Array(9).fill('Books'),
+      ...Array(10).fill('Eggs'),
+    ])
+    expect(() => write(view, egg, 2, true)).toThrow()
+    write(view, egg, 2, false)
+    expect(read(view, egg)).toBe(2)
+    expect(() => write(view, egg, 100, false)).toThrow()
   })
 
   it('round-trips the save point name, null padded', () => {

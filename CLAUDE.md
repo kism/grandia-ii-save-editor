@@ -62,7 +62,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
 - The top-right "Switch to boring CSS" / "Switch back to fun CSS" button (`?css=boring`, `main.ts` `applyCss`,
   `aria-pressed`) disables the page's own stylesheets, adds `src/boring.css` (the plain pre-theme sheet) and stops the
   bitmap text.
-- Item caps: 99 (more crashes the game when selling); books and eggs 1.
+- Item caps: 99 (more crashes the game when selling), always. Books and eggs also have `gameMax: 1` (regular play
+  gives one of each), applied by `limit(f, gameLimits)` while the "Game limits" checkbox (`#game-limits`, on by
+  default) is ticked: `main.ts` sets each input's native `max` from it and passes it to `write()`.
 
 ## Conventions
 
