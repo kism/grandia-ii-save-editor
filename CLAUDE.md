@@ -38,7 +38,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
 - `public/ui/` is ripped from the game disc by `scripts/extract-assets.py` (uv, run by hand, not in CI). The font is
   24px pixel squares, so keep text sizes at multiples of 24px. Portraits hang off `label[data-face]`, set in
   `main.ts` on each character's "current" exp row.
-- The top-right "Bitmap text" checkbox (synced to `?text=bitmap` by `main.ts`) runs `src/bitmapText.ts`
+  `style.css` turns off macOS text smoothing at whole device-pixel ratios (as subnet-calculator does), which
+  otherwise thickens and blurs the pixel glyphs.
+- The top-right "Bitmap text fix" checkbox (on by default, `?text=woff` for off, `main.ts`) runs `src/bitmapText.ts`
   `start()`/`stop()` (ported from ../subnet-calculator, minus stipple): a full-viewport canvas draws every glyph from
   `public/ui/Grandia24.png/.json` over see-through WOFF text. Baselines round to a whole CSS pixel first, as Chrome
   does, so at 1x/2x it is pixel-identical to the WOFF; at fractional ratios (1.25x) it stays crisp where the WOFF blurs.

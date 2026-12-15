@@ -1,17 +1,17 @@
 import { DCI_HEADER, FIELDS, isDci, load, read, readName, swapWords, write, writeName } from './save'
 
-// Experimental canvas text renderer (bitmapText.ts), switched by the top-right checkbox and kept in ?text=bitmap
+// Canvas text renderer (bitmapText.ts), on by default. The top-right checkbox switches it, and ?text=woff keeps it off
 const bitmapToggle = document.getElementById('bitmap-toggle') as HTMLInputElement
 const toggleBitmapText = async () => {
   const url = new URL(location.href)
-  if (bitmapToggle.checked) url.searchParams.set('text', 'bitmap')
-  else url.searchParams.delete('text')
+  if (bitmapToggle.checked) url.searchParams.delete('text')
+  else url.searchParams.set('text', 'woff')
   history.replaceState(null, '', url)
   const overlay = await import('./bitmapText')
   if (bitmapToggle.checked) await overlay.start()
   else overlay.stop()
 }
-bitmapToggle.checked = new URLSearchParams(location.search).get('text') === 'bitmap'
+bitmapToggle.checked = new URLSearchParams(location.search).get('text') !== 'woff'
 if (bitmapToggle.checked) toggleBitmapText()
 bitmapToggle.addEventListener('change', toggleBitmapText)
 

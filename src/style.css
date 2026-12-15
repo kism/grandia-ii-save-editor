@@ -13,6 +13,20 @@
     sans-serif;
 }
 
+/* The glyphs are pixel squares, so macOS's text smoothing (which thickens glyphs and softens their edges) only blurs
+   them: Chrome/Safari get none at all, Firefox (no "none") gets grayscale, which drops the thickening. Only at whole
+   pixel ratios: under browser zoom the squares can't line up with the screen, and unsmoothed they turn jagged.
+   Safari always reports a whole ratio, so it always gets smoothing off. From ../subnet-calculator's style.css */
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: -webkit-device-pixel-ratio is how Safari answers */
+@media (resolution: 1dppx), (resolution: 2dppx), (resolution: 3dppx), (resolution: 4dppx),
+  (-webkit-device-pixel-ratio: 1), (-webkit-device-pixel-ratio: 2), (-webkit-device-pixel-ratio: 3),
+  (-webkit-device-pixel-ratio: 4) {
+  body {
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
 /* Form controls don't inherit the page font by default */
 button,
 input,
