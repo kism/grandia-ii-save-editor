@@ -124,8 +124,8 @@ questions about the data, and things to try in game, are in TODO.md.
   scrolling: while the page scrolls it hides and the WOFF text shows (`onScroll`). Consequences when touching markup
   or CSS:
   - text shadow comes from `--text-shadow` (the real `text-shadow` is off);
-  - it can't draw shadow DOM or a `<select>`'s shown value, so `#file` keeps the WOFF text
-    (`-webkit-text-fill-color: currentcolor`);
+  - it can't draw shadow DOM, a `<select>`'s shown value or CSS `content`, so `#file` and the number inputs' `-`/`+`
+    (`.spin-step`, CSS content so labels stay just the name) keep the WOFF text (`-webkit-text-fill-color: currentcolor`);
   - modal dialogs sit above the canvas and show their own text, so it skips them;
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
     canvas draws the text underneath over it.

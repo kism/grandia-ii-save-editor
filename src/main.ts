@@ -269,6 +269,32 @@ const inputs = FIELDS.map((f, i) => {
   return input
 })
 
+// The game font's - and + beside each whole-number input, in place of the browser's spin buttons (style.css hides
+// those and draws these, as CSS content so the label's text stays just the name; boring.css hides these instead).
+// Stepped as if typed, so limits, the Exp link and change marks follow. Out of the tab order and hidden from screen
+// readers: the input itself is still a spin button, arrow keys included
+for (const [i, input] of inputs.entries()) {
+  if (FIELDS[i].type === 'f32') continue
+  const spin = Object.assign(document.createElement('span'), { className: 'spin' })
+  const step = (by: 1 | -1) => {
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: `spin-step ${by > 0 ? 'up' : 'down'}`,
+      tabIndex: -1,
+    })
+    button.ariaHidden = 'true'
+    button.addEventListener('click', () => {
+      if (input.readOnly) return
+      if (by > 0) input.stepUp()
+      else input.stepDown()
+      setInput(input, input.value)
+    })
+    return button
+  }
+  input.replaceWith(spin)
+  spin.append(input, step(-1), step(1))
+}
+
 // With game limits on, each character's level, Exp and Remaining Exp stay in step (save.ts LEVEL_EXP), as the game
 // keeps them. Typing Exp moves the level to match; typing a level moves Exp to that level's start. Remaining Exp is
 // worked out from Exp, so it's read only. A save that loads out of step shows Exp as invalid until one is edited

@@ -45,6 +45,13 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   await expect(button).toHaveClass(/changed/)
   await gold.fill('68')
   await expect(button).not.toHaveClass(/changed/)
+  // The game font's - and + step it as typing would
+  const steps = page.locator('fieldset[data-group="Currency"] label').first()
+  await steps.locator('.spin-step.up').click()
+  await expect(gold).toHaveValue('69')
+  await expect(button).toHaveClass(/changed/)
+  await steps.locator('.spin-step.down').click()
+  await expect(gold).toHaveValue('68')
   await gold.fill('100000')
 
   const download = page.waitForEvent('download')

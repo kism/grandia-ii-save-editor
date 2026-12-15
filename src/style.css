@@ -112,14 +112,19 @@ form:not([hidden]) {
 .toolbar {
   grid-column: 1 / -1;
   position: sticky;
-  top: 0;
+  /* Clear of the screen's edge by the frame's 6px overhang */
+  top: 6px;
   z-index: 1;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 1em;
-  padding: 0.5em 0;
-  /* The windows' gradient as the game shows it, opaque */
-  background: linear-gradient(#262668, #2a4a6a);
+  margin: 6px;
+  padding: 0.5em 0.75em;
+  /* A game window like the rest (.window), but opaque: the windows' gradient as the game shows it */
+  border: 12px solid transparent;
+  border-image: url("/ui/frame.png") 24 / 24px / 6px round;
+  background: linear-gradient(#262668, #2a4a6a) padding-box;
+  image-rendering: pixelated;
 }
 
 /* Floated so it sits inside the window instead of cutting into the frame */
@@ -172,9 +177,9 @@ fieldset label[hidden] {
 }
 
 fieldset input {
-  /* main.ts sets --digits from the largest value the field holds; the rest is padding and the spin buttons. On a
-     narrow phone no more than about half the row, so the window fits the screen (with fieldset's min-width: 0) */
-  width: calc(var(--digits, 8) * 1ch + 1.5em);
+  /* main.ts sets --digits from the largest value the field holds; the rest is padding. On a narrow phone no more than
+     about half the row, so the window fits the screen (with fieldset's min-width: 0) */
+  width: calc(var(--digits, 8) * 1ch + 0.75em);
   max-width: 55%;
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
@@ -308,13 +313,84 @@ fieldset.changed > legend {
   accent-color: #f8d850;
 }
 
+/* A whole-number input with the game font's - and + (main.ts) inside its box, at the right, instead of the browser's
+   spin buttons. The pair is what the row lays out, so it takes the input's place: not shrunk, at most about half the
+   row */
+.spin {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  max-width: 55%;
+}
+
+.spin input {
+  max-width: none;
+  min-width: 0;
+  flex-shrink: 1;
+  /* Room for the two buttons, on top of fieldset input's width (inputs size their content box) */
+  padding-right: 1.5em;
+  appearance: textfield;
+}
+
+.spin input::-webkit-inner-spin-button,
+.spin input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* Inside the input's 2px border, - then + */
+.spin-step {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  right: 2px;
+  width: 0.75em;
+  padding: 0;
+  color: #f8d850;
+  /* CSS content isn't a text node, so bitmapText.ts can't draw it: the WOFF shows instead */
+  -webkit-text-fill-color: currentcolor;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.spin-step.down {
+  right: calc(2px + 0.75em);
+}
+
+.spin-step.down::before {
+  content: "-";
+}
+
+.spin-step.up::before {
+  content: "+";
+}
+
+/* The game's selection bar while pointed at or pressed */
+.spin-step:hover,
+.spin-step:active {
+  background: linear-gradient(#1b7e3f, #1b5c80);
+}
+
+/* Not while the input can't be stepped: Remaining Exp worked out from Exp, or a book or egg showing as a checkbox */
+input[readonly] ~ .spin-step,
+input[hidden] ~ .spin-step {
+  display: none;
+}
+
+.spin input[readonly] {
+  padding-right: 2px;
+}
+
 /* After the checkbox rule, whose margin: 0 it overrides: a row with an icon pushes its input or checkbox right */
-fieldset label .item-icon ~ input {
+fieldset label .item-icon ~ input,
+fieldset label .item-icon ~ .spin {
   margin-left: auto;
 }
 
 /* unless an egg's or book's Magic/Skills button (.row-open) is doing the pushing, which would split the space */
-fieldset label .row-open ~ input {
+fieldset label .row-open ~ input,
+fieldset label .row-open ~ .spin {
   margin-left: 0;
 }
 
