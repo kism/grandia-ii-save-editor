@@ -1,6 +1,16 @@
+/* Art and font in /ui/ are ripped from the game disc by scripts/extract-assets.py */
+@font-face {
+  font-family: Grandia;
+  src: url("/ui/grandia.woff2") format("woff2");
+}
+
 :root {
-  color-scheme: light;
-  font-family: system-ui, sans-serif;
+  color-scheme: dark;
+  /* ponytail: the font is pixel squares on a 24px grid, so sizes stay at 24px to keep it crisp */
+  font:
+    24px / 1.25 Grandia,
+    system-ui,
+    sans-serif;
 }
 
 /* Form controls don't inherit the page font by default */
@@ -12,56 +22,134 @@ textarea {
 
 body {
   margin: 0;
-  background: #fff;
-  color: #000;
+  background: #000818;
+  color: #fff;
 }
 
 main {
-  max-width: 70rem;
+  max-width: 75rem;
   margin: 0 auto;
   padding: 1em;
 }
 
+h1 {
+  color: #f8d850;
+  font-size: 48px;
+  font-weight: normal;
+}
+
+code {
+  font: inherit;
+  color: #f8d850;
+}
+
+/* A game window: gold tube frame around a stone fill. The image sits 6px outside the border box so the padding box
+   (and so the background) starts at the tube's inner edge. */
+.window,
+fieldset {
+  border: 12px solid transparent;
+  border-image: url("/ui/frame.png") 24 / 24px / 6px round;
+  background: url("/ui/window.png");
+  background-clip: padding-box;
+  image-rendering: pixelated;
+  margin: 6px;
+  padding: 0.5em 0.75em;
+  text-shadow: 2px 2px #000;
+}
+
 #drop {
   display: block;
-  padding: 2em;
-  border: 2px dashed #888;
+  padding: 1em;
   text-align: center;
   cursor: pointer;
 }
 
 #drop.dragging {
-  border-color: #1a7f37;
-  border-style: solid;
-  background: #e6f4ea;
+  filter: brightness(1.4);
 }
 
 form:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
   gap: 1em;
 }
 
+/* Floated so it sits inside the window instead of cutting into the frame */
+legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.25em;
+  color: #f8d850;
+}
+
 fieldset label {
+  clear: both;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 1em;
   margin: 0.25em 0;
 }
 
 fieldset input {
-  width: 10em;
+  width: 8em;
+  background: #0008;
+  color: #fff;
+  border: 2px solid #8890c0;
+  text-shadow: none;
+}
+
+fieldset input:invalid {
+  border-color: #f04040;
+}
+
+/* Character portraits from the game, on the first of each character's two experience rows */
+label[data-face] {
+  min-height: 48px;
+  padding-left: 56px;
+  background: left center / 48px no-repeat;
+}
+
+label[data-face] + label {
+  padding-left: 56px;
+}
+
+label[data-face="ryudo"] {
+  background-image: url("/ui/face-ryudo.png");
+}
+
+label[data-face="elena"] {
+  background-image: url("/ui/face-elena.png");
+}
+
+label[data-face="millenia"] {
+  background-image: url("/ui/face-millenia.png");
+}
+
+label[data-face="roan"] {
+  background-image: url("/ui/face-roan.png");
+}
+
+label[data-face="tio"] {
+  background-image: url("/ui/face-tio.png");
+}
+
+label[data-face="mareg"] {
+  background-image: url("/ui/face-mareg.png");
 }
 
 form button {
   grid-column: 1 / -1;
-  padding: 0.5em;
+  padding: 0.25em;
+  background: #202860;
+  color: #fff;
+  border: 3px solid #f8d850;
+  cursor: pointer;
 }
 
 form button.changed {
   background: #1a7f37;
-  border-color: #1a7f37;
-  color: #fff;
 }
 
 #file {

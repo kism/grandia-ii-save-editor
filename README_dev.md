@@ -24,6 +24,10 @@ pnpm preview                 # serve dist/ in workerd, as it would run deployed
 pnpm e2e                     # playwright, against pnpm preview (build first)
 ```
 
+`uv run scripts/extract-assets.py "dump/Grandia II (USA)"` regenerates `public/ui/` (window frame, stone fill,
+portraits, `grandia.woff2`) from a bin/cue dump of the US Dreamcast disc. That art belongs to the game's publishers.
+Add `--all OUT_DIR` to dump every `/WINDOW` texture as PNG when picking new ones.
+
 `scripts/run-ci-local.sh` runs everything the workflows do, in order, and formats while it's at it.
 
 Vite doesn't typecheck, so `pnpm build` runs `tsc` first.

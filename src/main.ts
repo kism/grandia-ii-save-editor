@@ -24,6 +24,8 @@ const inputs = FIELDS.map((f) => {
     required: true,
   })
   const label = document.createElement('label')
+  // style.css shows the character's portrait from the game on this row
+  if (f.name.endsWith(' current')) label.dataset.face = f.name.split(' ')[0].toLowerCase()
   label.append(f.name, input)
   group.append(label)
   return input

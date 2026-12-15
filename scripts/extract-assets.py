@@ -1,0 +1,254 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow", "fonttools", "brotli"]
+# ///
+"""Pull UI art out of a Grandia II (USA) Dreamcast bin/cue dump into public/ui/.
+
+uv run scripts/extract-assets.py "dump/Grandia II (USA)"            # writes public/ui/
+uv run scripts/extract-assets.py "dump/Grandia II (USA)" --all OUT  # every /WINDOW texture as PNG, to pick from
+"""
+
+import struct
+import sys
+from pathlib import Path
+
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from PIL import Image
+
+RAW, DATA = 2352, 2048
+HD_START = 45000  # first LBA of the GD-ROM high-density area (track 3)
+
+
+class Disc:
+    def __init__(self, folder: Path):
+        bins = sorted(folder.glob('*(Track *).bin'), key=lambda p: int(p.stem.rsplit(' ', 1)[1].rstrip(')')))
+        # Tracks 3..N follow each other back to back from LBA 45000, each file starting at its INDEX 00.
+        self.tracks, lba = [], HD_START
+        for p in bins[2:]:
+            self.tracks.append((lba, p.open('rb')))
+            lba += p.stat().st_size // RAW
+
+    def sector(self, lba: int) -> bytes:
+        start, f = max(t for t in self.tracks if t[0] <= lba)
+        f.seek((lba - start) * RAW + 16)
+        return f.read(DATA)
+
+    def read(self, lba: int, size: int) -> bytes:
+        return b''.join(self.sector(lba + i) for i in range(-(-size // DATA)))[:size]
+
+    def ls(self, lba: int, size: int) -> dict[str, tuple[int, int, bool]]:
+        d, i, out = self.read(lba, size), 0, {}
+        while i < len(d):
+            if d[i] == 0:  # records never cross a sector; zero padding up to the next one
+                i = (i // DATA + 1) * DATA
+                continue
+            name = d[i + 33 : i + 33 + d[i + 32]].decode('latin1').split(';')[0]
+            ext, sz = struct.unpack_from('<I', d, i + 2)[0], struct.unpack_from('<I', d, i + 10)[0]
+            if name not in ('\0', '\1'):
+                out[name] = (ext, sz, bool(d[i + 25] & 2))
+            i += d[i]
+        return out
+
+    def file(self, path: str) -> bytes:
+        root = self.sector(HD_START + 16)[156:190]
+        ext, sz = struct.unpack_from('<I', root, 2)[0], struct.unpack_from('<I', root, 10)[0]
+        for part in path.strip('/').split('/'):
+            ext, sz, _ = self.ls(ext, sz)[part]
+        return self.read(ext, sz)
+
+
+def afs(data: bytes) -> list[bytes]:
+    assert data[:4] == b'AFS\0'
+    n = struct.unpack_from('<I', data, 4)[0]
+    return [data[o : o + s] for o, s in (struct.unpack_from('<II', data, 8 + 8 * k) for k in range(n))]
+
+
+def untwiddle(w: int, h: int) -> list[int]:
+    """Twiddled (Morton, y in the low bit) index for each x,y in row order. Non-square: square blocks side by side."""
+    side = min(w, h)
+
+    def morton(x: int, y: int) -> int:
+        r, bit = 0, 0
+        while (1 << bit) < side:
+            r |= ((y >> bit) & 1) << (2 * bit) | ((x >> bit) & 1) << (2 * bit + 1)
+            bit += 1
+        return r
+
+    return [((x // side) + (y // side)) * side * side + morton(x % side, y % side) for y in range(h) for x in range(w)]
+
+
+def color(fmt: int, v: int) -> tuple[int, int, int, int]:
+    if fmt == 0:  # ARGB1555
+        return ((v >> 10 & 31) * 255 // 31, (v >> 5 & 31) * 255 // 31, (v & 31) * 255 // 31, 255 if v >> 15 else 0)
+    if fmt == 1:  # RGB565
+        return ((v >> 11) * 255 // 31, (v >> 5 & 63) * 255 // 63, (v & 31) * 255 // 31, 255)
+    if fmt == 2:  # ARGB4444
+        return ((v >> 8 & 15) * 17, (v >> 4 & 15) * 17, (v & 15) * 17, (v >> 12) * 17)
+    raise ValueError(f'pixel format {fmt}')
+
+
+def palette(pvpl: bytes) -> list[tuple[int, int, int, int]]:
+    fmt, n = pvpl[8], struct.unpack_from('<H', pvpl, 14)[0]
+    if fmt == 6:  # ARGB8888, stored B G R A
+        return [(b[2], b[1], b[0], b[3]) for b in (pvpl[16 + 4 * i : 20 + 4 * i] for i in range(n))]
+    return [color(fmt, struct.unpack_from('<H', pvpl, 16 + 2 * i)[0]) for i in range(n)]
+
+
+def pvr(chunk: bytes, pal: list | None) -> Image.Image:
+    """chunk starts at 'PVRT'. Mipmapped formats keep the full-size level last, others first and may be padded."""
+    size, pix, fmt, w, h = struct.unpack_from('<I2B2xHH', chunk, 4)
+    body = chunk[16 : 8 + size]
+    if fmt in (3, 4):
+        book, body = struct.unpack_from('<1024H', body), body[2048:]
+
+    def level(n: int) -> bytes:
+        return body[len(body) - n :] if fmt in (2, 4, 6, 8) else body[:n]
+
+    tw = untwiddle(w, h)
+    if fmt in (1, 2, 0xD):  # twiddled 16 bit
+        px = struct.unpack_from(f'<{w * h}H', level(2 * w * h))
+        out = [color(pix, px[i]) for i in tw]
+    elif fmt in (5, 6, 7, 8):  # 4bpp / 8bpp palette indices, twiddled
+        if pal is None:
+            raise ValueError('needs a palette')
+        if fmt in (7, 8):
+            idx = level(w * h)
+        else:
+            raw = level(w * h // 2)
+            idx = [raw[i // 2] >> (4 * (i & 1)) & 15 for i in range(w * h)]
+        out = [pal[idx[i]] for i in tw]
+    elif fmt in (3, 4):  # VQ: 256 codebook entries of 2x2 texels, then twiddled indices at half size
+        idx = level(w * h // 4)
+        half = untwiddle(w // 2, h // 2)
+        out = [
+            color(pix, book[4 * idx[half[(y // 2) * (w // 2) + x // 2]] + (x & 1) * 2 + (y & 1)])
+            for y in range(h)
+            for x in range(w)
+        ]
+    else:
+        raise ValueError(f'data format {fmt:#x}')
+    img = Image.new('RGBA', (w, h))
+    img.putdata(out)
+    return img
+
+
+def chunks(data: bytes, magic: bytes) -> list[int]:
+    out, i = [], data.find(magic)
+    while i >= 0:
+        out.append(i)
+        i = data.find(magic, i + 4)
+    return out
+
+
+def dump(disc: Disc, path: str, out: Path) -> None:
+    entries = afs(disc.file(path))
+    pals = [palette(e) for e in entries if e[:4] == b'PVPL']
+    stem = Path(path).stem.lower()
+    for k, e in enumerate(entries):
+        for n, at in enumerate(chunks(e, b'PVRT')):
+            try:
+                pvr(e[at:], pals[0] if pals else None).save(out / f'{stem}-{k:02}-{n:02}.png')
+            except (ValueError, struct.error) as err:
+                print(f'{stem} {k} {n}: {err}', file=sys.stderr)
+
+
+def frame(atlas: Image.Image) -> Image.Image:
+    """9-slice for CSS border-image, slice 24: ball joints in the corners, 16px tube tiles on the edges.
+    The atlas only has half balls (top half at 20,4, bottom half at 52,0), so the two are stacked."""
+    ball = Image.new('RGBA', (24, 24))
+    ball.alpha_composite(atlas.crop((20, 4, 44, 16)), (0, 0))
+    ball.alpha_composite(atlas.crop((52, 0, 76, 12)), (0, 12))
+    h, v = atlas.crop((64, 16, 80, 28)), atlas.crop((48, 16, 60, 32))
+    img = Image.new('RGBA', (64, 64))
+    for y in (6, 46):
+        img.alpha_composite(h, (24, y))
+    for x in (6, 46):
+        img.alpha_composite(v, (x, 24))
+    for x, y in ((0, 0), (40, 0), (0, 40), (40, 40)):
+        img.alpha_composite(ball, (x, y))
+    return img
+
+
+def font(glyphs: bytes, codes: bytes, path: Path) -> None:
+    """24x24 1bpp glyphs (72 bytes each), glyph i has the 2-byte code codes[2i:2i+2]; 0x20 XX is ASCII XX.
+    ponytail: ASCII only, pixel-square outlines, so it only looks right at multiples of 24px."""
+    px, size = 100, 24
+    bits = {}
+    for i in range(len(codes) // 2):
+        hi, lo = codes[2 * i], codes[2 * i + 1]
+        if hi == 0x20 and 0x20 <= lo < 0x7F:
+            g = glyphs[72 * i : 72 * i + 72]
+            ch = '\u00a5' if lo == 0x5C else chr(lo)  # the game's backslash slot draws a yen sign
+            bits[ch] = [[g[3 * y + x // 8] >> (7 - x % 8) & 1 for x in range(size)] for y in range(size)]
+    base = max(y for y, row in enumerate(bits['H']) if any(row)) + 1
+    order, cmap, outlines, metrics = ['.notdef'], {}, {}, {}
+    for ch, rows in bits.items():
+        name = f'u{ord(ch):04X}'
+        ink = [x for row in rows for x in range(size) if row[x]]
+        dx = min(ink, default=1) - 1  # glyphs sit centered in fixed cells; trim to the ink plus 1px each side
+        pen = TTGlyphPen(None)
+        for y, row in enumerate(rows):
+            x = 0
+            while x < size:  # one rectangle per horizontal run of lit pixels
+                if not row[x]:
+                    x += 1
+                    continue
+                x0 = x
+                while x < size and row[x]:
+                    x += 1
+                top, left, right = (base - y) * px, (x0 - dx) * px, (x - dx) * px
+                pen.moveTo((left, top))
+                for pt in ((right, top), (right, top - px), (left, top - px)):
+                    pen.lineTo(pt)
+                pen.closePath()
+        order.append(name)
+        cmap[ord(ch)] = name
+        outlines[name] = pen.glyph()
+        metrics[name] = ((max(ink) - dx + 2) * px, px) if ink else (size // 3 * px, 0)
+    outlines['.notdef'], metrics['.notdef'] = TTGlyphPen(None).glyph(), (size // 2 * px, 0)
+    fb = FontBuilder(size * px, isTTF=True)
+    fb.setupGlyphOrder(order)
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(outlines)
+    fb.setupHorizontalMetrics(metrics)
+    fb.setupHorizontalHeader(ascent=base * px, descent=(base - size) * px)
+    fb.setupNameTable({'familyName': 'Grandia', 'styleName': 'Regular'})
+    fb.setupOS2(
+        sTypoAscender=base * px,
+        sTypoDescender=(base - size) * px,
+        usWinAscent=base * px,
+        usWinDescent=(size - base) * px,
+    )
+    fb.setupPost()
+    fb.font.flavor = 'woff2'
+    fb.save(str(path))
+
+
+FACES = {'ryudo': (0, 0), 'elena': (0, 2), 'millenia': (0, 4), 'roan': (0, 6), 'tio': (3, 34), 'mareg': (0, 10)}
+
+
+def assets(disc: Disc, out: Path) -> None:
+    win = afs(disc.file('/WINDOW/F_WINTEX.AFS'))
+    tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
+    frame(tex(2, palette(win[1]))).save(out / 'frame.png')
+    tex(6).save(out / 'window.png')  # slate stone window fill
+    faces = afs(disc.file('/WINDOW/F_FACE_G.AFS'))
+    for name, (k, n) in FACES.items():
+        e = faces[k]
+        pvr(e[chunks(e, b'PVRT')[n] :], None).crop((0, 0, 96, 96)).save(out / f'face-{name}.png')
+    title = afs(disc.file('/WINDOW/TITLE_DATA.AFS'))
+    font(title[0], title[1], out / 'grandia.woff2')
+
+
+if __name__ == '__main__':
+    disc = Disc(Path(sys.argv[1]))
+    if sys.argv[2:3] == ['--all']:
+        out = Path(sys.argv[3])
+        out.mkdir(parents=True, exist_ok=True)
+        for f in ('F_WINTEX', 'F_FACE_G', 'TITLE_DATA'):
+            dump(disc, f'/WINDOW/{f}.AFS', out)
+    else:
+        out = Path(__file__).parent.parent / 'public' / 'ui'
+        out.mkdir(parents=True, exist_ok=True)
+        assets(disc, out)

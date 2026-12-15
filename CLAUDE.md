@@ -35,6 +35,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
   `write()` checks again.
 - Offsets come from the Retro-Game-Save-Documentation repo (`dreamcast/grandia-ii`, originally for the PC/Steam saves).
   Known deviation: Tio's current exp is 0x4CC, not the documented 0x3CC (characters are 0x6C apart).
+- `public/ui/` is ripped from the game disc by `scripts/extract-assets.py` (uv, run by hand, not in CI). The font is
+  24px pixel squares, so keep text sizes at multiples of 24px. Portraits hang off `label[data-face]`, set in
+  `main.ts` on each character's "current" exp row.
 - Item caps: 99 (more crashes the game when selling); books and eggs 1.
 - The Dreamcast VMS header CRC (0x46) is deliberately not recomputed. It has not been tested on hardware or an
   emulator yet (TODO in README).
