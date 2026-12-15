@@ -13,7 +13,7 @@ import storyTable from './story.json' with { type: 'json' }
 // Item names are the game's own, as in src/items.json (ripped from the disc; tests/items.test.ts holds them to it),
 // cramped spellings like "BlackQuartz Mail" included. The two debug items keep descriptive names.
 
-// frames: a count of 1/60 s frames, shown as h:mm:ss beside the input.
+// frames: a count of 1/30 s frames, shown as h:mm:ss beside the input.
 // gameMax: the most regular play gives you, enforced unless "Allow dangerous edits" (main.ts); max always holds
 // extra: an item past the hand-picked useful ones, shown only with "Show every item" (main.ts)
 // slot: an equipment slot, holding an item's record number (0 empty); slot is the item type it takes (4 weapon to 9
@@ -878,9 +878,10 @@ export function writeName(view: DataView, name: string) {
   for (let i = 0; i < 32; i++) view.setUint8(LONG_DESC + i, desc.charCodeAt(i))
 }
 
-// 2901870 frames -> "13:26:58"
+// Play time counts 30 frames a second (a PC save the load screen shows as 18:52:05 holds 2037750)
+// 2901870 frames -> "26:52:09"
 export function formatFrames(frames: number) {
-  const s = Math.floor(frames / 60)
+  const s = Math.floor(frames / 30)
   return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
 

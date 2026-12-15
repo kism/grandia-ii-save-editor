@@ -11,8 +11,7 @@
 ## Check in the game
 
 - [ ] Edited saves load on a real Dreamcast or an emulator (the README TODO), not only the PC version.
-- [ ] Play Time rate: the editor assumes 60 frames a second; Cofeiini's guide says 30. `saves/GRANDIA2_012.VMS` reads
-  16:27 at 60 or 32:55 at 30: compare with slot 12 on the PC load screen, then fix `formatFrames` and its test.
+- [x] Play Time rate: 30 frames a second, as Cofeiini's guide says (a PC save shown as 18:52:05 holds 2037750).
 - [ ] Max HP vs HP: the guide calls +0x1C "Max HP" and +0x1E "HP", but saves hold HP above Max HP (Ryudo 4219 / 3704
   in `GRANDIA2_012.VMS`, and MP too: Elena 351 / 301), while SP looks right (120 / 259). Either the guide swapped the
   HP and MP labels, or +0x1C is the max before equipment. Check against the in-game status screen and fix the names

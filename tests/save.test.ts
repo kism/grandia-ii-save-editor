@@ -262,9 +262,11 @@ describe('save', () => {
   })
 
   it('shows play time frames as h:mm:ss', () => {
-    expect(formatFrames(2901870)).toBe('13:26:04')
-    expect(formatFrames(135540)).toBe('0:37:39')
-    expect(formatFrames(59)).toBe('0:00:00')
+    expect(formatFrames(2901870)).toBe('26:52:09')
+    expect(formatFrames(135540)).toBe('1:15:18')
+    // A PC save the game's load screen shows as 18:52:05
+    expect(formatFrames(2037750)).toBe('18:52:05')
+    expect(formatFrames(29)).toBe('0:00:00')
   })
 
   it('has unique, non-overlapping offsets inside the file', () => {

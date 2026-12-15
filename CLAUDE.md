@@ -120,7 +120,9 @@ questions about the data, and things to try in game, are in TODO.md.
 - The theme is built from the game's own art in `public/ui/` (window frame, stone fill, portraits via
   `legend[data-face]`, icons). The font is 24px pixel squares: keep text sizes at multiples of 24px.
 - `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays
-  crisp at fractional device-pixel ratios. Consequences when touching markup or CSS:
+  crisp at fractional device-pixel ratios. The canvas is fixed and redrawn on the main thread, so it would trail
+  scrolling: while the page scrolls it hides and the WOFF text shows (`onScroll`). Consequences when touching markup
+  or CSS:
   - text shadow comes from `--text-shadow` (the real `text-shadow` is off);
   - it can't draw shadow DOM or a `<select>`'s shown value, so `#file` keeps the WOFF text
     (`-webkit-text-fill-color: currentcolor`);

@@ -192,6 +192,29 @@ function schedule(): void {
   })
 }
 
+// While the page scrolls, the browser's own text shows instead: the canvas is fixed and redrawn on the main thread, so
+// it trails the compositor's scrolling (worst with trackpad momentum), and moving text doesn't look soft anyway. The
+// glyphs land where the WOFF's do, so swapping back once scrolling stops only sharpens it.
+// ponytail: a 150ms quiet spell counts as stopped; a canvas that scrolls with the page would avoid the swap
+let settling: ReturnType<typeof setTimeout> | undefined
+function onScroll(e: Event): void {
+  // An input or list scrolling inside the page: redraw as before
+  if (e.target !== document) {
+    schedule()
+    return
+  }
+  if (!on) return
+  canvas.hidden = true
+  document.documentElement.classList.remove('bitmap-text')
+  clearTimeout(settling)
+  settling = setTimeout(() => {
+    if (!on) return
+    draw()
+    canvas.hidden = false
+    document.documentElement.classList.add('bitmap-text')
+  }, 150)
+}
+
 let on = false
 let loaded: Promise<void> | undefined
 let hooked = false
@@ -213,8 +236,9 @@ export async function start(): Promise<void> {
     new MutationObserver((mutations) => {
       if (mutations.some((m) => m.target !== canvas)) schedule()
     }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true })
-    for (const type of ['input', 'keydown', 'keyup', 'mouseup', 'focusin', 'focusout', 'scroll', 'resize', 'select'])
+    for (const type of ['input', 'keydown', 'keyup', 'mouseup', 'focusin', 'focusout', 'resize', 'select'])
       addEventListener(type, schedule, true)
+    addEventListener('scroll', onScroll, true)
     document.addEventListener('selectionchange', schedule)
     document.fonts.addEventListener('loadingdone', schedule)
     document.fonts.ready.then(schedule)
@@ -225,6 +249,8 @@ export async function start(): Promise<void> {
 // Back to the browser's WOFF text. The listeners stay, but schedule() does nothing while off
 export function stop(): void {
   on = false
+  clearTimeout(settling)
+  canvas.hidden = false
   canvas.remove()
   document.documentElement.classList.remove('bitmap-text')
 }
