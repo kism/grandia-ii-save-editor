@@ -51,15 +51,16 @@ fieldset label {
 }
 
 fieldset input {
-  width: 10em;
+  width: calc(var(--digits, 8) * 1ch + 1.5em);
+}
+
+#name {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 fieldset input[type="checkbox"] {
   width: auto;
-}
-
-.pair input {
-  width: 4.5em;
 }
 
 fieldset label[hidden] {
@@ -87,6 +88,31 @@ form button.changed {
   top: 0.5em;
   right: 1em;
   padding: 0.25em 0.5em;
+}
+
+#location-dialog {
+  width: min(40rem, 92vw);
+}
+
+#location-search {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+#location-list {
+  display: flex;
+  flex-direction: column;
+  height: 60vh;
+  margin: 0.5em 0;
+  overflow-y: auto;
+}
+
+#location-list button {
+  text-align: left;
+}
+
+#location-list button[aria-current="true"] {
+  font-weight: bold;
 }
 
 #file {

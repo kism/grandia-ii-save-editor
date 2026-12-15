@@ -317,6 +317,32 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await expect(room).toHaveValue(String(0x10))
   await expect(name).toHaveValue('CARBO INN')
   await expect(page.getByRole('button', { name: 'Download edited save' })).not.toHaveClass(/changed/)
+  // "Search locations" opens a centred box: every room, filtered by every word typed; picking one sets Area and Room,
+  // and the name follows
+  await location.getByRole('button', { name: 'Search locations' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Search locations' })
+  await expect(dialog).toBeVisible()
+  const rows = dialog.locator('#location-list button')
+  expect(await rows.count()).toBeGreaterThan(250)
+  await expect(dialog.locator('[aria-current="true"]')).toHaveText(
+    'CARBO INN, Carbo Village, area 32 room 16 (0x20 0x10)',
+  )
+  await page.getByPlaceholder(/Search by name/).fill('granas church')
+  await expect(rows.filter({ visible: true })).toHaveCount(1)
+  await rows.filter({ visible: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(area).toHaveValue(String(0x20))
+  await expect(room).toHaveValue(String(0x30))
+  await expect(name).toHaveValue('CARBO, CHURCH OF GRANAS')
+  // Enter picks the first match; Esc closes without picking
+  await location.getByRole('button', { name: 'Search locations' }).click()
+  await page.getByPlaceholder(/Search by name/).fill('0xA4 0xF4')
+  await page.keyboard.press('Enter')
+  await expect(room).toHaveValue(String(0xf4))
+  await location.getByRole('button', { name: 'Search locations' }).click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(room).toHaveValue(String(0xf4))
   await area.fill(String(0xa4))
   await room.fill(String(0xf4))
   expect(await room.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)

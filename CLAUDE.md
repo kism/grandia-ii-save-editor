@@ -75,7 +75,14 @@ First Playwright run: `pnpm exec playwright install chromium`.
   PC version's uncompressed map scripts (`dump/Grandia II Anniversary Edition/data/afs/map/AARR/AARR.mdt`; the
   Dreamcast's are compressed in an unknown LZ variant). A map's first non-exit text label is its name, the one the
   game writes as the save point name: every real save matches, and `tests/file.test.ts` checks it. Moving the
-  location renames the save point to the new room, unless the name was already something else. `AREAS` in `save.ts` names the guide's areas;
+  location renames the save point to the new room, unless the name was already something else.
+  "Search locations" (`#location-open`) opens `#location-dialog`, a modal `<dialog>` (the browser centres it, Esc
+  and a backdrop click close it) with a search box over a button per room in `ROOMS`: "NAME, Area name, area 32
+  room 16 (0x20 0x10)", since many rooms share a name. Every word typed must match; Enter picks the first. Picking sets
+  Area and Room through their input events. An open modal sits above the bitmap-text canvas, so `bitmapText.ts` skips
+  anything inside a `<dialog>` and the dialog shows its own WOFF text (`style.css`).
+- Input widths: `main.ts` sets `--digits` on each number input from its field's `max` (2 for items, 10 for u32), and
+  both sheets size `fieldset input` from it. The save point name fills the row instead. `AREAS` in `save.ts` names the guide's areas;
   `src/maps.json` (extract script `maps()`, from the disc's `/MAP/AAAARR.AFS` names: area, room in hex) lists every
   room, and `roomExists` makes any other room invalid. Every real save sits in a listed room. The test fixture is in
   Carbo Village room 0x10, like the real Carbo Inn save. `save.ts` imports it `with { type: 'json' }` for Node

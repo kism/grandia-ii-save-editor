@@ -45,8 +45,14 @@
             Moves where the save starts. Your spot within the room stays as it was, so you can end up stuck, in a wall
             or ahead of the story. Keep a copy of the original save.
           </p>
+          <button type="button" id="location-open">Search locations</button>
         </fieldset>
       </form>
     </main>
+    <dialog id="location-dialog" class="window" aria-label="Search locations">
+      <input id="location-search" type="search" placeholder="Search by name, area or number" autocomplete="off" />
+      <div id="location-list"></div>
+      <button type="button" id="location-close">Close</button>
+    </dialog>
   </body>
 </html>

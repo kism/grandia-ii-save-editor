@@ -16,6 +16,7 @@ import {
   limit,
   load,
   metCharacters,
+  ROOMS,
   read,
   readName,
   remainingExp,
@@ -94,6 +95,8 @@ const inputs = FIELDS.map((f, i) => {
     max: String(limit(f, true)),
     required: true,
   })
+  // Sized to the widest value it can hold (style.css): 2 digits for items, 10 for gold
+  input.style.setProperty('--digits', String(String(f.max).length))
   // "Max HP" and the like join the row before (HP) as "HP value / max". Both get their own names, as the label's would
   // take in the slash and the values
   if (f.name.startsWith('Max ') && lastLabel) {
@@ -197,6 +200,49 @@ const room = inputFor('Location', 'Room')
 const locationGroup = form.querySelector('fieldset[data-group="Location"]') as HTMLFieldSetElement
 const labelText = (input: HTMLInputElement) => input.labels?.[0].firstChild as Text
 const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCase().padStart(2, '0')}` : '?')
+// "Search locations": a modal <dialog> (centred, Esc closes, the page behind it inert) with a search box over every
+// room. Many rooms share a name, so each row also has its area and the numbers as in the boxes, then in hex. Every
+// word typed must appear; Enter picks the first match. Picking sets Area and Room through their input events
+const locationDialog = byId<HTMLDialogElement>('location-dialog')
+const locationSearch = byId<HTMLInputElement>('location-search')
+const roomButtons = ROOMS.map((r) => {
+  const button = Object.assign(document.createElement('button'), {
+    type: 'button',
+    textContent: `${roomName(r.area, r.room) ?? 'No name'}, ${AREAS[r.area] ?? 'unnamed area'}, area ${r.area} room ${r.room} (${hex(r.area)} ${hex(r.room)})`,
+  })
+  button.addEventListener('click', () => {
+    area.value = String(r.area)
+    room.value = String(r.room)
+    room.dispatchEvent(new Event('input', { bubbles: true }))
+    locationDialog.close()
+  })
+  return { ...r, button }
+})
+byId('location-list').append(...roomButtons.map((r) => r.button))
+const filterRooms = () => {
+  const words = locationSearch.value.toLowerCase().split(/\s+/).filter(Boolean)
+  for (const { button } of roomButtons)
+    button.hidden = !words.every((w) => button.textContent?.toLowerCase().includes(w))
+}
+locationSearch.addEventListener('input', filterRooms)
+locationSearch.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return
+  e.preventDefault()
+  roomButtons.find((r) => !r.button.hidden)?.button.click()
+})
+byId('location-open').addEventListener('click', () => {
+  locationSearch.value = ''
+  filterRooms()
+  for (const r of roomButtons)
+    r.button.ariaCurrent = r.area === area.valueAsNumber && r.room === room.valueAsNumber ? 'true' : null
+  locationDialog.showModal()
+  locationSearch.focus()
+})
+byId('location-close').addEventListener('click', () => locationDialog.close())
+// A click on the backdrop lands on the dialog itself
+locationDialog.addEventListener('click', (e) => {
+  if (e.target === locationDialog) locationDialog.close()
+})
 const showLocation = () => {
   labelText(area).data = `Area (${hex(area.valueAsNumber)}, ${AREAS[area.valueAsNumber] ?? 'not named in the guide'})`
   labelText(room).data =

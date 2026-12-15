@@ -130,6 +130,11 @@ export const roomName = (area: number, room: number): string | undefined =>
     `${area.toString(16).padStart(2, '0')}${room.toString(16).padStart(2, '0')}`.toUpperCase()
   ]
 
+// Every room on the disc, by area then room, with its name where it has one
+export const ROOMS = Object.entries(maps as Record<string, number[]>).flatMap(([a, rooms]) =>
+  rooms.map((room) => ({ area: Number(a), room, name: roomName(Number(a), room) })),
+)
+
 // Story progress: a big-endian u16 at 0xEBC that only goes up as the plot moves on. Cofeiini's guide lists some values,
 // including when each character joins. Roan says goodbye at 0x62D4 to become king, and from then on his block is
 // history: King Roan's is the one that can come back.

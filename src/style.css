@@ -121,7 +121,8 @@ fieldset label[hidden] {
 }
 
 fieldset input {
-  width: 8em;
+  /* main.ts sets --digits from the largest value the field holds; the rest is padding and the spin buttons */
+  width: calc(var(--digits, 8) * 1ch + 1.5em);
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
   background: #0008;
@@ -140,9 +141,10 @@ fieldset input[readonly] {
   border-color: transparent;
 }
 
-/* HP value / max (main.ts): two narrower inputs where one goes */
-.pair input {
-  width: 3.75em;
+/* The save point name runs long: it takes the rest of the row */
+#name {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* Books and eggs while game limits are on (main.ts) */
@@ -254,6 +256,67 @@ html.bitmap-text * {
 }
 
 /* Its button and file name are shadow DOM, which bitmapText.ts can't draw, so they keep the WOFF text */
+/* "Search locations" (main.ts): a game window, centred by the browser as a modal dialog. The open modal sits above
+   the bitmap text canvas, so it shows its own (WOFF) text and shadow */
+#location-dialog {
+  /* The browser centres a modal with margin: auto, which .window's margin would undo */
+  margin: auto;
+  width: min(44rem, 92vw);
+  color: #fff;
+  -webkit-text-fill-color: currentcolor;
+}
+
+#location-dialog::backdrop {
+  background: #000a;
+}
+
+#location-dialog * {
+  text-shadow: var(--text-shadow);
+}
+
+#location-search {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  background: #0008;
+  color: #fff;
+  border: 2px solid #8890c0;
+  text-shadow: none;
+}
+
+#location-list {
+  display: flex;
+  flex-direction: column;
+  height: 60vh;
+  margin: 0.5em 0;
+  overflow-y: auto;
+}
+
+#location-list button,
+#location-close {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0.125em 0.25em;
+  cursor: pointer;
+}
+
+#location-list button:hover,
+#location-list button:focus-visible {
+  background: #202860;
+}
+
+#location-list button[aria-current="true"] {
+  color: #f8d850;
+}
+
+#location-close {
+  border: 3px solid #f8d850;
+  background: #202860;
+}
+
 #file {
   -webkit-text-fill-color: currentcolor;
   display: block;

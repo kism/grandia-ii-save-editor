@@ -95,7 +95,8 @@ function drawTextNodes(): void {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent ?? ''
     const parent = node.parentElement
-    if (!text.trim() || !parent || parent.closest('script, style')) continue
+    // A modal <dialog> sits above this canvas and shows its own text (style.css)
+    if (!text.trim() || !parent || parent.closest('script, style, dialog')) continue
     const style = getComputedStyle(parent)
     if (style.visibility !== 'visible' || !usesAtlas(style) || !fontLoaded(style)) continue
     const scale = parseFloat(style.fontSize) / SIZE
@@ -124,7 +125,7 @@ function drawInputs(): void {
   for (const el of document.querySelectorAll<HTMLInputElement>('input:not([type=file], [type=checkbox])')) {
     const text = el.value || el.placeholder
     const r = el.getBoundingClientRect()
-    if (!text || !r.width) continue
+    if (!text || !r.width || el.closest('dialog')) continue
     const style = getComputedStyle(el)
     if (!usesAtlas(style) || !fontLoaded(style)) continue
     const scale = parseFloat(style.fontSize) / SIZE
