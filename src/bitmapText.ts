@@ -1,0 +1,219 @@
+// Draws all text from the game font's glyph atlas (public/ui/Grandia24.*, scripts/extract-assets.py) on a canvas over
+// the page, so no browser smoothing or sub-pixel placement can soften it. The real text stays in the DOM in the
+// matching WOFF, made invisible with -webkit-text-fill-color, so selection, copy, find, screen readers and the caret
+// still work; each character is drawn where the browser laid out that invisible character.
+// Ported from subnet-calculator's src/bitmapText.ts, minus its Motif stipple and per-size atlases, plus text-shadow.
+// Opt-in with ?text=bitmap (main.ts).
+
+interface Metrics {
+  ascent: number
+  descent: number
+  // In font pixels, keyed by char code
+  glyphs: Record<string, [x: number, width: number, height: number, left: number, ascent: number, advance: number]>
+}
+
+const SIZE = 24 // the atlas's font pixels per em
+
+const canvas = document.createElement('canvas')
+canvas.id = 'bitmap-text'
+const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
+let metrics: Metrics
+let image: HTMLImageElement
+const tints: Record<string, HTMLCanvasElement> = {}
+
+const usesAtlas = (style: CSSStyleDeclaration) => style.fontFamily.startsWith('Grandia')
+
+// The atlas in one colour (white glyphs recoloured with source-in), cached per colour
+function tinted(colour: string): HTMLCanvasElement {
+  let tint = tints[colour]
+  if (!tint) {
+    tint = document.createElement('canvas')
+    tint.width = image.width
+    tint.height = image.height
+    const t = tint.getContext('2d') as CanvasRenderingContext2D
+    t.drawImage(image, 0, 0)
+    t.globalCompositeOperation = 'source-in'
+    t.fillStyle = colour
+    t.fillRect(0, 0, tint.width, tint.height)
+    tints[colour] = tint
+  }
+  return tint
+}
+
+// style.css's --text-shadow, "<x>px <y>px <colour>". Read from the variable because .bitmap-text turns the real
+// text-shadow off: the browser would still paint it under the see-through text
+type Shadow = { x: number; y: number; colour: string } | undefined
+function shadowOf(style: CSSStyleDeclaration): Shadow {
+  const m = /^(-?[\d.]+)px (-?[\d.]+)px (.+)$/.exec(style.getPropertyValue('--text-shadow').trim())
+  return m ? { x: Number(m[1]), y: Number(m[2]), colour: m[3] } : undefined
+}
+
+// One glyph with its pen position and the top of its line box in CSS pixels. Its origin is snapped to a whole device
+// pixel and it's scaled without smoothing, so it's always hard-edged; at 1x/2x every font pixel is a whole block,
+// while fractional scaling (1.25x...) makes some pixels a device pixel wider rather than letting it blur
+function glyph(tint: HTMLCanvasElement, char: string, x: number, top: number, scale: number): number {
+  const g = metrics.glyphs[char.charCodeAt(0)]
+  if (!g) return 0
+  const [ax, w, h, left, ascent, advance] = g
+  if (w && h) {
+    const px = scale * devicePixelRatio
+    // Baseline on a whole CSS pixel first, as Chrome places its own text (measured at 2x), so at whole ratios the
+    // glyphs land exactly where the WOFF's would
+    const baseline = Math.round(Math.round(top + metrics.ascent * scale) * devicePixelRatio)
+    const gx = Math.round(x * devicePixelRatio + left * px)
+    const gy = Math.round(baseline - ascent * px)
+    ctx.drawImage(tint, ax, 0, w, h, gx, gy, Math.round(w * px), Math.round(h * px))
+  }
+  return advance * scale
+}
+
+// A run of glyphs placed by draw(x, i), first in the shadow colour shifted by its offset, then in the text colour
+function withShadow(shadow: Shadow, colour: string, draw: (tint: HTMLCanvasElement, dx: number, dy: number) => void) {
+  if (shadow) draw(tinted(shadow.colour), shadow.x, shadow.y)
+  draw(tinted(colour), 0, 0)
+}
+
+// The real text is see-through, so ::selection's colour never reaches the glyphs: selected characters get this instead
+const SELECTED = '#f8d850'
+
+function selectedRanges(): Range[] {
+  const sel = getSelection()
+  const ranges: Range[] = []
+  if (sel && !sel.isCollapsed) for (let i = 0; i < sel.rangeCount; i++) ranges.push(sel.getRangeAt(i))
+  return ranges
+}
+
+// Until the WOFF arrives the invisible text is laid out in the fallback font, so glyphs would land in the wrong
+// places; leave it blank instead, as browsers do with text whose web font is still loading
+const fontLoaded = (style: CSSStyleDeclaration) =>
+  document.fonts.check(`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)
+
+function drawTextNodes(): void {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  const range = document.createRange()
+  const selected = selectedRanges()
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent ?? ''
+    const parent = node.parentElement
+    if (!text.trim() || !parent || parent.closest('script, style')) continue
+    const style = getComputedStyle(parent)
+    if (style.visibility !== 'visible' || !usesAtlas(style) || !fontLoaded(style)) continue
+    const scale = parseFloat(style.fontSize) / SIZE
+    // Character boxes first, so the shadow pass and the text pass place glyphs identically
+    const chars: { i: number; rect: DOMRect; selected: boolean }[] = []
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === ' ' || text[i] === '\n') continue
+      range.setStart(node, i)
+      range.setEnd(node, i + 1)
+      const rect = range.getClientRects()[0]
+      // A character is selected when both its edges are inside a selection range
+      const isSelected = selected.some((s) => s.comparePoint(node, i) === 0 && s.comparePoint(node, i + 1) === 0)
+      if (rect) chars.push({ i, rect, selected: isSelected })
+    }
+    withShadow(shadowOf(style), style.color, (tint, dx, dy) => {
+      const selectedTint = dx || dy ? tint : tinted(SELECTED)
+      for (const c of chars)
+        glyph(c.selected ? selectedTint : tint, text[c.i], c.rect.left + dx, c.rect.top + dy, scale)
+    })
+  }
+}
+
+// Input values aren't text nodes: lay them out from the content box, vertically centred like the browser does
+function drawInputs(): void {
+  const n = (s: string) => parseFloat(s) || 0
+  for (const el of document.querySelectorAll<HTMLInputElement>('input:not([type=file], [type=checkbox])')) {
+    const text = el.value || el.placeholder
+    const r = el.getBoundingClientRect()
+    if (!text || !r.width) continue
+    const style = getComputedStyle(el)
+    if (!usesAtlas(style) || !fontLoaded(style)) continue
+    const scale = parseFloat(style.fontSize) / SIZE
+    const colour = el.value ? style.color : getComputedStyle(el, '::placeholder').color
+    const left = r.left + n(style.borderLeftWidth) + n(style.paddingLeft)
+    const top = r.top + n(style.borderTopWidth) + n(style.paddingTop)
+    const width = r.right - n(style.borderRightWidth) - n(style.paddingRight) - left
+    const height = r.bottom - n(style.borderBottomWidth) - n(style.paddingBottom) - top
+    const dpr = devicePixelRatio
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left * dpr, top * dpr, width * dpr, height * dpr)
+    ctx.clip()
+    const lineTop = top + (height - (metrics.ascent + metrics.descent) * scale) / 2
+    // Text selected inside the focused input (selectionStart/End, in UTF-16 units like the loop index)
+    const focused = el.value && document.activeElement === el
+    const start = focused ? (el.selectionStart ?? 0) : 0
+    const end = focused ? (el.selectionEnd ?? 0) : 0
+    withShadow(shadowOf(style), colour, (tint, dx, dy) => {
+      const selectedTint = dx || dy ? tint : tinted(SELECTED)
+      let x = left - el.scrollLeft + dx
+      for (let i = 0; i < text.length; i++)
+        x += glyph(i >= start && i < end ? selectedTint : tint, text[i], x, lineTop + dy, scale)
+    })
+    ctx.restore()
+  }
+}
+
+function draw(): void {
+  const dpr = devicePixelRatio
+  const width = Math.round(innerWidth * dpr)
+  const height = Math.round(innerHeight * dpr)
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width
+    canvas.height = height
+    // Shown at exactly its device-pixel size: at a fractional ratio innerWidth px would be a hair off the rounded
+    // backing size and the browser would resample, smearing every glyph
+    canvas.style.width = `${width / dpr}px`
+    canvas.style.height = `${height / dpr}px`
+  }
+  ctx.clearRect(0, 0, width, height)
+  ctx.imageSmoothingEnabled = false
+  drawTextNodes()
+  drawInputs()
+}
+
+let pending = false
+function schedule(): void {
+  if (pending || !on) return
+  pending = true
+  requestAnimationFrame(() => {
+    pending = false
+    draw()
+  })
+}
+
+let on = false
+let loaded: Promise<void> | undefined
+let hooked = false
+
+// Only hide the real text once the atlas has loaded, so a failure leaves the WOFF text showing
+export async function start(): Promise<void> {
+  on = true
+  loaded ??= (async () => {
+    image = new Image()
+    image.src = '/ui/Grandia24.png'
+    ;[metrics] = await Promise.all([fetch('/ui/Grandia24.json').then((r) => r.json()), image.decode()])
+  })()
+  await loaded
+  if (!on) return // stopped while the atlas was loading
+  document.body.appendChild(canvas)
+  document.documentElement.classList.add('bitmap-text')
+  if (!hooked) {
+    hooked = true
+    new MutationObserver((mutations) => {
+      if (mutations.some((m) => m.target !== canvas)) schedule()
+    }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true })
+    for (const type of ['input', 'keydown', 'keyup', 'mouseup', 'focusin', 'focusout', 'scroll', 'resize', 'select'])
+      addEventListener(type, schedule, true)
+    document.addEventListener('selectionchange', schedule)
+    document.fonts.addEventListener('loadingdone', schedule)
+    document.fonts.ready.then(schedule)
+  }
+  schedule()
+}
+
+// Back to the browser's WOFF text. The listeners stay, but schedule() does nothing while off
+export function stop(): void {
+  on = false
+  canvas.remove()
+  document.documentElement.classList.remove('bitmap-text')
+}

@@ -62,3 +62,28 @@ test('opens a .dci and downloads it as a .dci', async ({ page }) => {
   expect(out.subarray(0, 32)).toEqual(header)
   expect(out.subarray(32).swap32().readUInt32LE(0x2c0)).toBe(5000)
 })
+
+test('?text=bitmap draws text on a canvas over see-through real text', async ({ page }) => {
+  await page.goto('/?text=bitmap')
+  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
+  await expect(page.locator('canvas#bitmap-text')).toBeAttached()
+  // The real heading text is still there for selection and screen readers, just not painted
+  await expect(page.locator('h1')).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
+})
+
+test('the top-right checkbox switches bitmap text on and off and keeps it in the URL', async ({ page }) => {
+  await page.goto('/')
+  const toggle = page.getByLabel('Bitmap text')
+  await expect(toggle).not.toBeChecked()
+  await toggle.check()
+  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
+  await expect(page).toHaveURL(/[?&]text=bitmap/)
+  await toggle.uncheck()
+  await expect(page.locator('html')).not.toHaveClass(/bitmap-text/)
+  await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
+  await expect(page).not.toHaveURL(/text=bitmap/)
+  // The URL turns it on at load too
+  await page.goto('/?text=bitmap')
+  await expect(page.getByLabel('Bitmap text')).toBeChecked()
+  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
+})

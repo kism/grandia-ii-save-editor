@@ -54,7 +54,9 @@ fieldset {
   image-rendering: pixelated;
   margin: 6px;
   padding: 0.5em 0.75em;
-  text-shadow: 2px 2px #000;
+  /* A variable so bitmapText.ts can draw it too (see html.bitmap-text below) */
+  --text-shadow: 2px 2px #000;
+  text-shadow: var(--text-shadow);
 }
 
 #drop {
@@ -97,6 +99,7 @@ fieldset input {
   background: #0008;
   color: #fff;
   border: 2px solid #8890c0;
+  --text-shadow: none;
   text-shadow: none;
 }
 
@@ -152,7 +155,50 @@ form button.changed {
   background: #1a7f37;
 }
 
+/* Switches bitmapText.ts on and off (main.ts) */
+#text-mode {
+  position: fixed;
+  top: 0.5em;
+  right: 0.75em;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  color: #f8d850;
+  cursor: pointer;
+}
+
+#text-mode input {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: #f8d850;
+}
+
+/* ?text=bitmap: bitmapText.ts draws every glyph on #bitmap-text and adds .bitmap-text once its atlas loads; the real
+   text stays for selection, copy and the caret but is see-through (fill only, so color still tints the glyphs).
+   pixelated: when the browser scales the canvas anyway (pinch zoom), enlarge the pixels rather than blur them */
+#bitmap-text {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: 2147483647;
+}
+
+html.bitmap-text body {
+  -webkit-text-fill-color: transparent;
+  caret-color: #fff;
+}
+
+html.bitmap-text * {
+  text-shadow: none;
+}
+
+/* Its button and file name are shadow DOM, which bitmapText.ts can't draw, so they keep the WOFF text */
 #file {
+  -webkit-text-fill-color: currentcolor;
   display: block;
   margin: 1em auto 0;
 }

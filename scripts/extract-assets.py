@@ -8,6 +8,7 @@ uv run scripts/extract-assets.py "dump/Grandia II (USA)"            # writes pub
 uv run scripts/extract-assets.py "dump/Grandia II (USA)" --all OUT  # every /WINDOW texture as PNG, to pick from
 """
 
+import json
 import struct
 import sys
 from pathlib import Path
@@ -170,9 +171,12 @@ def frame(atlas: Image.Image) -> Image.Image:
     return img
 
 
-def font(glyphs: bytes, codes: bytes, path: Path) -> None:
+def font(glyphs: bytes, codes: bytes, out: Path) -> None:
     """24x24 1bpp glyphs (72 bytes each), glyph i has the 2-byte code codes[2i:2i+2]; 0x20 XX is ASCII XX.
-    ponytail: ASCII only, pixel-square outlines, so it only looks right at multiples of 24px."""
+    Writes grandia.woff2 and, for src/bitmapText.ts, Grandia24.png/.json: a strip of white glyphs plus
+    {ascent, descent, glyphs: {code: [x, width, height, left, ascent, advance]}} in font pixels, laid out exactly like
+    the WOFF so the overlay lands on the browser's layout of it.
+    ponytail: ASCII only, pixel-square outlines, so the WOFF only looks right at multiples of 24px."""
     px, size = 100, 24
     bits = {}
     for i in range(len(codes) // 2):
@@ -183,6 +187,8 @@ def font(glyphs: bytes, codes: bytes, path: Path) -> None:
             bits[ch] = [[g[3 * y + x // 8] >> (7 - x % 8) & 1 for x in range(size)] for y in range(size)]
     base = max(y for y, row in enumerate(bits['H']) if any(row)) + 1
     order, cmap, outlines, metrics = ['.notdef'], {}, {}, {}
+    strip, atlas = Image.new('RGBA', (len(bits) * (size + 1), size)), {}
+    ax = 0
     for ch, rows in bits.items():
         name = f'u{ord(ch):04X}'
         ink = [x for row in rows for x in range(size) if row[x]]
@@ -206,6 +212,17 @@ def font(glyphs: bytes, codes: bytes, path: Path) -> None:
         cmap[ord(ch)] = name
         outlines[name] = pen.glyph()
         metrics[name] = ((max(ink) - dx + 2) * px, px) if ink else (size // 3 * px, 0)
+        ys = [y for y, row in enumerate(rows) if any(row)]
+        if ink:
+            x0, x1, y0, y1 = min(ink), max(ink) + 1, ys[0], ys[-1] + 1
+            for y in range(y0, y1):
+                for x in range(x0, x1):
+                    if rows[y][x]:
+                        strip.putpixel((ax + x - x0, y - y0), (255, 255, 255, 255))
+            atlas[ord(ch)] = [ax, x1 - x0, y1 - y0, x0 - dx, base - y0, x1 - dx + 1]
+            ax += x1 - x0 + 1
+        else:
+            atlas[ord(ch)] = [ax, 0, 0, 0, 0, size // 3]
     outlines['.notdef'], metrics['.notdef'] = TTGlyphPen(None).glyph(), (size // 2 * px, 0)
     fb = FontBuilder(size * px, isTTF=True)
     fb.setupGlyphOrder(order)
@@ -222,7 +239,10 @@ def font(glyphs: bytes, codes: bytes, path: Path) -> None:
     )
     fb.setupPost()
     fb.font.flavor = 'woff2'
-    fb.save(str(path))
+    fb.save(str(out / 'grandia.woff2'))
+    strip.crop((0, 0, ax, size)).save(out / 'Grandia24.png')
+    meta = {'ascent': base, 'descent': size - base, 'glyphs': {str(k): v for k, v in atlas.items()}}
+    (out / 'Grandia24.json').write_text(json.dumps(meta, separators=(',', ':')))
 
 
 FACES = {'ryudo': (0, 0), 'elena': (0, 2), 'millenia': (0, 4), 'roan': (0, 6), 'tio': (3, 34), 'mareg': (0, 10)}
@@ -238,7 +258,7 @@ def assets(disc: Disc, out: Path) -> None:
         e = faces[k]
         pvr(e[chunks(e, b'PVRT')[n] :], None).crop((0, 0, 96, 96)).save(out / f'face-{name}.png')
     title = afs(disc.file('/WINDOW/TITLE_DATA.AFS'))
-    font(title[0], title[1], out / 'grandia.woff2')
+    font(title[0], title[1], out)
 
 
 if __name__ == '__main__':
