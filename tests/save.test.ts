@@ -13,9 +13,11 @@ import {
   limit,
   load,
   MIN_SIZE,
+  metCharacters,
   read,
   readName,
   remainingExp,
+  storyProgress,
   swapWords,
   updateCrc,
   write,
@@ -105,6 +107,17 @@ describe('save', () => {
     expect(expAgrees(57, 129977, 2504)).toBe(true)
     expect(expAgrees(58, 129977, 2504)).toBe(false)
     expect(expAgrees(57, 129977, 2503)).toBe(false)
+  })
+
+  it('reads story progress big endian, and shows characters as they join, one Roan at a time', () => {
+    expect(storyProgress(load(vms((v) => v.setUint16(0xebc, 0x3200, false))))).toBe(0x3200)
+    expect(metCharacters(0)).toEqual(['Ryudo'])
+    // The real Carbo Inn save: Elena just joined
+    expect(metCharacters(0x3200)).toEqual(['Ryudo', 'Elena'])
+    expect(metCharacters(0x3d54)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Roan', 'Mareg'])
+    // Roan says goodbye to become king
+    expect(metCharacters(0x62d4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Mareg', 'King Roan'])
+    expect(metCharacters(0x9ac4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Tio', 'Mareg', 'King Roan'])
   })
 
   it('round-trips the save point name, null padded', () => {

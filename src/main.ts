@@ -13,9 +13,11 @@ import {
   levelFor,
   limit,
   load,
+  metCharacters,
   read,
   readName,
   remainingExp,
+  storyProgress,
   updateCrc,
   write,
   writeName,
@@ -63,6 +65,9 @@ const downloadButton = form.querySelector('button') as HTMLButtonElement
 const refresh: (() => void)[] = []
 const gameLimits = byId<HTMLInputElement>('game-limits')
 const allItems = byId<HTMLInputElement>('all-items')
+const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')
+// Which characters the loaded save has met (save.ts metCharacters)
+let met: string[] = []
 
 // One fieldset per group, one number input per field
 let lastLabel: HTMLLabelElement | undefined
@@ -175,6 +180,15 @@ for (const c of CHARACTERS) {
   refresh.push(check)
 }
 
+// Spoiler protection: a character's window shows once the story has reached them (one Roan at a time), unless
+// unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download
+refresh.push(() => {
+  for (const c of CHARACTERS) {
+    const group = form.querySelector(`fieldset[data-group="${c}"]`) as HTMLFieldSetElement
+    group.hidden = hideSpoilers.checked && !met.includes(c) && !group.querySelector(':invalid')
+  }
+})
+
 // "Game limits" checkbox: on, fields with a gameMax (books, eggs) cap at what regular play allows. The native max
 // flags values over it and blocks the download; write() checks again
 gameLimits.addEventListener('change', () => {
@@ -184,9 +198,10 @@ gameLimits.addEventListener('change', () => {
   for (const r of refresh) r()
 })
 for (const r of refresh) r()
-allItems.addEventListener('change', () => {
-  for (const r of refresh) r()
-})
+for (const box of [allItems, hideSpoilers])
+  box.addEventListener('change', () => {
+    for (const r of refresh) r()
+  })
 
 // The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
 const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement
@@ -213,6 +228,7 @@ async function open(file: File) {
       inputs[i].defaultValue = inputs[i].value = String(read(view, f))
     })
     nameInput.defaultValue = nameInput.value = readName(view)
+    met = metCharacters(storyProgress(view))
     for (const r of refresh) r()
     downloadButton.classList.remove('changed')
     original = { ...opened, name: file.name }

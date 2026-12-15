@@ -11,6 +11,9 @@
   and order (`save.ts` `character`).
 - [ ] Golden Potion and Indigo Potion: the repo docs and Cofeiini's guide swap 0xB41 and 0xB4B. The editor follows the
   repo docs; check which is which in game.
+- [ ] King Roan: the guide has no story point for his return, so his window replaces Roan's from Roan's goodbye
+  (0x62D4). Note the story progress (big-endian u16 at 0xEBC) of a save just after King Roan rejoins and use it in
+  `save.ts` `JOINS`. Also: whether Tio or Mareg leave for good at some point, so they could hide again.
 - [ ] PC saves: the header keeps its own copies of the save point name at 0x12 and 0x70, which `writeName` leaves
   alone. Rename a save point, and if the PC load menu still shows the old name, rewrite those too (`save.ts`).
 

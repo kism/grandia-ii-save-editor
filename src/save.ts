@@ -76,6 +76,24 @@ export const expAgrees = (level: number, exp: number, remaining: number) =>
   level === levelFor(exp) && remaining === remainingExp(exp)
 
 export const CHARACTERS = ['Ryudo', 'Elena', 'Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']
+
+// Story progress: a big-endian u16 at 0xEBC that only goes up as the plot moves on. Cofeiini's guide lists some values,
+// including when each character joins. Roan says goodbye at 0x62D4 to become king, and from then on his block is
+// history: King Roan's is the one that can come back.
+// ponytail: King Roan's own return isn't in the guide, so he shows from Roan's goodbye; find it if that spoils much
+export const storyProgress = (view: DataView) => view.getUint16(0xebc, false)
+const JOINS: Record<string, number> = {
+  Ryudo: 0,
+  Elena: 0x3200,
+  Millenia: 0x3520,
+  Roan: 0x35e8,
+  Mareg: 0x3d54,
+  Tio: 0x6338,
+  'King Roan': 0x62d4,
+}
+// Who to show without spoilers: everyone who has joined by now, and only one Roan
+export const metCharacters = (progress: number) =>
+  CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= JOINS['King Roan']))
 export const FIELDS: Field[] = [
   u32('Currency', 'Gold', 0x2c0),
   u32('Currency', 'Special Coins', 0x2c4),

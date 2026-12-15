@@ -263,3 +263,26 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   expect(out.getUint16(0x326, true)).toBe(4116)
   expect(out.getUint16(0x324, true)).toBe(3316)
 })
+
+test('hides characters the story has not reached, unless spoilers are allowed', async ({ page }) => {
+  await page.goto('/')
+  // Story progress 0x3200: Elena just joined (the real Carbo Inn save)
+  await page.locator('#file').setInputFiles(
+    upload(
+      'G.VMS',
+      vms((v) => v.setUint16(0xebc, 0x3200, false)),
+    ),
+  )
+  const window = (name: string) => page.locator(`fieldset[data-group="${name}"]`)
+  await expect(window('Ryudo')).toBeVisible()
+  await expect(window('Elena')).toBeVisible()
+  for (const name of ['Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']) await expect(window(name)).toBeHidden()
+  await page.getByLabel(/Hide characters/).uncheck()
+  for (const name of ['Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']) await expect(window(name)).toBeVisible()
+
+  // Late in the story, Roan's window gives way to King Roan's
+  await page.getByLabel(/Hide characters/).check()
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await expect(window('King Roan')).toBeVisible()
+  await expect(window('Roan')).toBeHidden()
+})
