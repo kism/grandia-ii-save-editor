@@ -2,7 +2,18 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { openFile } from '../src/file'
-import { crcMatches, load, readName, updateCrc, writeName } from '../src/save'
+import {
+  CHARACTERS,
+  crcMatches,
+  expAgrees,
+  FIELDS,
+  type Field,
+  load,
+  read,
+  readName,
+  updateCrc,
+  writeName,
+} from '../src/save'
 import { importDci, list } from '../src/vmu'
 import { dci, emptyVmu, vms } from './fixture'
 
@@ -71,6 +82,11 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
     const view = load(opened.vms)
     expect(crcMatches(view)).toBe(true)
     expect(readName(view)).toMatch(/^[\x20-\x7e]+$/)
+    // Every character's level, exp and remaining exp agree with the disc's exp table
+    for (const c of CHARACTERS) {
+      const get = (name: string) => read(view, FIELDS.find((f) => f.group === c && f.name === name) as Field)
+      expect(expAgrees(get('Level'), get('Exp'), get('Remaining Exp')), c).toBe(true)
+    }
     // What the download does with no edits: rewrite the name and CRC, then pack
     const bytes = opened.vms.slice()
     const copy = new DataView(bytes.buffer)

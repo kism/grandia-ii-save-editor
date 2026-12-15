@@ -12,6 +12,11 @@ export function vms(edit?: (view: DataView) => void): Uint8Array<ArrayBuffer> {
   const view = new DataView(bytes.buffer)
   view.setUint16(0x40, 1, true)
   view.setUint32(0x48, 0xe84, true)
+  // Every character at level 1 with no exp, 12 to the next level, as the game's exp table has it
+  for (let i = 0; i < 7; i++) {
+    view.setUint8(0x308 + i * 0x6c + 0x12, 1)
+    view.setUint32(0x308 + i * 0x6c + 0x18, 12, true)
+  }
   edit?.(view)
   updateCrc(view)
   return bytes

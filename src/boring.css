@@ -58,6 +58,14 @@ fieldset input[type="checkbox"] {
   width: auto;
 }
 
+.pair input {
+  width: 4.5em;
+}
+
+fieldset label[hidden] {
+  display: none;
+}
+
 form button {
   grid-column: 1 / -1;
   padding: 0.5em;
@@ -69,7 +77,7 @@ form button.changed {
   color: #fff;
 }
 
-#game-limits-row {
+.option {
   grid-column: 1 / -1;
 }
 

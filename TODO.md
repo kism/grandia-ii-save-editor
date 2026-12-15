@@ -1,0 +1,30 @@
+# TODO
+
+## Check in the game
+
+- [ ] Edited saves load on a real Dreamcast or an emulator (the README TODO), not only the PC version.
+- [ ] Play Time rate: the editor assumes 60 frames a second; Cofeiini's guide says 30. `saves/GRANDIA2_012.VMS` reads
+  16:27 at 60 or 32:55 at 30: compare with slot 12 on the PC load screen, then fix `formatFrames` and its test.
+- [ ] Max HP vs HP: the guide calls +0x1C "Max HP" and +0x1E "HP", but saves hold HP above Max HP (Ryudo 4219 / 3704
+  in `GRANDIA2_012.VMS`, and MP too: Elena 351 / 301), while SP looks right (120 / 259). Either the guide swapped the
+  HP and MP labels, or +0x1C is the max before equipment. Check against the in-game status screen and fix the names
+  and order (`save.ts` `character`).
+- [ ] Golden Potion and Indigo Potion: the repo docs and Cofeiini's guide swap 0xB41 and 0xB4B. The editor follows the
+  repo docs; check which is which in game.
+- [ ] PC saves: the header keeps its own copies of the save point name at 0x12 and 0x70, which `writeName` leaves
+  alone. Rename a save point, and if the PC load menu still shows the old name, rewrite those too (`save.ts`).
+
+## Fields from Cofeiini's guide (Steam, "Dissecting Grandia 2 save data for editing", in `dump/othersteam.txt`)
+
+- [x] Per-character stats, level and skill slots (with the game's caps under "Game limits").
+- [x] Hard Mode as a checkbox.
+- [x] Every item, the ones past the hand-picked set behind "Show every item".
+- [ ] Maybe: move, magic and skill levels (0-5). Their types index lists the guide doesn't give, so levels only.
+
+Left out on purpose: plot events, location, party members and boss flags (the guide says they soft-lock or crash),
+collected-item flags (hundreds of bits), equipment slots (index a full item list), the name at +0x00 (unused).
+
+## Known shortcuts (`ponytail:` comments)
+
+- [ ] VMU images: the first Grandia save on the card is edited; add a picker if people keep several (`file.ts`).
+- [ ] `?css=boring` paints the game theme for a moment first (`main.ts`).

@@ -2,15 +2,20 @@ import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
 import {
+  CHARACTERS,
   crcMatches,
+  expAgrees,
   FIELDS,
   formatFrames,
   icon,
   isPc,
+  LEVEL_EXP,
+  levelFor,
   limit,
   load,
   read,
   readName,
+  remainingExp,
   updateCrc,
   write,
   writeName,
@@ -57,14 +62,19 @@ const downloadButton = form.querySelector('button') as HTMLButtonElement
 // checkbox run these after they do
 const refresh: (() => void)[] = []
 const gameLimits = byId<HTMLInputElement>('game-limits')
+const allItems = byId<HTMLInputElement>('all-items')
 
 // One fieldset per group, one number input per field
+let lastLabel: HTMLLabelElement | undefined
 const inputs = FIELDS.map((f, i) => {
   let group = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${f.group}"]`)
   if (!group) {
     group = document.createElement('fieldset')
     group.dataset.group = f.group
-    group.append(Object.assign(document.createElement('legend'), { textContent: f.group }))
+    const legend = Object.assign(document.createElement('legend'), { textContent: f.group })
+    // style.css shows the character's portrait from the game beside the name; King Roan is Roan's face
+    if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
+    group.append(legend)
     form.append(group)
   }
   const input = Object.assign(document.createElement('input'), {
@@ -74,9 +84,19 @@ const inputs = FIELDS.map((f, i) => {
     max: String(limit(f, true)),
     required: true,
   })
+  // "Max HP" and the like join the row before (HP) as "HP value / max". Both get their own names, as the label's would
+  // take in the slash and the values
+  if (f.name.startsWith('Max ') && lastLabel) {
+    const value = lastLabel.querySelector('input') as HTMLInputElement
+    const pair = Object.assign(document.createElement('span'), { className: 'pair' })
+    value.replaceWith(pair)
+    value.setAttribute('aria-label', FIELDS[i - 1].name)
+    input.setAttribute('aria-label', f.name)
+    pair.append(value, ' / ', input)
+    return input
+  }
   const label = document.createElement('label')
-  // style.css shows the character's portrait from the game on this row
-  if (f.name.endsWith(' current')) label.dataset.face = f.name.split(' ')[0].toLowerCase()
+  lastLabel = label
   const text = document.createTextNode(f.name)
   label.append(text, input)
   group.append(label)
@@ -87,13 +107,20 @@ const inputs = FIELDS.map((f, i) => {
     input.addEventListener('input', show)
     refresh.push(show)
   }
-  // Books and eggs: a have-it-or-not checkbox while game limits are on. The number input stays the value that is read
-  // and written; it comes back for a save that already holds more than one, so that shows as invalid, not clamped
-  if (f.gameMax === 1) {
+  // Items past the hand-picked ones show with "Show every item", or when the save holds an invalid value, so the
+  // browser can point at what blocks the download. Only on load and toggling, so a row doesn't vanish mid-edit
+  if (f.extra)
+    refresh.push(() => {
+      label.hidden = !allItems.checked && input.validity.valid
+    })
+  // Hard Mode always, books and eggs while game limits are on: a have-it-or-not checkbox. The number input stays the
+  // value that is read and written; it comes back for a save that holds more than one, so that shows as invalid, not
+  // clamped
+  if (f.max === 1 || f.gameMax === 1) {
     const box = Object.assign(document.createElement('input'), { id: `field-${i}-box`, type: 'checkbox' })
     label.append(box)
     const sync = () => {
-      const useBox = gameLimits.checked && Number(input.value) <= 1
+      const useBox = limit(f, gameLimits.checked) === 1 && Number(input.value) <= 1
       box.hidden = !useBox
       input.hidden = useBox
       box.checked = input.value === '1'
@@ -110,6 +137,44 @@ const inputs = FIELDS.map((f, i) => {
   return input
 })
 
+// With game limits on, each character's level, Exp and Remaining Exp stay in step (save.ts LEVEL_EXP), as the game
+// keeps them. Typing Exp moves the level to match; typing a level moves Exp to that level's start. Remaining Exp is
+// worked out from Exp, so it's read only. A save that loads out of step shows Exp as invalid until one is edited
+const inputFor = (group: string, name: string) => inputs[FIELDS.findIndex((f) => f.group === group && f.name === name)]
+for (const c of CHARACTERS) {
+  const level = inputFor(c, 'Level')
+  const exp = inputFor(c, 'Exp')
+  const remaining = inputFor(c, 'Remaining Exp')
+  const check = () => {
+    remaining.readOnly = gameLimits.checked
+    const agrees = expAgrees(level.valueAsNumber, exp.valueAsNumber, remaining.valueAsNumber)
+    exp.setCustomValidity(
+      gameLimits.checked && !agrees ? `Doesn't fit level ${level.value} and Remaining Exp: change Exp or Level` : '',
+    )
+  }
+  const set = (n: number) => {
+    exp.value = String(n)
+    remaining.value = String(remainingExp(n))
+  }
+  exp.addEventListener('input', () => {
+    if (gameLimits.checked && Number.isInteger(exp.valueAsNumber) && exp.valueAsNumber >= 0) {
+      level.value = String(levelFor(exp.valueAsNumber))
+      remaining.value = String(remainingExp(exp.valueAsNumber))
+    }
+    check()
+  })
+  level.addEventListener('input', () => {
+    const n = level.valueAsNumber
+    if (gameLimits.checked && Number.isInteger(n) && n >= 1 && n <= LEVEL_EXP.length) {
+      // Keep Exp if it's already within the level
+      if (levelFor(exp.valueAsNumber) !== n) set(LEVEL_EXP[n - 1])
+      else remaining.value = String(remainingExp(exp.valueAsNumber))
+    }
+    check()
+  })
+  refresh.push(check)
+}
+
 // "Game limits" checkbox: on, fields with a gameMax (books, eggs) cap at what regular play allows. The native max
 // flags values over it and blocks the download; write() checks again
 gameLimits.addEventListener('change', () => {
@@ -119,6 +184,9 @@ gameLimits.addEventListener('change', () => {
   for (const r of refresh) r()
 })
 for (const r of refresh) r()
+allItems.addEventListener('change', () => {
+  for (const r of refresh) r()
+})
 
 // The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
 const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement

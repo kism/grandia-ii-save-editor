@@ -26,7 +26,7 @@ First Playwright run: `pnpm exec playwright install chromium`.
 ## Architecture
 
 - `src/save.ts`: pure save-format logic, no DOM, so Vitest can test it. `FIELDS` is the single table of
-  `{ group, name, offset, type: 'u8' | 'u32', max, frames? }`. The UI is generated from it, so adding a documented
+  `{ group, name, offset, type: 'u8' | 'u16' | 'u32', max, gameMax?, frames?, extra? }`. The UI is generated from it, so adding a documented
   offset there is all it takes to add a field. Integers are little endian. The save point name is 32 bytes of printable
   ASCII, null padded, at 0x294; `writeName` also rewrites the header description at 0x10 (`GRANDIA2 <name>`, 32 bytes,
   space padded). Play Time (0x290) counts 1/60 s frames.
@@ -48,11 +48,24 @@ First Playwright run: `pnpm exec playwright install chromium`.
   `index.html`, which is how the save point name input joins Metadata). Downloads write into a copy of the original
   bytes, so undocumented bytes are kept as they were. Range checks rely on native `min`/`max` form validation, and
   `write()` checks again.
-- Offsets come from the Retro-Game-Save-Documentation repo (`dreamcast/grandia-ii`, originally for the PC/Steam saves).
-  Known deviation: Tio's current exp is 0x4CC, not the documented 0x3CC (characters are 0x6C apart).
+- Offsets come from the Retro-Game-Save-Documentation repo (`dreamcast/grandia-ii`, originally for the PC/Steam saves)
+  and Cofeiini's Steam guide (character stats, Hard Mode, every item; a copy is in the gitignored `dump/othersteam.txt`).
+  Each character is a 0x6C-byte block from 0x308 (`character()` in `save.ts`), one fieldset each. Known deviation: Tio's
+  current exp is 0x4CC, not the documented 0x3CC. Open questions about the data are in TODO.md.
+- Exp: `LEVEL_EXP` in `save.ts` is the game's table (total exp at the start of levels 1-99, the same for everyone),
+  ripped from `/BTL/SYS.AFS` and matched by every real save. With game limits on, `main.ts` keeps each character's
+  Level, Exp and Remaining Exp in step: Exp moves the level, a level moves Exp to its start, Remaining Exp is read only
+  and worked out. A save loaded out of step flags Exp invalid (`setCustomValidity`). The test fixture's characters
+  are level 1 with 12 remaining for that reason.
+- HP, MP and SP: `FIELDS` lists the value before its "Max", and `main.ts` puts the "Max" input on the value's row as
+  "HP value / max", each input with its own `aria-label`.
+- Items: the hand-picked useful ones always show; the rest are `extra` and their rows show only with the "Show every
+  item" checkbox (`#all-items`), or when the save holds an invalid value there. That is decided on load and toggle,
+  not while typing, so a row doesn't vanish mid-edit. `fieldset label[hidden]` needs its own `display: none` in both
+  sheets.
 - `public/ui/` is ripped from the game disc by `scripts/extract-assets.py` (uv, run by hand, not in CI). The font is
-  24px pixel squares, so keep text sizes at multiples of 24px. Portraits hang off `label[data-face]`, set in
-  `main.ts` on each character's "current" exp row. The script also writes `public/favicon.png` (Ryudo's 32px save
+  24px pixel squares, so keep text sizes at multiples of 24px. Portraits hang off `legend[data-face]`, set in
+  `main.ts` on each character's fieldset (King Roan uses Roan's). The script also writes `public/favicon.png` (Ryudo's 32px save
   icon from `/WINDOW/SAVEICON.AFS`) and `public/icon-512.png` (the same, upscaled, for the manifest). Once a save
   loads, `main.ts` swaps the tab icon for the save's own header icon (`save.ts` `icon()`), and back on a bad file.
   `style.css` turns off macOS text smoothing at whole device-pixel ratios (as subnet-calculator does), which
@@ -65,11 +78,12 @@ First Playwright run: `pnpm exec playwright install chromium`.
 - The top-right "Switch to boring CSS" / "Switch back to fun CSS" button (`?css=boring`, `main.ts` `applyCss`,
   `aria-pressed`) disables the page's own stylesheets, adds `src/boring.css` (the plain pre-theme sheet) and stops the
   bitmap text.
-- Item caps: 99 (more crashes the game when selling), always. Books and eggs also have `gameMax: 1` (regular play
-  gives one of each), applied by `limit(f, gameLimits)` while the "Game limits" checkbox (`#game-limits`, on by
-  default) is ticked: `main.ts` sets each input's native `max` from it and passes it to `write()`. While it's ticked,
-  each book and egg shows a checkbox instead of its number input; the hidden number input stays the value read and
-  written, and comes back (invalid) if a save already holds more than one.
+- Item caps: 99 (more crashes the game when selling), always. Fields can also have a `gameMax`, applied by
+  `limit(f, gameLimits)` while the "Game limits" checkbox (`#game-limits`, on by default) is ticked: books and eggs 1
+  (regular play gives one of each), level 99, HP 9999, other stats 999, skill slots 6. `main.ts` sets each input's
+  native `max` from it and passes it to `write()`. A field whose limit is 1 (books and eggs while it's ticked, Hard
+  Mode always) shows a checkbox instead of its number input; the hidden number input stays the value read and
+  written, and comes back (invalid) if the save holds more than one.
 
 ## Conventions
 

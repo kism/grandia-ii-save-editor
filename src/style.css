@@ -108,6 +108,11 @@ fieldset label {
   margin: 0.25em 0;
 }
 
+/* Extra items (main.ts): display: flex above would show them through the hidden attribute */
+fieldset label[hidden] {
+  display: none;
+}
+
 fieldset input {
   width: 8em;
   background: #0008;
@@ -121,6 +126,16 @@ fieldset input:invalid {
   border-color: #f04040;
 }
 
+/* Remaining Exp while game limits work it out (main.ts) */
+fieldset input[readonly] {
+  border-color: transparent;
+}
+
+/* HP value / max (main.ts): two narrower inputs where one goes */
+.pair input {
+  width: 3.75em;
+}
+
 /* Books and eggs while game limits are on (main.ts) */
 fieldset input[type="checkbox"] {
   width: 1em;
@@ -130,38 +145,34 @@ fieldset input[type="checkbox"] {
   cursor: pointer;
 }
 
-/* Character portraits from the game, on the first of each character's two experience rows */
-label[data-face] {
-  min-height: 48px;
+/* Character portraits from the game, beside each character's name */
+legend[data-face] {
+  line-height: 48px;
   padding-left: 56px;
   background: left center / 48px no-repeat;
 }
 
-label[data-face] + label {
-  padding-left: 56px;
-}
-
-label[data-face="ryudo"] {
+legend[data-face="ryudo"] {
   background-image: url("/ui/face-ryudo.png");
 }
 
-label[data-face="elena"] {
+legend[data-face="elena"] {
   background-image: url("/ui/face-elena.png");
 }
 
-label[data-face="millenia"] {
+legend[data-face="millenia"] {
   background-image: url("/ui/face-millenia.png");
 }
 
-label[data-face="roan"] {
+legend[data-face="roan"] {
   background-image: url("/ui/face-roan.png");
 }
 
-label[data-face="tio"] {
+legend[data-face="tio"] {
   background-image: url("/ui/face-tio.png");
 }
 
-label[data-face="mareg"] {
+legend[data-face="mareg"] {
   background-image: url("/ui/face-mareg.png");
 }
 
@@ -178,8 +189,8 @@ form button.changed {
   background: #1a7f37;
 }
 
-/* The game limits checkbox (main.ts), on its own row above the download button */
-#game-limits-row {
+/* The game limits and show every item checkboxes (main.ts), each on its own row above the download button */
+.option {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
@@ -187,7 +198,7 @@ form button.changed {
   cursor: pointer;
 }
 
-#game-limits {
+.option input {
   width: 1em;
   height: 1em;
   margin: 0;

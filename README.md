@@ -8,8 +8,8 @@
 
 Online save editor for Grandia II saves: the PC Anniversary Edition's `.VMS` files (`data\saves\GRANDIA2_000.VMS`),
 and Dreamcast `.VMS`, `.dci` and whole VMU images (Flycast's `vmu_save_A1.bin`). Drop a save in, edit gold, coins,
-experience, items and the save point name, then download the patched file. Everything runs in the browser; the save
-never leaves your machine.
+each character's level, experience and stats, every item, Hard Mode and the save point name, then download the patched
+file. Everything runs in the browser; the save never leaves your machine.
 
 Offsets come from
 [Retro-Game-Save-Documentation](https://github.com/kism/Retro-Game-Save-Documentation/tree/main/dreamcast/grandia-ii)

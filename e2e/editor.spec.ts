@@ -188,3 +188,78 @@ test('the top-right button swaps to the boring stylesheet and back, kept in the 
   await expect(h1).not.toHaveCSS('font-family', /Grandia/)
   await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
 })
+
+test('character stats, Hard Mode and the items behind "Show every item"', async ({ page }) => {
+  await page.goto('/')
+  // Thor Sword (an extra item) already over the cap: shown regardless, so the blocked download has somewhere to point
+  await page.locator('#file').setInputFiles(
+    upload(
+      'G.VMS',
+      vms((v) => v.setUint8(0xbe2, 100)),
+    ),
+  )
+  await expect(page.getByLabel('Granasaber')).toBeVisible()
+  await expect(page.getByLabel('Icefang Sword')).toBeHidden()
+  await expect(page.getByLabel('Thor Sword')).toBeVisible()
+  await page.getByLabel(/Show every item/).check()
+  await expect(page.getByLabel('Icefang Sword')).toBeVisible()
+  await page.getByLabel(/Show every item/).uncheck()
+  await expect(page.getByLabel('Icefang Sword')).toBeHidden()
+  // Fixed, it stays put until the next load or toggle
+  await page.getByLabel('Thor Sword').fill('5')
+  await expect(page.getByLabel('Thor Sword')).toBeVisible()
+
+  const strength = page.locator('fieldset[data-group="Tio"]').getByLabel('Strength')
+  await strength.fill('1000')
+  expect(await strength.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
+  await strength.fill('999')
+  await page.getByRole('checkbox', { name: 'Hard Mode' }).check()
+  const event = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const out = new DataView((await readFile(await (await event).path())).buffer)
+  expect(out.getUint16(0x308 + 4 * 0x6c + 0x28, true)).toBe(999)
+  expect(out.getUint8(0x2b6)).toBe(1)
+  expect(out.getUint8(0xbe2)).toBe(5)
+})
+
+test('with game limits on, level, exp and remaining exp move together; HP shows as value / max', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  const ryudo = page.locator('fieldset[data-group="Ryudo"]')
+  const level = ryudo.getByLabel('Level')
+  const exp = ryudo.getByLabel('Exp', { exact: true })
+  const remaining = ryudo.getByLabel('Remaining Exp')
+  await expect(remaining).toHaveJSProperty('readOnly', true)
+  // Exp leads the level
+  await exp.fill('129977')
+  await expect(level).toHaveValue('57')
+  await expect(remaining).toHaveValue('2504')
+  // A level moves Exp to its start
+  await level.fill('58')
+  await expect(exp).toHaveValue('132481')
+  await expect(remaining).toHaveValue('13943')
+
+  // Off: each is its own number again, and a mismatch is allowed
+  await page.getByLabel(/Game limits/).uncheck()
+  await expect(remaining).toHaveJSProperty('readOnly', false)
+  await remaining.fill('5')
+  expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
+  // Back on, the mismatch shows on Exp and blocks the download until Exp or Level is edited
+  await page.getByLabel(/Game limits/).check()
+  expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
+  await level.fill('58')
+  expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
+  await expect(remaining).toHaveValue('13943')
+
+  await ryudo.getByLabel('HP', { exact: true }).fill('4116')
+  await ryudo.getByLabel('Max HP').fill('3316')
+  await expect(ryudo.locator('label', { hasText: /^HP/ })).toContainText('/')
+  const event = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const out = new DataView((await readFile(await (await event).path())).buffer)
+  expect(out.getUint8(0x31a)).toBe(58)
+  expect(out.getUint32(0x31c, true)).toBe(132481)
+  expect(out.getUint32(0x320, true)).toBe(13943)
+  expect(out.getUint16(0x326, true)).toBe(4116)
+  expect(out.getUint16(0x324, true)).toBe(3316)
+})

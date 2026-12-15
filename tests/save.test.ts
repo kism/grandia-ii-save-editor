@@ -2,16 +2,20 @@ import { describe, expect, it } from 'vitest'
 import {
   crc,
   crcMatches,
+  expAgrees,
   FIELDS,
   formatFrames,
   icon,
   isDci,
   isPc,
+  LEVEL_EXP,
+  levelFor,
   limit,
   load,
   MIN_SIZE,
   read,
   readName,
+  remainingExp,
   swapWords,
   updateCrc,
   write,
@@ -50,7 +54,7 @@ describe('save', () => {
     expect(limit(egg, true)).toBe(1)
     expect(limit(egg, false)).toBe(99)
     expect(limit(field('Panacea'), true)).toBe(99)
-    expect(FIELDS.filter((f) => f.gameMax).map((f) => f.group)).toEqual([
+    expect(FIELDS.filter((f) => f.gameMax === 1).map((f) => f.group)).toEqual([
       ...Array(9).fill('Books'),
       ...Array(10).fill('Eggs'),
     ])
@@ -58,6 +62,49 @@ describe('save', () => {
     write(view, egg, 2, false)
     expect(read(view, egg)).toBe(2)
     expect(() => write(view, egg, 100, false)).toThrow()
+  })
+
+  it('lays out each character 0x6C apart, with u16 stats capped at the game limits', () => {
+    const view = blank()
+    const tio = (name: string) => {
+      const f = FIELDS.find((f) => f.group === 'Tio' && f.name === name)
+      if (!f) throw new Error(`no Tio ${name}`)
+      return f
+    }
+    // The repo docs' typo: Tio's exp is 4CC, not 3CC
+    expect(tio('Exp').offset).toBe(0x4cc)
+    expect(tio('Level').offset).toBe(0x4ca)
+    write(view, tio('Max HP'), 9999)
+    expect(view.getUint16(0x4d4, true)).toBe(9999)
+    expect(read(view, tio('Max HP'))).toBe(9999)
+    expect(() => write(view, tio('Max HP'), 10000, true)).toThrow(/Tio Max HP/)
+    write(view, tio('Max HP'), 0xffff, false)
+    expect(() => write(view, tio('Max HP'), 0x10000, false)).toThrow()
+    expect(limit(tio('Strength'), true)).toBe(999)
+    expect(FIELDS.filter((f) => f.name === 'Level').map((f) => f.group)).toEqual([
+      'Ryudo',
+      'Elena',
+      'Millenia',
+      'Roan',
+      'Tio',
+      'Mareg',
+      'King Roan',
+    ])
+  })
+
+  it('works out level and remaining exp from the exp table on the disc', () => {
+    expect(LEVEL_EXP).toHaveLength(99)
+    expect(levelFor(0)).toBe(1)
+    expect(levelFor(11)).toBe(1)
+    expect(levelFor(12)).toBe(2)
+    // Real saves: Ryudo at 57 with 129977, the next level at 132481
+    expect(levelFor(129977)).toBe(57)
+    expect(remainingExp(129977)).toBe(2504)
+    expect(levelFor(2500000)).toBe(99)
+    expect(remainingExp(3000000)).toBe(0)
+    expect(expAgrees(57, 129977, 2504)).toBe(true)
+    expect(expAgrees(58, 129977, 2504)).toBe(false)
+    expect(expAgrees(57, 129977, 2503)).toBe(false)
   })
 
   it('round-trips the save point name, null padded', () => {
@@ -149,7 +196,7 @@ describe('save', () => {
   it('has unique, non-overlapping offsets inside the file', () => {
     const used = new Set<number>()
     for (const f of FIELDS) {
-      for (let i = 0; i < (f.type === 'u8' ? 1 : 4); i++) {
+      for (let i = 0; i < { u8: 1, u16: 2, u32: 4 }[f.type]; i++) {
         const at = f.offset + i
         expect(used.has(at), `${f.name} overlaps at ${at.toString(16)}`).toBe(false)
         expect(at).toBeLessThan(MIN_SIZE)
