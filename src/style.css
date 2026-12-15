@@ -86,7 +86,8 @@ fieldset {
 
 form:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  /* As narrow as the widest row allows (an item name, icon and count; Play Time and its frame count) */
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: 1em;
 }
 
