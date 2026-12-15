@@ -4,6 +4,7 @@ import magicTable from './magic.json' with { type: 'json' }
 import maps from './maps.json' with { type: 'json' }
 import roomNames from './room-names.json' with { type: 'json' }
 import savePoints from './save-points.json' with { type: 'json' }
+import skillTable from './skills.json' with { type: 'json' }
 
 // Offsets from Retro-Game-Save-Documentation/dreamcast/grandia-ii, and Cofeiini's Steam guide "Dissecting Grandia 2
 // save data for editing" (character stats, Hard Mode, every item). All integers are little endian.
@@ -27,7 +28,7 @@ export type Field = {
   frames?: true
   extra?: true
   slot?: number
-  picker?: 'moves' | 'magic'
+  picker?: 'moves' | 'magic' | 'skills' | 'equipped'
 }
 
 const U16_MAX = 0xffff
@@ -69,6 +70,12 @@ const character = (group: string, i: number): Field[] => {
       f(name, 0x28 + 2 * j, 'u16', 999),
     ),
     f('Skill Slots', 0x4c, 'u8', 6),
+    // Equipped skills: six skill books (their item record numbers, 0 for none) from +0x4D, and which of each book's
+    // skills (0-5) from +0x53. Set through main.ts's Skills picker
+    ...Array.from({ length: 6 }, (_, j): Field[] => [
+      { group, name: `Skill ${j + 1} Book`, offset: at + 0x4d + j, type: 'u8', max: 0xff, picker: 'equipped' },
+      { group, name: `Skill ${j + 1}`, offset: at + 0x53 + j, type: 'u8', max: 0xff, gameMax: 5, picker: 'equipped' },
+    ]).flat(),
     ...moves(group, i),
     // Equipment, set through main.ts's picker rather than a number box
     ...SLOTS.map(
@@ -102,6 +109,25 @@ const MOVES = Object.keys(ABILITIES)
 export const moveOptions = (character: number, gameLimits: boolean) =>
   gameLimits ? MOVES.filter((n) => n >= 61 + 6 * character && n < 67 + 6 * character) : MOVES
 export const spellOptions = () => SPELLS
+
+// Skill books: six skill slots each, 0x18 bytes each from 0x9D4, in the item table's book order (tutorial book last).
+// A book's item record number is what a character's skill book slots hold
+export const BOOKS = [
+  'Adventure Book',
+  'Book of Wizards',
+  'Book of Warriors',
+  'Book of Priests',
+  'Book of Gales',
+  'Book of Swords',
+  'Book of War',
+  'Book of Sages',
+  'Book of Learning',
+]
+export const BOOK_RECORD = 0xae7 - 0xab4
+const bookSkills = BOOKS.flatMap((book, i) => learned('Skill Books', 'skills', book, 0x9d4 + 0x18 * i, 6))
+// The game's skill table (skills.json, keyed by record number: the 32 skills)
+export const SKILLS = skillTable as Record<string, { name: string; description: string }>
+export const skillOptions = () => Object.keys(SKILLS).map(Number)
 
 // The game's item table (items.json), keyed by save offset. An item's record number is its offset less ITEM_SAVE
 export type Item = { name: string; description: string; type: number; icon: number; equip?: number }
@@ -697,6 +723,7 @@ export const FIELDS: Field[] = [
     1,
   ),
   ...eggMagic,
+  ...bookSkills,
 ]
 
 export const NAME_OFFSET = 0x294

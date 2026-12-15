@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { openFile } from '../src/file'
 import {
+  BOOK_RECORD,
+  BOOKS,
   CHARACTERS,
   crcMatches,
   equipOptions,
@@ -16,6 +18,7 @@ import {
   roomExists,
   roomName,
   savePoint,
+  skillOptions,
   spellOptions,
   updateCrc,
   writeName,
@@ -104,11 +107,26 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
         const record = read(view, f)
         if (record) expect(equipOptions(CHARACTERS.indexOf(c), f.slot ?? 0, true), `${c} ${f.name}`).toContain(record)
       }
+      // and every equipped skill is a learned one (level 1+) in a skill book
+      for (let j = 1; j <= 6; j++) {
+        const book = get(`Skill ${j} Book`)
+        if (!book) continue
+        const name = BOOKS[book - BOOK_RECORD]
+        expect(name, `${c} skill ${j}`).toBeDefined()
+        const skill = `${name} ${get(`Skill ${j}`) + 1}`
+        const at = (n: string) => read(view, FIELDS.find((f) => f.group === 'Skill Books' && f.name === n) as Field)
+        expect(at(`${skill} Level`), `${c} skill ${j}: ${skill}`).toBeGreaterThan(0)
+      }
       // and every special move is one of their own
       for (const f of FIELDS.filter((f) => f.group === c && f.picker === 'moves' && !f.name.endsWith('Level'))) {
         const move = read(view, f)
         if (move) expect(moveOptions(CHARACTERS.indexOf(c), true), `${c} ${f.name}`).toContain(move)
       }
+    }
+    // Every skill book holds only skills
+    for (const f of FIELDS.filter((f) => f.picker === 'skills' && !f.name.endsWith('Level'))) {
+      const skill = read(view, f)
+      if (skill) expect(skillOptions(), f.name).toContain(skill)
     }
     // Every Mana Egg holds only spells
     for (const f of FIELDS.filter((f) => f.picker === 'magic' && !f.name.endsWith('Level'))) {

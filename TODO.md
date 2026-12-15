@@ -26,8 +26,9 @@
 - [x] Hard Mode as a checkbox.
 - [x] Every item, the ones past the hand-picked set behind "Show every item".
 - [x] Special moves and Mana Egg magic by name, with levels (names from XLS_DATA entry 4).
-- [ ] Skill books by name (XLS_DATA entry 6, 104-byte records, name at +0) and each character's equipped skills
-  (book item records at +0x4D, which skill of each at +0x53). Check the books' block layout against a save first.
+- [x] Skill books by name (XLS_DATA entry 6) and each character's six equipped skills.
+- [ ] Equipped skills: only the first "Skill Slots" are usable in game; the picker offers all six. And whether the
+  game allows the same skill twice (Ryudo's PC save has Strength from two books).
 - [ ] What the last two bytes of a move or spell slot are (progress? unlock points?); left alone for now.
 
 - [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
@@ -38,8 +39,15 @@
   cutscene. The facing angle (entrance record +16) has no known save field; camera mode and rotation (0x2EC, 0x2F0)
   may need setting too.
 
-Left out on purpose: plot events, party members and boss flags (the guide says they soft-lock or crash),
-collected-item flags (hundreds of bits), the name at +0x00 (unused).
+- [ ] Chest tracker: the guide's "Collected Items" sections list 375 pickups (chests and items lying about) as bits
+  from 0x1004, each named with its room ("Treasure Chest (Witt Forest Path)", 0x1004 bit 5). Show per area what the
+  save has collected and what's still out there (a checklist for completionists, and a way to re-open a missed or
+  one-time chest). Parse the guide into JSON once (third-party data: credit it), or better, find the flags in the
+  map scripts (slot 19 placed objects next to the save point's kind 6?) to get every chest with its room and contents.
+  Bit order: check whether the guide's "bit 1" is the low bit against a save before and after opening one chest.
+
+Left out on purpose: plot events, party members and boss flags (the guide says they soft-lock or crash), the name at
++0x00 (unused).
 
 ## Known shortcuts (`ponytail:` comments)
 

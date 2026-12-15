@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import items from '../src/items.json'
-import { ABILITIES, equipOptions, FIELDS, ITEM_SAVE, ITEMS, moveOptions, spellOptions } from '../src/save'
+import {
+  ABILITIES,
+  BOOK_RECORD,
+  BOOKS,
+  equipOptions,
+  FIELDS,
+  ITEM_SAVE,
+  ITEMS,
+  itemByRecord,
+  moveOptions,
+  SKILLS,
+  skillOptions,
+  spellOptions,
+} from '../src/save'
 
 // src/items.json is the game's item table, ripped from the disc by scripts/extract-assets.py
 const table = items as Record<string, { name: string; description: string; type: number; icon: number }>
@@ -71,6 +84,12 @@ describe('items, against the game disc', () => {
     expect(moveOptions(0, false)).toContain(moveOptions(5, true)[0])
     expect(spellOptions()).toHaveLength(40)
     expect(ABILITIES[1]).toEqual({ name: 'Burn!', description: 'Attack enemy with fireballs' })
+  })
+
+  it('names the skill books in the item table order, and the 32 skills', () => {
+    expect(BOOKS.map((_, i) => itemByRecord(BOOK_RECORD + i)?.name)).toEqual(BOOKS)
+    expect(skillOptions()).toHaveLength(32)
+    expect(SKILLS[1]).toEqual({ name: 'Life Up', description: '+50 to +800 Maximum HP' })
   })
 
   it("has a menu icon on public/ui/items.png's 9 x 6 cells for every item", () => {

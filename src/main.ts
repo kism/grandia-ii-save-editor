@@ -5,6 +5,8 @@ import items from './items.json'
 import {
   ABILITIES,
   AREAS,
+  BOOK_RECORD,
+  BOOKS,
   CHARACTERS,
   crcMatches,
   EGGS,
@@ -30,6 +32,8 @@ import {
   roomExists,
   roomName,
   roomPosition,
+  SKILLS,
+  skillOptions,
   spellOptions,
   storyProgress,
   updateCrc,
@@ -428,38 +432,63 @@ for (const [n, c] of CHARACTERS.entries()) {
   form.querySelector(`fieldset[data-group="${c}"]`)?.append(open)
 }
 
-// Moves and Mana Egg magic: a picker of slots, each an ability (save.ts ABILITIES) chosen from a list, and its level.
-// They stand in for the slots' hidden id and level inputs, which they set through their input events
+// Moves, Mana Egg magic and skill books: a picker of slots, each an ability (save.ts ABILITIES or SKILLS) chosen from a
+// list, and its level. They stand in for the slots' hidden id and level inputs, which they set through their input
+// events. A character's equipped skills use the same dialog, one list per slot
 const slotsDialog = byId<HTMLDialogElement>('slots-dialog')
 const slotsList = byId('slots-list')
 const showSlotsArrows = scrollArrows(slotsList)
-const openSlots = (title: string, group: string, prefix: string, options: () => number[]) => {
+type Names = Record<string, { name: string; description: string }>
+// A labelled select of [value, text, tooltip] choices, plus the current value if it isn't one of them
+const choiceSelect = (
+  label: string,
+  choices: [string, string, string][],
+  current: string,
+  onChange: (v: string) => void,
+) => {
+  const select = document.createElement('select')
+  select.ariaLabel = label
+  if (!choices.some(([v]) => v === current)) choices.push([current, `Unknown (${current})`, ''])
+  select.append(
+    ...choices.map(([value, textContent, title]) =>
+      Object.assign(document.createElement('option'), { value, textContent, title }),
+    ),
+  )
+  select.value = current
+  select.addEventListener('change', () => onChange(select.value))
+  return select
+}
+const setInput = (input: HTMLInputElement, value: string) => {
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+const showSlotsDialog = (title: string, rows: HTMLElement[]) => {
   byId('slots-title').textContent = title
+  slotsList.replaceChildren(...rows)
+  slotsDialog.showModal()
+  slotsList.scrollTop = 0
+  showSlotsArrows() // only measurable once shown
+}
+const slotRow = (...children: (Node | string)[]) => {
+  const row = Object.assign(document.createElement('div'), { className: 'slot-row' })
+  row.append(...children)
+  return row
+}
+const openSlots = (title: string, group: string, prefix: string, options: () => number[], names: Names = ABILITIES) => {
   const ids = FIELDS.flatMap((f, i) =>
     f.group === group && f.picker && f.name.startsWith(`${prefix} `) && !f.name.endsWith(' Level')
       ? [{ name: f.name, id: inputs[i], level: inputFor(group, `${f.name} Level`) }]
       : [],
   )
-  slotsList.replaceChildren(
-    ...ids.map(({ name, id, level }) => {
-      const select = document.createElement('select')
-      select.ariaLabel = name
-      const choices = [0, ...options()]
-      if (!choices.includes(id.valueAsNumber)) choices.push(id.valueAsNumber)
-      select.append(
-        ...choices.map((n) =>
-          Object.assign(document.createElement('option'), {
-            value: String(n),
-            textContent: n ? (ABILITIES[n]?.name ?? `Unknown ${n}`) : 'None',
-            title: ABILITIES[n]?.description ?? '',
-          }),
-        ),
-      )
-      select.value = id.value
-      select.addEventListener('change', () => {
-        id.value = select.value
-        id.dispatchEvent(new Event('input', { bubbles: true }))
-      })
+  showSlotsDialog(
+    title,
+    ids.map(({ name, id, level }) => {
+      const choices = [0, ...options()].map((n): [string, string, string] => [
+        String(n),
+        n ? names[n].name : 'None',
+        names[n]?.description ?? '',
+      ])
+      const select = choiceSelect(name, choices, id.value, (v) => setInput(id, v))
       const levelBox = Object.assign(document.createElement('input'), {
         type: 'number',
         min: '0',
@@ -468,18 +497,39 @@ const openSlots = (title: string, group: string, prefix: string, options: () => 
         required: true,
       })
       levelBox.ariaLabel = `${name} level`
-      levelBox.addEventListener('input', () => {
-        level.value = levelBox.value
-        level.dispatchEvent(new Event('input', { bubbles: true }))
-      })
-      const row = Object.assign(document.createElement('div'), { className: 'slot-row' })
-      row.append(select, 'Lv', levelBox)
-      return row
+      levelBox.addEventListener('input', () => setInput(level, levelBox.value))
+      return slotRow(select, 'Lv', levelBox)
     }),
   )
-  slotsDialog.showModal()
-  slotsList.scrollTop = 0
-  showSlotsArrows() // only measurable once shown
+}
+// A character's six equipped skills: each a book slot and which of the book's skills, picked together from every
+// book's skills (with game limits, only those learned: level 1 or more). Read when opened, so book edits show
+const openSkills = (c: string) => {
+  const choices: [string, string, string][] = [['0:0', 'None', '']]
+  BOOKS.forEach((book, i) => {
+    for (let j = 0; j < 6; j++) {
+      const skill = SKILLS[inputFor('Skill Books', `${book} ${j + 1}`).value]
+      const level = inputFor('Skill Books', `${book} ${j + 1} Level`).valueAsNumber
+      if (skill && (level > 0 || !gameLimits.checked))
+        choices.push([`${BOOK_RECORD + i}:${j}`, `${skill.name} Lv ${level} (${book})`, skill.description])
+    }
+  })
+  showSlotsDialog(
+    `${c}'s skills`,
+    Array.from({ length: 6 }, (_, j) => {
+      const book = inputFor(c, `Skill ${j + 1} Book`)
+      const which = inputFor(c, `Skill ${j + 1}`)
+      // An empty slot's "which" byte may be anything
+      const current = book.valueAsNumber ? `${book.value}:${which.value}` : '0:0'
+      return slotRow(
+        choiceSelect(`Skill ${j + 1}`, [...choices], current, (v) => {
+          const [b, s] = v.split(':')
+          setInput(book, b)
+          setInput(which, s)
+        }),
+      )
+    }),
+  )
 }
 const pickerButton = (text: string, onClick: () => void) => {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'picker-open' })
@@ -489,11 +539,10 @@ const pickerButton = (text: string, onClick: () => void) => {
 }
 // A Moves button in each character's window: their own moves (with game limits; anyone's without)
 for (const [n, c] of CHARACTERS.entries())
-  form
-    .querySelector(`fieldset[data-group="${c}"]`)
-    ?.append(
-      pickerButton('Moves', () => openSlots(`${c}'s moves`, c, 'Move', () => moveOptions(n, gameLimits.checked))),
-    )
+  form.querySelector(`fieldset[data-group="${c}"]`)?.append(
+    pickerButton('Moves', () => openSlots(`${c}'s moves`, c, 'Move', () => moveOptions(n, gameLimits.checked))),
+    pickerButton('Skills', () => openSkills(c)),
+  )
 // and one per Mana Egg in the Mana Egg Magic window, showing its icon: any of the 40 spells in each of its 18 slots
 const eggIcon = (ITEMS['0xd71'] as Item).icon
 form.querySelector('fieldset[data-group="Mana Egg Magic"]')?.append(
@@ -502,6 +551,15 @@ form.querySelector('fieldset[data-group="Mana Egg Magic"]')?.append(
       openSlots(`${egg} Egg magic`, 'Mana Egg Magic', `${egg} Egg`, spellOptions),
     )
     button.prepend(itemIcon(eggIcon))
+    return button
+  }),
+)
+// and one per book in the Skill Books window, with its icon: any of the 32 skills in each of its 6 slots
+form.querySelector('fieldset[data-group="Skill Books"]')?.append(
+  ...BOOKS.map((book, i) => {
+    const button = pickerButton(book, () => openSlots(book, 'Skill Books', book, skillOptions, SKILLS))
+    const item = itemByRecord(BOOK_RECORD + i)
+    if (item) button.prepend(itemIcon(item.icon))
     return button
   }),
 )

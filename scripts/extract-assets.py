@@ -287,6 +287,7 @@ def items(disc: Disc) -> dict[str, dict]:
 
 
 MAGIC_TABLE = 4  # /WINDOW/XLS_DATA.AFS entry holding magic and special moves
+SKILL_TABLE = 6  # and the one holding skills
 
 
 def magic(disc: Disc) -> dict[str, dict]:
@@ -294,13 +295,23 @@ def magic(disc: Disc) -> dict[str, dict]:
     order), for src/magic.json: 108-byte records of an id, a byte, an 18-byte right-aligned name, stats, and a 40-byte
     description at +68. Keyed by record number, which is what a Mana Egg's spell slots and a character's move slots
     hold."""
-    table = afs(disc.file('/WINDOW/XLS_DATA.AFS'))[MAGIC_TABLE]
+    return named_records(afs(disc.file('/WINDOW/XLS_DATA.AFS'))[MAGIC_TABLE], 108, 2, 68)
+
+
+def skills(disc: Disc) -> dict[str, dict]:
+    """Skills, for src/skills.json: 104-byte records of an 18-byte right-aligned name, stats, and a 40-byte description
+    at +64. Keyed by record number, which is what a skill book's slots hold."""
+    return named_records(afs(disc.file('/WINDOW/XLS_DATA.AFS'))[SKILL_TABLE], 104, 0, 64)
+
+
+def named_records(table: bytes, size: int, name: int, description: int) -> dict[str, dict]:
+    """The named records of an XLS_DATA table: name (18 bytes) and description (40 bytes), space or null padded."""
     text = lambda b: re.sub(r'\s{2,}', '  ', b.replace(b'\0', b' ').decode('latin1')).strip()
     out = {}
-    for i in range(len(table) // 108):
-        r = table[i * 108 : (i + 1) * 108]
-        if name := text(r[2:20]):
-            out[str(i)] = {'name': name, 'description': text(r[68:108])}
+    for i in range(len(table) // size):
+        r = table[i * size : (i + 1) * size]
+        if n := text(r[name : name + 18]):
+            out[str(i)] = {'name': n, 'description': text(r[description : description + 40])}
     return out
 
 
@@ -409,6 +420,7 @@ def assets(disc: Disc, out: Path) -> None:
     items_json.write_text(json.dumps(items(disc), indent=1) + '\n')
     (out.parent.parent / 'src' / 'maps.json').write_text(json.dumps(maps(disc)) + '\n')
     (out.parent.parent / 'src' / 'magic.json').write_text(json.dumps(magic(disc), indent=1) + '\n')
+    (out.parent.parent / 'src' / 'skills.json').write_text(json.dumps(skills(disc), indent=1) + '\n')
 
 
 if __name__ == '__main__':

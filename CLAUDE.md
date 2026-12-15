@@ -110,6 +110,12 @@ First Playwright run: `pnpm exec playwright install chromium`.
   invalid); the Moves button in each character window and the egg buttons in Mana Egg Magic open `#slots-dialog`, a
   select and level per slot. `moveOptions`: the character's own moves with game limits, anyone's without. Every real
   save's moves and spells pass (`tests/file.test.ts`).
+- Skills: `src/skills.json` (`SKILLS`, extract script `skills()`) is XLS_DATA entry 6, 104-byte records (name at +0,
+  description at +64). Nine skill books (`BOOKS`, item table order, Book of Learning last) hold six slots each from
+  0x9D4 (0x18 each), laid out like egg spells; the Skill Books window has a button per book on the same picker. Each
+  character equips six skills at +0x4D (the book's item record number, `BOOK_RECORD` + n, 0 for none) and +0x53
+  (which of that book's six); the Skills button picks both at once from every book's skills (learned ones, level 1+,
+  with game limits). The guide puts these a byte early; every real save's equipped skills are learned ones.
 - Input widths: `main.ts` sets `--digits` on each number input from its field's `max` (2 for items, 10 for u32), and
   both sheets size `fieldset input` from it. The save point name fills the row instead. `AREAS` in `save.ts` names the guide's areas;
   `src/maps.json` (extract script `maps()`, from the disc's `/MAP/AAAARR.AFS` names: area, room in hex) lists every
