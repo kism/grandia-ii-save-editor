@@ -176,6 +176,10 @@ const MAGIC = 'GrandiaBupData'
 const ascii = (bytes: Uint8Array, at: number, length: number) =>
   String.fromCharCode(...bytes.subarray(at, at + length)).replace(/[\0 ]+$/, '')
 
+// PC (Anniversary Edition) saves keep "GRANDIA2" at 0x00 and the same data at 0x280, but the rest of their header is
+// their own (no icon, CRC or data size; 0x90-0x27F is leftover memory). A Dreamcast Grandia save always has one icon
+export const isPc = (view: DataView) => view.getUint16(ICONS, true) === 0
+
 // Header, icon and data: what the CRC covers. The rest of the last 512-byte block is padding
 const usedLength = (bytes: Uint8Array) => {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -193,11 +197,11 @@ export function crc(bytes: Uint8Array): number {
 }
 
 export const crcMatches = (view: DataView) =>
-  crc(new Uint8Array(view.buffer, view.byteOffset, view.byteLength)) === view.getUint16(CRC, true)
+  isPc(view) || crc(new Uint8Array(view.buffer, view.byteOffset, view.byteLength)) === view.getUint16(CRC, true)
 
 // Call last before saving: every edit changes it
 export const updateCrc = (view: DataView) =>
-  view.setUint16(CRC, crc(new Uint8Array(view.buffer, view.byteOffset, view.byteLength)), true)
+  isPc(view) || view.setUint16(CRC, crc(new Uint8Array(view.buffer, view.byteOffset, view.byteLength)), true)
 
 // Throws, with a message for the person who dropped the file, unless this is a whole Grandia II VMS
 export function load(bytes: Uint8Array) {
@@ -209,10 +213,11 @@ export function load(bytes: Uint8Array) {
   }
   if (bytes.length < DATA + MAGIC.length || ascii(bytes, DATA, MAGIC.length) !== MAGIC)
     throw new Error('This says it is Grandia II, but its game data is missing or in an unknown layout')
-  const expected = Math.max(usedLength(bytes), MIN_SIZE)
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const expected = isPc(view) ? MIN_SIZE : Math.max(usedLength(bytes), MIN_SIZE)
   if (bytes.length < expected)
     throw new Error(`The save is cut short (${bytes.length} of ${expected} bytes). Was the download incomplete?`)
-  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  return view
 }
 
 export const read = (view: DataView, f: Field) =>
@@ -238,6 +243,8 @@ export function readName(view: DataView) {
 export function writeName(view: DataView, name: string) {
   if (!/^[\x20-\x7e]*$/.test(name)) throw new RangeError('Save point name must be plain ASCII')
   for (let i = 0; i < NAME_LENGTH; i++) view.setUint8(NAME_OFFSET + i, i < name.length ? name.charCodeAt(i) : 0)
+  // ponytail: PC header left as is (its description sits at 0x12 and 0x70); rewrite it too if the PC menu shows it
+  if (isPc(view)) return
   const desc = `GRANDIA2 ${name}`.slice(0, 32).padEnd(32, ' ')
   for (let i = 0; i < 32; i++) view.setUint8(LONG_DESC + i, desc.charCodeAt(i))
 }

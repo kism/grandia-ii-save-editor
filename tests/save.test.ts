@@ -6,6 +6,7 @@ import {
   formatFrames,
   icon,
   isDci,
+  isPc,
   limit,
   load,
   MIN_SIZE,
@@ -155,6 +156,22 @@ describe('save', () => {
         used.add(at)
       }
     }
+  })
+
+  it('loads a PC save, whose header has no icon, CRC or data size, and leaves that header alone', () => {
+    // Shaped like the real one: no icon, junk where the Dreamcast data size would be
+    const bytes = vms((v) => {
+      v.setUint16(0x40, 0, true)
+      v.setUint32(0x48, 0x256bb568, true)
+    })
+    const header = bytes.slice(0, 0x280)
+    const view = load(bytes)
+    expect(isPc(view)).toBe(true)
+    expect(crcMatches(view)).toBe(true)
+    writeName(view, 'SOMEWHERE ELSE')
+    updateCrc(view)
+    expect(readName(view)).toBe('SOMEWHERE ELSE')
+    expect(bytes.slice(0, 0x280)).toEqual(header)
   })
 })
 

@@ -6,6 +6,7 @@ import {
   FIELDS,
   formatFrames,
   icon,
+  isPc,
   limit,
   load,
   read,
@@ -123,7 +124,7 @@ for (const r of refresh) r()
 const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement
 const siteIcon = favicon.href
 function showIcon(view?: DataView) {
-  if (!view) {
+  if (!view || isPc(view)) {
     favicon.href = siteIcon
     return
   }

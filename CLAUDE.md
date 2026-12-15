@@ -35,6 +35,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
     offset in `FIELDS` starts there), and the length the header claims (0x80 + 0x200 × icons + data size at 0x48).
   - The CRC at 0x46 is CRC-16/CCITT (XMODEM) over those used bytes with the field zeroed. `main.ts` warns on load if it
     doesn't match and calls `updateCrc` last before every download.
+  - PC (Anniversary Edition) saves share the data from 0x280 but not the header: icon count 0, no CRC or data size,
+    leftover memory in 0x90-0x27F. `isPc` spots them by the zero icon count; CRC, length, icon and header description
+    are then skipped and the header is left byte for byte.
 - `src/file.ts` `openFile`: whatever was dropped, as the VMS inside plus `pack()` to put an edited copy back into the
   same kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry starting 0x33 + word-swapped VMS, its name must
   start GRANDIA2), or a 128 KB VMU image (the first `GRANDIA2*` file, via `src/vmu.ts`, which `scripts/vmu.ts` wraps
