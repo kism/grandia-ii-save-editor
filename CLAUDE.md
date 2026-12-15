@@ -26,9 +26,21 @@ First Playwright run: `pnpm exec playwright install chromium`.
 ## Architecture
 
 - `src/save.ts`: pure save-format logic, no DOM, so Vitest can test it. `FIELDS` is the single table of
-  `{ group, name, offset, type: 'u8' | 'u32', max }`. The UI is generated from it, so adding a documented offset
-  there is all it takes to add a field. Integers are little endian. The save point name is 32 bytes of printable
-  ASCII, null padded, at 0x294. `load()` rejects files under `MIN_SIZE` (0xDE0, the end of the inventory area).
+  `{ group, name, offset, type: 'u8' | 'u32', max, frames? }`. The UI is generated from it, so adding a documented
+  offset there is all it takes to add a field. Integers are little endian. The save point name is 32 bytes of printable
+  ASCII, null padded, at 0x294; `writeName` also rewrites the header description at 0x10 (`GRANDIA2 <name>`, 32 bytes,
+  space padded). Play Time (0x290) counts 1/60 s frames.
+  - `load()` checks the VMS header and throws a message meant for the user: "GRANDIA2" at 0x00 (else another game's
+    save, named by its description, or not a save at all), `GrandiaBupData` at 0x280 (one icon, so the data and every
+    offset in `FIELDS` starts there), and the length the header claims (0x80 + 0x200 × icons + data size at 0x48).
+  - The CRC at 0x46 is CRC-16/CCITT (XMODEM) over those used bytes with the field zeroed. `main.ts` warns on load if it
+    doesn't match and calls `updateCrc` last before every download.
+- `src/file.ts` `openFile`: whatever was dropped, as the VMS inside plus `pack()` to put an edited copy back into the
+  same kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry starting 0x33 + word-swapped VMS, its name must
+  start GRANDIA2), or a 128 KB VMU image (the first `GRANDIA2*` file, via `src/vmu.ts`, which `scripts/vmu.ts` wraps
+  as a CLI). A 108-byte `.VMI` gets pointed to its `.VMS`.
+- Tests build saves with `tests/fixture.ts` (`vms()`, `dci()`, `emptyVmu()`), also used by e2e. `tests/file.test.ts`
+  also round-trips every save in the gitignored `saves/` byte for byte when it exists (skipped in CI).
 - `src/main.ts`: builds one `<fieldset>` per `group` inside `#editor` (reusing any `fieldset[data-group=…]` already in
   `index.html`, which is how the save point name input joins Metadata). Downloads write into a copy of the original
   bytes, so undocumented bytes are kept as they were. Range checks rely on native `min`/`max` form validation, and
@@ -49,8 +61,6 @@ First Playwright run: `pnpm exec playwright install chromium`.
   `aria-pressed`) disables the page's own stylesheets, adds `src/boring.css` (the plain pre-theme sheet) and stops the
   bitmap text.
 - Item caps: 99 (more crashes the game when selling); books and eggs 1.
-- The Dreamcast VMS header CRC (0x46) is deliberately not recomputed. It has not been tested on hardware or an
-  emulator yet (TODO in README).
 
 ## Conventions
 

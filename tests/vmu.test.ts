@@ -1,17 +1,11 @@
 import { expect, it } from 'vitest'
-import { extract, importDci, list, replace } from '../scripts/vmu'
+import { extract, importDci, list, replace } from '../src/vmu'
+import { emptyVmu } from './fixture'
 
-// Minimal VMU: FAT at 254, one directory block at 253, file GRANDIA2 in blocks 10 -> 3 (not contiguous).
+// emptyVmu plus file GRANDIA2 in blocks 10 -> 3 (not contiguous)
 function image() {
-  const img = new Uint8Array(256 * 512)
-  const root = 255 * 512
-  img[root + 0x46] = 254
-  img[root + 0x4a] = 253
-  img[root + 0x4c] = 1
-  img[root + 0x50] = 200
+  const img = emptyVmu()
   const fat = 254 * 512
-  img.fill(0xff, fat, fat + 512)
-  for (let b = 0; b < 200; b++) img.set([0xfc, 0xff], fat + b * 2)
   img.set([3, 0], fat + 10 * 2)
   img.set([0xfa, 0xff], fat + 3 * 2)
   const dir = 253 * 512

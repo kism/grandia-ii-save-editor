@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { FIELDS, isDci, load, MIN_SIZE, read, readName, swapWords, write, writeName } from '../src/save'
+import {
+  crc,
+  crcMatches,
+  FIELDS,
+  formatFrames,
+  isDci,
+  load,
+  MIN_SIZE,
+  read,
+  readName,
+  swapWords,
+  updateCrc,
+  write,
+  writeName,
+} from '../src/save'
+import { vms } from './fixture'
 
-const blank = () => load(new Uint8Array(0x1000))
+const blank = () => load(vms())
 const field = (name: string) => {
   const f = FIELDS.find((f) => f.name === name)
   if (!f) throw new Error(`no field ${name}`)
@@ -37,8 +52,62 @@ describe('save', () => {
     expect(() => writeName(view, 'héllo')).toThrow()
   })
 
-  it('rejects files too small to be a save', () => {
-    expect(() => load(new Uint8Array(MIN_SIZE - 1))).toThrow()
+  it('keeps the header description in step with the save point name, as the game writes it', () => {
+    const view = blank()
+    writeName(view, 'NEW VALMAR, ROOM OF CHAOS')
+    const desc = String.fromCharCode(...new Uint8Array(view.buffer, 0x10, 32))
+    expect(desc).toBe('GRANDIA2 NEW VALMAR, ROOM OF CHA')
+    writeName(view, 'CARBO INN')
+    expect(String.fromCharCode(...new Uint8Array(view.buffer, 0x10, 32))).toBe('GRANDIA2 CARBO INN'.padEnd(32, ' '))
+  })
+
+  it('says why a file is not a Grandia II save', () => {
+    expect(() => load(new Uint8Array(10))).toThrow(/Not a Dreamcast save/)
+    expect(() => load(new Uint8Array(0x1000))).toThrow(/Not a Dreamcast save/)
+    const other = vms((v) => new Uint8Array(v.buffer).set(new TextEncoder().encode('SOULCALIBUR     '), 0))
+    expect(() => load(other)).toThrow('This is a save for "SOULCALIBUR", not Grandia II')
+    const noMagic = vms((v) => v.setUint8(0x280, 0))
+    expect(() => load(noMagic)).toThrow(/game data is missing/)
+    // The header says 0x1104 bytes are used, so 0x1000 is cut short even though it holds every documented field
+    expect(() => load(vms().subarray(0, 0x1000))).toThrow('The save is cut short (4096 of 4356 bytes)')
+    expect(() => load(vms().subarray(0, MIN_SIZE - 1))).toThrow(/cut short/)
+  })
+
+  it('computes the VMS CRC as CRC-16/CCITT over header, icon and data, CRC field zeroed', () => {
+    const bytes = vms()
+    const view = new DataView(bytes.buffer)
+    expect(crcMatches(view)).toBe(true)
+    // The CRC field itself doesn't count, padding after the used 0x1104 bytes doesn't either
+    view.setUint16(0x46, 0x1234, true)
+    expect(crc(bytes)).toBe(crc(vms()))
+    bytes[0x1104] = 7
+    expect(crc(bytes)).toBe(crc(vms()))
+    expect(crcMatches(view)).toBe(false)
+    updateCrc(view)
+    expect(crcMatches(view)).toBe(true)
+    write(view, field('Gold'), 1)
+    expect(crcMatches(view)).toBe(false)
+    // Same as textbook CRC-16/XMODEM (check value 0x31C3 for "123456789") over all used bytes. A header saying no
+    // icons and 9 data bytes makes those the 0x89 bytes below; its CRC field is already 0
+    const check = new Uint8Array(0x89)
+    new DataView(check.buffer).setUint32(0x48, 9, true)
+    check.set(new TextEncoder().encode('123456789'), 0x80)
+    const xmodem = (data: Uint8Array) => {
+      let n = 0
+      for (const b of data) {
+        n ^= b << 8
+        for (let i = 0; i < 8; i++) n = n & 0x8000 ? ((n << 1) ^ 0x1021) & 0xffff : (n << 1) & 0xffff
+      }
+      return n
+    }
+    expect(xmodem(new TextEncoder().encode('123456789'))).toBe(0x31c3)
+    expect(crc(check)).toBe(xmodem(check))
+  })
+
+  it('shows play time frames as h:mm:ss', () => {
+    expect(formatFrames(2901870)).toBe('13:26:04')
+    expect(formatFrames(135540)).toBe('0:37:39')
+    expect(formatFrames(59)).toBe('0:00:00')
   })
 
   it('has unique, non-overlapping offsets inside the file', () => {
@@ -56,8 +125,12 @@ describe('save', () => {
 
 describe('dci', () => {
   it('tells .dci from .VMS by length and un-reverses 4-byte words', () => {
-    expect(isDci(new Uint8Array(32 + 512))).toBe(true)
+    const dciLike = new Uint8Array(32 + 512)
+    dciLike[0] = 0x33
+    expect(isDci(dciLike)).toBe(true)
     expect(isDci(new Uint8Array(512))).toBe(false)
+    // The right length alone isn't enough (a 3104-byte font file once passed as one)
+    expect(isDci(new Uint8Array(32 + 512))).toBe(false)
     const words = new Uint8Array([4, 3, 2, 1, 8, 7, 6, 5])
     expect([...swapWords(words)]).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect(swapWords(swapWords(words))).toEqual(words)

@@ -1,14 +1,25 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { crc } from '../src/save.ts'
+import { importDci } from '../src/vmu.ts'
+import { dci, emptyVmu, vms } from '../tests/fixture.ts'
+
+const upload = (name: string, buffer: Uint8Array) => ({
+  name,
+  mimeType: 'application/octet-stream',
+  buffer: Buffer.from(buffer),
+})
 
 test('loads a save, edits gold, downloads the patched file', async ({ page }) => {
   await page.goto('/')
-  const save = Buffer.alloc(0x1000)
-  save.writeUInt32LE(68, 0x2c0)
-  save.write('Garlyle Base', 0x294, 'ascii')
-  await page
-    .locator('#file')
-    .setInputFiles({ name: 'GRANDIA2_000.VMS', mimeType: 'application/octet-stream', buffer: save })
+  const save = vms((v) => {
+    v.setUint32(0x2c0, 68, true)
+    v.setUint32(0x290, 2901870, true)
+    new Uint8Array(v.buffer).set(new TextEncoder().encode('Garlyle Base\0'), 0x294)
+  })
+  await page.locator('#file').setInputFiles(upload('GRANDIA2_000.VMS', save))
+  await expect(page.locator('#status')).toHaveText('Loaded GRANDIA2_000.VMS')
+  await expect(page.getByText('Play Time (13:26:04)')).toBeVisible()
 
   const gold = page.getByLabel('Gold', { exact: true })
   await expect(gold).toHaveValue('68')
@@ -28,27 +39,63 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   const out = await readFile(await file.path())
   expect(out.length).toBe(save.length)
   expect(out.readUInt32LE(0x2c0)).toBe(100000)
+  // The header's description follows the save point name, and the CRC covers the edit
+  expect(out.toString('ascii', 0x10, 0x30)).toBe('GRANDIA2 Garlyle Base'.padEnd(32, ' '))
+  expect(out.readUInt16LE(0x46)).toBe(crc(out))
 })
 
-test('rejects a file that is too small', async ({ page }) => {
+test('says what is wrong with a file that is not a Grandia II save', async ({ page }) => {
   await page.goto('/')
-  await page
-    .locator('#file')
-    .setInputFiles({ name: 'x.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(10) })
-  await expect(page.locator('#status')).toContainText('Too small')
+  const status = page.locator('#status')
+  await page.locator('#file').setInputFiles(upload('x.bin', new Uint8Array(10)))
+  await expect(status).toContainText('Not a Dreamcast save file')
   await expect(page.locator('#editor')).toBeHidden()
+  await page.locator('#file').setInputFiles(upload('GRANDIA2.VMI', new Uint8Array(108)))
+  await expect(status).toContainText('.VMI file, which only describes a save. Drop the .VMS file next to it instead')
+  const other = vms((v) => new Uint8Array(v.buffer).set(new TextEncoder().encode('SOULCALIBUR     '), 0))
+  await page.locator('#file').setInputFiles(upload('SOUL.VMS', other))
+  await expect(status).toHaveText('This is a save for "SOULCALIBUR", not Grandia II')
+  await expect(page.locator('#editor')).toBeHidden()
+})
+
+test('warns when the checksum is off, and the download fixes it', async ({ page }) => {
+  await page.goto('/')
+  const save = vms((v) => v.setUint32(0x2c0, 5, true))
+  save[0x46] ^= 0xff
+  await page.locator('#file').setInputFiles(upload('G.VMS', save))
+  await expect(page.locator('#status')).toContainText("checksum doesn't match")
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const out = await readFile(await (await download).path())
+  expect(out.readUInt16LE(0x46)).toBe(crc(out))
+})
+
+test('opens the Grandia save in a whole VMU image and downloads the whole image', async ({ page }) => {
+  await page.goto('/')
+  const card = emptyVmu()
+  importDci(card, dci(vms((v) => v.setUint32(0x2c0, 77, true))))
+  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', card))
+  await expect(page.locator('#status')).toHaveText('Loaded GRANDIA2_000 from the VMU image')
+  const gold = page.getByLabel('Gold', { exact: true })
+  await expect(gold).toHaveValue('77')
+  await gold.fill('1234')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('vmu_save_A1.bin')
+  const out = new Uint8Array(await readFile(await file.path()))
+  expect(out.length).toBe(card.length)
+  // Reopen the downloaded card and check the edit landed in its GRANDIA2_000
+  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
+  await expect(gold).toHaveValue('1234')
+  await expect(page.locator('#status')).not.toContainText('checksum')
 })
 
 test('opens a .dci and downloads it as a .dci', async ({ page }) => {
   await page.goto('/')
-  const vms = Buffer.alloc(0x1000)
-  vms.writeUInt32LE(331, 0x2c0)
-  const header = Buffer.alloc(32, 7)
-  // .dci body has each 4-byte word reversed, so a little endian u32 reads as big endian
-  const dci = Buffer.concat([header, Buffer.from(vms).swap32()])
-  await page
-    .locator('#file')
-    .setInputFiles({ name: 'grandia-ii.606.dci', mimeType: 'application/octet-stream', buffer: dci })
+  const file = dci(vms((v) => v.setUint32(0x2c0, 331, true)))
+  const header = Buffer.from(file.subarray(0, 32))
+  await page.locator('#file').setInputFiles(upload('grandia-ii.606.dci', file))
 
   const gold = page.getByLabel('Gold', { exact: true })
   await expect(gold).toHaveValue('331')
@@ -56,9 +103,10 @@ test('opens a .dci and downloads it as a .dci', async ({ page }) => {
 
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
-  const file = await download
-  expect(file.suggestedFilename()).toBe('grandia-ii.606.dci')
-  const out = await readFile(await file.path())
+  const saved = await download
+  expect(saved.suggestedFilename()).toBe('grandia-ii.606.dci')
+  // .dci body has each 4-byte word reversed, so a little endian u32 reads as big endian
+  const out = await readFile(await saved.path())
   expect(out.subarray(0, 32)).toEqual(header)
   expect(out.subarray(32).swap32().readUInt32LE(0x2c0)).toBe(5000)
 })

@@ -1,6 +1,7 @@
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
-import { DCI_HEADER, FIELDS, isDci, load, read, readName, swapWords, write, writeName } from './save'
+import { type Opened, openFile } from './file'
+import { crcMatches, FIELDS, formatFrames, load, read, readName, updateCrc, write, writeName } from './save'
 
 // The top-right button swaps the game theme (style.css, with bitmapText.ts drawing its font) for the pre-theme
 // boring.css, kept in ?css=boring.
@@ -39,6 +40,8 @@ const status = byId<HTMLParagraphElement>('status')
 const nameInput = byId<HTMLInputElement>('name')
 const downloadButton = form.querySelector('button') as HTMLButtonElement
 
+const frameLabels: (() => void)[] = []
+
 // One fieldset per group, one number input per field
 const inputs = FIELDS.map((f) => {
   let group = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${f.group}"]`)
@@ -57,29 +60,39 @@ const inputs = FIELDS.map((f) => {
   const label = document.createElement('label')
   // style.css shows the character's portrait from the game on this row
   if (f.name.endsWith(' current')) label.dataset.face = f.name.split(' ')[0].toLowerCase()
-  label.append(f.name, input)
+  const text = document.createTextNode(f.name)
+  label.append(text, input)
   group.append(label)
+  if (f.frames) {
+    const show = () => {
+      text.data = input.validity.valid ? `${f.name} (${formatFrames(input.valueAsNumber)})` : f.name
+    }
+    input.addEventListener('input', show)
+    // Setting .value from code fires no event, so open() calls this too
+    frameLabels.push(show)
+  }
   return input
 })
 
-// bytes is always the plain VMS; dciHeader is kept to wrap the download back up when a .dci was opened
-let original: { bytes: Uint8Array<ArrayBuffer>; dciHeader?: Uint8Array<ArrayBuffer>; name: string } | undefined
+// The opened file's VMS, and how to pack the edit back into the same kind of file (file.ts)
+let original: (Opened & { name: string }) | undefined
 
 async function open(file: File) {
   try {
-    const raw = new Uint8Array(await file.arrayBuffer())
-    const dciHeader = isDci(raw) ? raw.slice(0, DCI_HEADER) : undefined
-    const bytes = dciHeader ? swapWords(raw.subarray(DCI_HEADER)) : raw
-    const view = load(bytes)
+    const opened = openFile(new Uint8Array(await file.arrayBuffer()))
+    const view = load(opened.vms)
     // defaultValue is what the file had, so the form can tell when something differs from it
     FIELDS.forEach((f, i) => {
       inputs[i].defaultValue = inputs[i].value = String(read(view, f))
     })
     nameInput.defaultValue = nameInput.value = readName(view)
+    for (const show of frameLabels) show()
     downloadButton.classList.remove('changed')
-    original = { bytes, dciHeader, name: file.name }
+    original = { ...opened, name: file.name }
     form.hidden = false
-    status.textContent = `Loaded ${file.name}`
+    status.textContent = `Loaded ${opened.source ?? file.name}`
+    if (!crcMatches(view))
+      status.textContent += `. Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it`
   } catch (e) {
     form.hidden = true
     status.textContent = e instanceof Error ? e.message : String(e)
@@ -110,18 +123,24 @@ drop.addEventListener('drop', (e) => {
   if (file) open(file)
 })
 
+// Writes into a copy of the original bytes, so undocumented ones stay as they were
 form.addEventListener('submit', (e) => {
   e.preventDefault()
   if (!original) return
-  const bytes = original.bytes.slice()
-  const view = load(bytes)
-  FIELDS.forEach((f, i) => {
-    write(view, f, inputs[i].valueAsNumber)
-  })
-  writeName(view, nameInput.value)
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob(original.dciHeader ? [original.dciHeader, swapWords(bytes)] : [bytes]))
-  a.download = original.name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href))
+  try {
+    const bytes = original.vms.slice()
+    const view = load(bytes)
+    FIELDS.forEach((f, i) => {
+      write(view, f, inputs[i].valueAsNumber)
+    })
+    writeName(view, nameInput.value)
+    updateCrc(view)
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([original.pack(bytes)]))
+    a.download = original.name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href))
+  } catch (err) {
+    status.textContent = `Could not save: ${err instanceof Error ? err.message : err}`
+  }
 })

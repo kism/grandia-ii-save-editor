@@ -6,7 +6,8 @@
 [![E2E](https://github.com/kism/grandia-ii-save-editor/actions/workflows/e2e.yml/badge.svg)](https://github.com/kism/grandia-ii-save-editor/actions/workflows/e2e.yml)
 [![codecov](https://codecov.io/gh/kism/grandia-ii-save-editor/graph/badge.svg)](https://codecov.io/gh/kism/grandia-ii-save-editor)
 
-Online save editor for Grandia II `.VMS` and `.dci` saves. Drop a save in, edit gold, coins, experience, items and the save
+Online save editor for Grandia II `.VMS` and `.dci` saves, and whole VMU images (Flycast's `vmu_save_A1.bin`). Drop a
+save in, edit gold, coins, experience, items and the save
 point name, then download the patched file. Everything runs in the browser; the save never leaves your machine.
 
 Offsets come from
@@ -14,7 +15,8 @@ Offsets come from
 and live in `src/save.ts`.
 
 **TODO:** test that edited saves load on a real Dreamcast / emulator, not only the PC version. Only the documented
-bytes are patched; the Dreamcast VMS header CRC (0x46) is not recomputed.
+bytes are patched, plus the VMS header's description and CRC, which are rewritten the way the game writes them (an
+unedited download of a real save comes out byte for byte the same).
 
 A single-page TypeScript app on Cloudflare Workers. No framework, no backend: Vite builds static assets and the
 Cloudflare Vite plugin turns them into an assets-only Worker.

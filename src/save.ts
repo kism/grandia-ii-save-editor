@@ -1,6 +1,7 @@
 // Offsets from Retro-Game-Save-Documentation/dreamcast/grandia-ii. All integers are little endian.
 
-export type Field = { group: string; name: string; offset: number; type: 'u8' | 'u32'; max: number }
+// frames: a count of 1/60 s frames, shown as h:mm:ss beside the input
+export type Field = { group: string; name: string; offset: number; type: 'u8' | 'u32'; max: number; frames?: true }
 
 const U32_MAX = 0xffffffff
 // The guide: over 99 of an item crashes the game when selling. Books and eggs only ever come one at a time.
@@ -29,7 +30,7 @@ export const FIELDS: Field[] = [
   u32('Currency', 'Gold', 0x2c0),
   u32('Currency', 'Special Coins', 0x2c4),
   u32('Currency', 'Magic Coins', 0x2c8),
-  u32('Metadata', 'Play Time', 0x290),
+  { ...u32('Metadata', 'Play Time', 0x290), frames: true },
   ...exp,
   ...items('Consumables', ITEM_MAX, [
     ['Miracle Elixir', 0xb2d],
@@ -132,10 +133,10 @@ export const NAME_LENGTH = 0x20
 // End of the inventory area (AB0 - DDF), the furthest anything documented reaches
 export const MIN_SIZE = 0xde0
 
-// A .dci is the save's 32-byte VMU directory entry, then the save with every 4-byte word reversed.
-// A .VMS is whole 512-byte blocks, so the length tells them apart.
+// A .dci is the save's 32-byte VMU directory entry (0x33 for a data file), then the save with every 4-byte word
+// reversed. A .VMS is whole 512-byte blocks, so the length and that first byte tell them apart.
 export const DCI_HEADER = 32
-export const isDci = (bytes: Uint8Array) => bytes.length % 512 === DCI_HEADER
+export const isDci = (bytes: Uint8Array) => bytes.length % 512 === DCI_HEADER && bytes[0] === 0x33
 // Reverses each 4-byte word; its own inverse
 export function swapWords(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(bytes.length)
@@ -143,9 +144,54 @@ export function swapWords(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   return out
 }
 
-// Throws if the file is too small to hold the documented fields
+// The VMS header the Dreamcast BIOS reads: descriptions, icon count, CRC and data size, then the icon, then the game's
+// own data. Grandia II saves have one icon, so its data (and every offset in FIELDS) starts at 0x280.
+const SHORT_DESC = 0x00 // 16 bytes, "GRANDIA2" padded with spaces
+const LONG_DESC = 0x10 // 32 bytes, "GRANDIA2 <save point name>" cut to fit, space padded; the BIOS file manager shows it
+const ICONS = 0x40
+const CRC = 0x46
+const DATA_SIZE = 0x48
+const DATA = 0x280
+const MAGIC = 'GrandiaBupData'
+const ascii = (bytes: Uint8Array, at: number, length: number) =>
+  String.fromCharCode(...bytes.subarray(at, at + length)).replace(/[\0 ]+$/, '')
+
+// Header, icon and data: what the CRC covers. The rest of the last 512-byte block is padding
+const usedLength = (bytes: Uint8Array) => {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  return 0x80 + 0x200 * view.getUint16(ICONS, true) + view.getUint32(DATA_SIZE, true)
+}
+
+// CRC-16/CCITT (XMODEM) over the used bytes with the CRC field zeroed, as the BIOS checks it. Matches real saves
+export function crc(bytes: Uint8Array): number {
+  let n = 0
+  for (let i = 0; i < usedLength(bytes); i++) {
+    n ^= (i === CRC || i === CRC + 1 ? 0 : bytes[i]) << 8
+    for (let bit = 0; bit < 8; bit++) n = n & 0x8000 ? ((n << 1) ^ 0x1021) & 0xffff : (n << 1) & 0xffff
+  }
+  return n
+}
+
+export const crcMatches = (view: DataView) =>
+  crc(new Uint8Array(view.buffer, view.byteOffset, view.byteLength)) === view.getUint16(CRC, true)
+
+// Call last before saving: every edit changes it
+export const updateCrc = (view: DataView) =>
+  view.setUint16(CRC, crc(new Uint8Array(view.buffer, view.byteOffset, view.byteLength)), true)
+
+// Throws, with a message for the person who dropped the file, unless this is a whole Grandia II VMS
 export function load(bytes: Uint8Array) {
-  if (bytes.length < MIN_SIZE) throw new Error(`Too small for a Grandia II save (${bytes.length} bytes)`)
+  const desc = bytes.length >= 0x80 ? ascii(bytes, SHORT_DESC, 16) : ''
+  if (desc !== 'GRANDIA2') {
+    // Another game's save still has a printable description where Grandia's says GRANDIA2
+    if (/^[\x20-\x7e]+$/.test(desc)) throw new Error(`This is a save for "${desc}", not Grandia II`)
+    throw new Error('Not a Dreamcast save file. Drop a Grandia II .VMS, .dci or VMU image (vmu_save_A1.bin)')
+  }
+  if (bytes.length < DATA + MAGIC.length || ascii(bytes, DATA, MAGIC.length) !== MAGIC)
+    throw new Error('This says it is Grandia II, but its game data is missing or in an unknown layout')
+  const expected = Math.max(usedLength(bytes), MIN_SIZE)
+  if (bytes.length < expected)
+    throw new Error(`The save is cut short (${bytes.length} of ${expected} bytes). Was the download incomplete?`)
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
 }
 
@@ -164,8 +210,16 @@ export function readName(view: DataView) {
   return String.fromCharCode(...bytes.subarray(0, end === -1 ? NAME_LENGTH : end))
 }
 
-// Printable ASCII only, truncated to fit, null padded
+// Printable ASCII only, truncated to fit, null padded. Also rewrites the header's description to match, as the game does
 export function writeName(view: DataView, name: string) {
   if (!/^[\x20-\x7e]*$/.test(name)) throw new RangeError('Save point name must be plain ASCII')
   for (let i = 0; i < NAME_LENGTH; i++) view.setUint8(NAME_OFFSET + i, i < name.length ? name.charCodeAt(i) : 0)
+  const desc = `GRANDIA2 ${name}`.slice(0, 32).padEnd(32, ' ')
+  for (let i = 0; i < 32; i++) view.setUint8(LONG_DESC + i, desc.charCodeAt(i))
+}
+
+// 2901870 frames -> "13:26:58"
+export function formatFrames(frames: number) {
+  const s = Math.floor(frames / 60)
+  return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
