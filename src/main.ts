@@ -191,6 +191,8 @@ const inputs = FIELDS.map((f, i) => {
     value.setAttribute('aria-label', FIELDS[i - 1].name)
     input.setAttribute('aria-label', f.name)
     pair.append(value, ' / ', input)
+    const stat = f.name.slice(4)
+    lastLabel.title = `${stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so ${stat} can be higher`
     return input
   }
   const label = document.createElement('label')

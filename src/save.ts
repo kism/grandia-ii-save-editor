@@ -65,7 +65,8 @@ const character = (group: string, i: number): Field[] => {
     f('Level', 0x12, 'u8', 99),
     f('Exp', 0x14, 'u32'),
     f('Remaining Exp', 0x18, 'u32'),
-    // Current before max: main.ts puts each "Max" input on the row before it, as "HP value / max"
+    // Current before max: main.ts puts each "Max" input on the row before it, as "HP value / max". The max is before
+    // skills: the game adds equipped skills (Life Up +800 HP at level 5) when it loads, so current can be above it
     f('HP', 0x1e, 'u16', 9999),
     f('Max HP', 0x1c, 'u16', 9999),
     f('MP', 0x22, 'u16', 999),

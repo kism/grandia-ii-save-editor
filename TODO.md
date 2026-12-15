@@ -7,15 +7,16 @@
 - Scrolling make images uuuh
 - Background scrolling
 - Remove max
+- Selector gradient
+- Tighter corner radius
 
 ## Check in the game
 
 - [ ] Edited saves load on a real Dreamcast or an emulator (the README TODO), not only the PC version.
 - [x] Play Time rate: 30 frames a second, as Cofeiini's guide says (a PC save shown as 18:52:05 holds 2037750).
-- [ ] Max HP vs HP: the guide calls +0x1C "Max HP" and +0x1E "HP", but saves hold HP above Max HP (Ryudo 4219 / 3704
-  in `GRANDIA2_012.VMS`, and MP too: Elena 351 / 301), while SP looks right (120 / 259). Either the guide swapped the
-  HP and MP labels, or +0x1C is the max before equipment. Check against the in-game status screen and fix the names
-  and order (`save.ts` `character`).
+- [x] Max HP vs HP: the labels are right; Max HP (+0x1C) is the max before skills. The game adds equipped skills on
+  load (Garlan Inn PC save: Ryudo 2098 / 1298 with Life Up 5 shows 2098/2098; Elena 2015 / 1263 shows 2015/2063). Max
+  sets both to 9999 and the game shows 9999/9999 even with Life Up, so it caps there.
 - [x] Golden Potion and Indigo Potion: the game's item table settles it (0xB41 Indigo, 0xB4B Golden).
 - [ ] King Roan: the guide has no story point for his return, so his window replaces Roan's from Roan's goodbye
   (0x62D4). Note the story progress (big-endian u16 at 0xEBC) of a save just after King Roan rejoins and use it in
