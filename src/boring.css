@@ -112,12 +112,20 @@ fieldset.changed > legend {
   gap: 0.5em 1em;
 }
 
-#css-toggle {
+#corner-buttons {
   /* At the top of the page, scrolling away with it */
   position: absolute;
   top: 0.5em;
   right: 1em;
+}
+
+#css-toggle {
   padding: 0.25em 0.5em;
+}
+
+/* The game theme's background drift: nothing to drift here */
+#drift-toggle {
+  display: none;
 }
 
 .picker {

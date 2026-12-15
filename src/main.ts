@@ -66,6 +66,21 @@ function applyCss(boring: boolean) {
   }
 }
 applyCss(new URLSearchParams(location.search).get('css') === 'boring')
+// Under it, the game's drifting window background (style.css html.drift): on unless the system asks for less motion,
+// and remembered
+const driftToggle = document.getElementById('drift-toggle') as HTMLButtonElement
+function applyDrift(on: boolean) {
+  driftToggle.setAttribute('aria-pressed', String(on))
+  driftToggle.textContent = on ? 'Stop background' : 'Move background'
+  document.documentElement.classList.toggle('drift', on)
+}
+const savedDrift = localStorage.getItem('drift')
+applyDrift(savedDrift ? savedDrift === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches)
+driftToggle.addEventListener('click', () => {
+  const on = driftToggle.getAttribute('aria-pressed') !== 'true'
+  localStorage.setItem('drift', on ? 'on' : 'off')
+  applyDrift(on)
+})
 cssToggle.addEventListener('click', () => applyCss(cssToggle.getAttribute('aria-pressed') !== 'true'))
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T

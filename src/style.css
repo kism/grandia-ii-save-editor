@@ -67,6 +67,8 @@ fieldset {
   border-image: url("/ui/frame.png") 24 / 24px / 6px round;
   background: url("/ui/window.png");
   background-clip: padding-box;
+  /* Drifts up and left as in the game's menus while html.drift (main.ts) */
+  animation: window-drift 8s steps(256) infinite paused;
   image-rendering: pixelated;
   margin: 6px;
   padding: 0.5em 0.75em;
@@ -291,13 +293,20 @@ fieldset label .row-open ~ input {
   margin-left: 0;
 }
 
-/* Swaps this sheet for boring.css (main.ts), styled like the download button */
-#css-toggle {
-  /* At the top of the page, scrolling away with it */
+/* Swapping this sheet for boring.css, and the background drift (main.ts): one under the other at the top of the page,
+   scrolling away with it, styled like the download button */
+#corner-buttons {
   position: absolute;
   top: 0.5em;
   right: 0.75em;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25em;
+}
+
+.corner-buttons button {
   padding: 0 0.5em;
   background: #202860;
   color: #f8d850;
@@ -305,8 +314,20 @@ fieldset label .row-open ~ input {
   cursor: pointer;
 }
 
-#css-toggle:hover {
+.corner-buttons button:hover {
   background: #303880;
+}
+
+/* 256px along both ways is where the bricked tile (128 wide, rows 128 tall and half a tile along) next lines up
+   diagonally, so the loop has no seam; 256 steps keep it on whole pixels */
+@keyframes window-drift {
+  to {
+    background-position: -256px -256px;
+  }
+}
+
+html.drift :is(.window, fieldset) {
+  animation-play-state: running;
 }
 
 /* bitmapText.ts draws every glyph on #bitmap-text and adds .bitmap-text once its atlas loads; the real

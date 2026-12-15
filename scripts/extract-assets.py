@@ -447,7 +447,14 @@ def assets(disc: Disc, out: Path) -> None:
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
     atlas = tex(2, palette(win[1]))
     frame(atlas.crop((64, 16, 80, 28)), atlas.crop((48, 16, 60, 32))).save(out / 'frame.png')
-    tex(6).save(out / 'window.png')  # the menus' background: an embossed emblem on purple stone
+    # The menus' background, an embossed emblem on purple stone, laid like bricks as the game does: each row half a tile
+    # along. One tile then the next row's two halves, so CSS can repeat it
+    tile = tex(6)
+    bricks = Image.new('RGBA', (tile.width, tile.height * 2))
+    bricks.paste(tile, (0, 0))
+    for x in (-tile.width // 2, tile.width // 2):
+        bricks.paste(tile, (x, tile.height))
+    bricks.save(out / 'window.png')
     tex(ITEM_ICONS, palette(win[0])).crop((0, 0, 26 * 9, 26 * 6)).save(out / 'items.png')
     # The yellow arrows the menus put on a list's top and bottom edge while it has more above or below
     menu = tex(9, palette(win[0]))
