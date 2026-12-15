@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import items from '../src/items.json'
 import {
   ABILITIES,
+  abilityOptions,
   BOOK_RECORD,
   BOOKS,
   equipOptions,
@@ -9,10 +10,7 @@ import {
   ITEM_SAVE,
   ITEMS,
   itemByRecord,
-  moveOptions,
   SKILLS,
-  skillOptions,
-  spellOptions,
 } from '../src/save'
 
 // src/items.json is the game's item table, ripped from the disc by scripts/extract-assets.py
@@ -72,23 +70,38 @@ describe('items, against the game disc', () => {
     expect(equipOptions(3, 8, false)).not.toContain(record('Holy Egg'))
   })
 
-  it("lists each character's own special moves, and the 40 spells", () => {
-    const names = (ids: number[]) => ids.map((n) => ABILITIES[n].name)
-    expect(names(moveOptions(0, true))).toEqual([
+  it("offers each slot's own ability with game limits, and any of the kind without", () => {
+    const names = (kind: 'moves' | 'magic' | 'skills', n: number, slots: number) =>
+      Array.from({ length: slots }, (_, j) => abilityOptions(kind, n, j, true)[0]).map((a) =>
+        a ? (kind === 'skills' ? SKILLS : ABILITIES)[a].name : 'None',
+      )
+    // Ryudo's moves, the Holy Egg's first spells and the Adventure Book, as the release guides list them
+    expect(names('moves', 0, 6)).toEqual([
       'Tenseiken Slash',
       'Flying Tenseiken',
       'Purple Lightning',
       'Sky Dragon Slash',
+      'None',
+      'None',
     ])
-    expect(names(moveOptions(5, true))).toContain("Lion's Roar")
-    expect(moveOptions(0, false)).toContain(moveOptions(5, true)[0])
-    expect(spellOptions()).toHaveLength(40)
+    expect(names('magic', 0, 4)).toEqual(['Heal', 'Healer', 'Healer+', 'Alhealer'])
+    expect(names('skills', 0, 6)).toEqual([
+      'Life Up',
+      'Strength',
+      'Toughness',
+      'Dash',
+      'Skilled Item Use',
+      "Pirate's Ring",
+    ])
+    // Without game limits: none, or any move, spell or skill
+    expect(abilityOptions('moves', 0, 0, false)).toContain(94) // Lion's Roar, Mareg's
+    expect(abilityOptions('magic', 0, 0, false)).toHaveLength(41)
+    expect(abilityOptions('skills', 0, 0, false)).toHaveLength(33)
     expect(ABILITIES[1]).toEqual({ name: 'Burn!', description: 'Attack enemy with fireballs' })
   })
 
   it('names the skill books in the item table order, and the 32 skills', () => {
     expect(BOOKS.map((_, i) => itemByRecord(BOOK_RECORD + i)?.name)).toEqual(BOOKS)
-    expect(skillOptions()).toHaveLength(32)
     expect(SKILLS[1]).toEqual({ name: 'Life Up', description: '+50 to +800 Maximum HP' })
   })
 

@@ -304,6 +304,16 @@ def skills(disc: Disc) -> dict[str, dict]:
     return named_records(afs(disc.file('/WINDOW/XLS_DATA.AFS'))[SKILL_TABLE], 104, 0, 64)
 
 
+def starting_abilities(disc: Disc) -> dict[str, list[list[int]]]:
+    """What a new game puts in every ability slot, for src/abilities.json: XLS_DATA entries 3 (moves: 24 bytes a
+    character, CHARACTERS order), 2 (Mana Egg magic: 72 bytes an egg) and 5 (skill books: 24 bytes a book), each the
+    save's own layout of 4-byte slots (ability, level, unlock, ?), from row 1. The game only ever raises levels, so a
+    slot's ability is fixed."""
+    e = afs(disc.file('/WINDOW/XLS_DATA.AFS'))
+    rows = lambda table, size, count: [list(table[size * i : size * (i + 1)]) for i in range(1, count + 1)]
+    return {'moves': rows(e[3], 24, 7), 'magic': rows(e[2], 72, 10), 'skills': rows(e[5], 24, 9)}
+
+
 def named_records(table: bytes, size: int, name: int, description: int) -> dict[str, dict]:
     """The named records of an XLS_DATA table: name (18 bytes) and description (40 bytes), space or null padded."""
     text = lambda b: re.sub(r'\s{2,}', '  ', b.replace(b'\0', b' ').decode('latin1')).strip()
@@ -421,6 +431,7 @@ def assets(disc: Disc, out: Path) -> None:
     (out.parent.parent / 'src' / 'maps.json').write_text(json.dumps(maps(disc)) + '\n')
     (out.parent.parent / 'src' / 'magic.json').write_text(json.dumps(magic(disc), indent=1) + '\n')
     (out.parent.parent / 'src' / 'skills.json').write_text(json.dumps(skills(disc), indent=1) + '\n')
+    (out.parent.parent / 'src' / 'abilities.json').write_text(json.dumps(starting_abilities(disc)) + '\n')
 
 
 if __name__ == '__main__':

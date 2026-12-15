@@ -223,17 +223,14 @@ test('the Moves and Mana Egg pickers set a slot and its level', async ({ page })
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   await page.locator('fieldset[data-group="Ryudo"]').getByRole('button', { name: 'Moves' }).click()
   const moves = page.getByRole('dialog', { name: "Ryudo's moves" })
-  // Only Ryudo's own moves with game limits on
-  await expect(moves.getByLabel('Move 1', { exact: true }).locator('option')).toHaveText([
-    'None',
-    'Tenseiken Slash',
-    'Flying Tenseiken',
-    'Purple Lightning',
-    'Sky Dragon Slash',
-  ])
-  await moves.getByLabel('Move 1', { exact: true }).selectOption('Purple Lightning')
-  await moves.getByLabel('Move 1 level').fill('5')
+  // With game limits each slot holds what the game put there: only the level changes
+  const move = moves.getByLabel('Move 3', { exact: true })
+  await expect(move).toBeDisabled()
+  await expect(move.locator('option:checked')).toHaveText('Purple Lightning')
+  await moves.getByLabel('Move 3 level').fill('5')
   await page.keyboard.press('Escape')
+  // Without, any spell
+  await page.getByLabel(/Game limits/).uncheck()
   await page.locator('fieldset[data-group="Mana Egg Magic"]').getByRole('button', { name: 'Chaos Egg' }).click()
   const egg = page.getByRole('dialog', { name: 'Chaos Egg magic' })
   await egg.getByLabel('Chaos Egg 2', { exact: true }).selectOption('Meteor Strike')
@@ -242,7 +239,7 @@ test('the Moves and Mana Egg pickers set a slot and its level', async ({ page })
   const event = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
   const out = await readFile(await (await event).path())
-  expect([out[0x5fc], out[0x5fd]]).toEqual([63, 5])
+  expect([out[0x5fc + 8], out[0x5fc + 9]]).toEqual([63, 5])
   expect([out[0x734 + 4], out[0x734 + 5]]).toEqual([23, 3])
 })
 
@@ -251,23 +248,24 @@ test("a skill book's skills, and a character's equipped skills from them", async
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   await page.locator('fieldset[data-group="Skill Books"]').getByRole('button', { name: 'Book of Wizards' }).click()
   const book = page.getByRole('dialog', { name: 'Book of Wizards' })
-  await book.getByLabel('Book of Wizards 2', { exact: true }).selectOption('Strength')
+  await expect(book.getByLabel('Book of Wizards 2', { exact: true })).toBeDisabled()
   await book.getByLabel('Book of Wizards 2 level').fill('3')
   await page.keyboard.press('Escape')
   await page.locator('fieldset[data-group="Ryudo"]').getByRole('button', { name: 'Skills' }).click()
   const skills = page.getByRole('dialog', { name: "Ryudo's skills" })
-  // With game limits, only learned skills: the fixture's books hold none until now
+  // With game limits, only learned skills: a new game has just the tutorial book's Intelligence
   await expect(skills.getByLabel('Skill 1', { exact: true }).locator('option')).toHaveText([
     'None',
-    'Strength Lv 3 (Book of Wizards)',
+    'Intelligence Lv 3 (Book of Wizards)',
+    'Intelligence Lv 1 (Book of Learning)',
   ])
-  await skills.getByLabel('Skill 1', { exact: true }).selectOption('Strength Lv 3 (Book of Wizards)')
+  await skills.getByLabel('Skill 1', { exact: true }).selectOption('Intelligence Lv 3 (Book of Wizards)')
   await page.keyboard.press('Escape')
   const event = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
   const out = await readFile(await (await event).path())
-  // Book of Wizards' slot 2 (0x9EC + 4): Strength (4), level 3
-  expect([out[0x9f0], out[0x9f1]]).toEqual([4, 3])
+  // Book of Wizards' slot 2 (0x9EC + 4): Intelligence (8), level 3
+  expect([out[0x9f0], out[0x9f1]]).toEqual([8, 3])
   // Ryudo's skill 1: Book of Wizards (its item record, 0x34) and its second skill (1)
   expect([out[0x308 + 0x4d], out[0x308 + 0x53]]).toEqual([0x34, 1])
 })

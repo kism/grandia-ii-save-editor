@@ -102,20 +102,22 @@ First Playwright run: `pnpm exec playwright install chromium`.
   bit n for character n in `CHARACTERS` order); without, any item of the type. Every real save's equipment passes
   (`tests/file.test.ts`). Both pickers share `dialog.picker`/`.picker-list`/`.picker-close` styles, `scrollArrows` and
   the close handling. Equipping doesn't touch the item counts.
-- Moves and magic: `src/magic.json` (`ABILITIES` in `save.ts`, extract script `magic()`) is `/WINDOW/XLS_DATA.AFS`
-  entry 4, 108-byte records keyed by number: spells 1-40, then each character's special moves in six-record blocks
-  from 61 (`CHARACTERS` order), name at +2, description at +68. Six move slots per character from 0x5FC (0x18 each)
-  and 18 spell slots per Mana Egg from 0x6EC (0x48 each, the item table's egg order, tutorial eggs included) are
-  4 bytes: id, level 0-5, two bytes left alone. Those `FIELDS` carry `picker` and their rows stay hidden (unless
-  invalid); the Moves button in each character window and the egg buttons in Mana Egg Magic open `#slots-dialog`, a
-  select and level per slot. `moveOptions`: the character's own moves with game limits, anyone's without. Every real
-  save's moves and spells pass (`tests/file.test.ts`).
-- Skills: `src/skills.json` (`SKILLS`, extract script `skills()`) is XLS_DATA entry 6, 104-byte records (name at +0,
-  description at +64). Nine skill books (`BOOKS`, item table order, Book of Learning last) hold six slots each from
-  0x9D4 (0x18 each), laid out like egg spells; the Skill Books window has a button per book on the same picker. Each
-  character equips six skills at +0x4D (the book's item record number, `BOOK_RECORD` + n, 0 for none) and +0x53
-  (which of that book's six); the Skills button picks both at once from every book's skills (learned ones, level 1+,
-  with game limits). The guide puts these a byte early; every real save's equipped skills are learned ones.
+- Moves, magic and skills: `src/magic.json` (`ABILITIES`, extract script `magic()`) is `/WINDOW/XLS_DATA.AFS` entry
+  4, 108-byte records keyed by number: spells 1-40, then each character's moves in six-record blocks from 61 (name at
+  +2, description at +68). `src/skills.json` (`SKILLS`, `skills()`) is entry 6, 104-byte records (name +0,
+  description +64). The save holds blocks of 4-byte slots (ability, level 0-5, then the game's own data such as unlock
+  points), `ABILITY_BLOCKS` in `save.ts`: moves (one block per character from 0x5FC), Mana Egg magic (18 slots per egg
+  from 0x6EC, item table egg order, tutorial eggs included) and skill books (`BOOKS`, 6 slots per book from 0x9D4,
+  Book of Learning last). `src/abilities.json` (`STARTING`, `starting_abilities()`, entries 3, 2 and 5) is what a new
+  game puts in every block, byte for byte; play only raises levels, which every real save confirms
+  (`tests/file.test.ts`) and the release skills guide (`dump/gamefaqs/10151.txt`) agrees. So `abilityOptions` offers,
+  with game limits, just the slot's own ability (main.ts shows it in a disabled select, only the level editable), and
+  without, any of the kind. Those `FIELDS` carry `picker` and their rows stay hidden (unless invalid). Buttons: Moves
+  and Skills in each character window, one per egg (Mana Egg Magic) and per book (Skill Books), all on
+  `#slots-dialog`. The test fixture starts every block as a new game does.
+- Equipped skills: six per character, the book at +0x4D (its item record number, `BOOK_RECORD` + n, 0 for none) and
+  which of its skills at +0x53 (the guide puts these a byte early). The Skills picker chooses both at once from every
+  book's skills (only learned ones, level 1+, with game limits).
 - Input widths: `main.ts` sets `--digits` on each number input from its field's `max` (2 for items, 10 for u32), and
   both sheets size `fieldset input` from it. The save point name fills the row instead. `AREAS` in `save.ts` names the guide's areas;
   `src/maps.json` (extract script `maps()`, from the disc's `/MAP/AAAARR.AFS` names: area, room in hex) lists every

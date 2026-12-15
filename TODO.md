@@ -29,7 +29,11 @@
 - [x] Skill books by name (XLS_DATA entry 6) and each character's six equipped skills.
 - [ ] Equipped skills: only the first "Skill Slots" are usable in game; the picker offers all six. And whether the
   game allows the same skill twice (Ryudo's PC save has Strength from two books).
-- [ ] What the last two bytes of a move or spell slot are (progress? unlock points?); left alone for now.
+- [x] Ability slots are fixed by the game (XLS_DATA entries 2, 3, 5 = a new game's eggs, moves, books); only levels
+  change, so with game limits only levels are editable. A slot's third byte is the unlock requirement ("BookLvl" 15
+  for each book's last skill in `dump/gamefaqs/10151.txt`; 6-50 for egg spells), the fourth game data too.
+- [ ] Unlock rule: is a book's last skill (BookLvl 15) learnable once the book's other skill levels add up to 15? The
+  PC save fits that; with game limits, a level above 0 there could be checked.
 
 - [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
 - [x] Location: moving to a room puts the player on its save point (`src/save-points.json`, 52 rooms).

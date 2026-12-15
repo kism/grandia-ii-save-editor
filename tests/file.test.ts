@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { openFile } from '../src/file'
 import {
+  ABILITY_BLOCKS,
   BOOK_RECORD,
   BOOKS,
   CHARACTERS,
@@ -12,14 +13,12 @@ import {
   FIELDS,
   type Field,
   load,
-  moveOptions,
   read,
   readName,
   roomExists,
   roomName,
+  STARTING,
   savePoint,
-  skillOptions,
-  spellOptions,
   updateCrc,
   writeName,
 } from '../src/save'
@@ -117,22 +116,15 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
         const at = (n: string) => read(view, FIELDS.find((f) => f.group === 'Skill Books' && f.name === n) as Field)
         expect(at(`${skill} Level`), `${c} skill ${j}: ${skill}`).toBeGreaterThan(0)
       }
-      // and every special move is one of their own
-      for (const f of FIELDS.filter((f) => f.group === c && f.picker === 'moves' && !f.name.endsWith('Level'))) {
-        const move = read(view, f)
-        if (move) expect(moveOptions(CHARACTERS.indexOf(c), true), `${c} ${f.name}`).toContain(move)
-      }
     }
-    // Every skill book holds only skills
-    for (const f of FIELDS.filter((f) => f.picker === 'skills' && !f.name.endsWith('Level'))) {
-      const skill = read(view, f)
-      if (skill) expect(skillOptions(), f.name).toContain(skill)
-    }
-    // Every Mana Egg holds only spells
-    for (const f of FIELDS.filter((f) => f.picker === 'magic' && !f.name.endsWith('Level'))) {
-      const spell = read(view, f)
-      if (spell) expect(spellOptions(), f.name).toContain(spell)
-    }
+    // Every move, Mana Egg and skill book slot is as a new game has it, apart from the levels (and so what
+    // abilityOptions offers with game limits)
+    for (const [kind, [at, size]] of Object.entries(ABILITY_BLOCKS))
+      STARTING[kind as keyof typeof STARTING].forEach((block, i) => {
+        const held = [...opened.vms.subarray(at + size * i, at + size * (i + 1))]
+        const unlevelled = (b: number[]) => b.map((x, j) => (j % 4 === 1 ? 0 : x))
+        expect(unlevelled(held), `${kind} ${i}`).toEqual(unlevelled(block))
+      })
     // What the download does with no edits: rewrite the name and CRC, then pack
     const bytes = opened.vms.slice()
     const copy = new DataView(bytes.buffer)

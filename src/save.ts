@@ -1,3 +1,4 @@
+import startingTable from './abilities.json' with { type: 'json' }
 import entrances from './entrances.json' with { type: 'json' }
 import itemTable from './items.json' with { type: 'json' }
 import magicTable from './magic.json' with { type: 'json' }
@@ -84,31 +85,28 @@ const character = (group: string, i: number): Field[] => {
   ]
 }
 
-// Pairs of an id (an ABILITIES record) and its level 0-5, then two bytes left alone (progress, unlock), 4 bytes apart
+// Ability slots: blocks of 4-byte slots (ability id, level 0-5, then the game's own data, such as the points a spell
+// needs to unlock), one block per character (moves), Mana Egg (magic) or skill book (skills): [first block, block size]
+export const ABILITY_BLOCKS = { moves: [0x5fc, 0x18], magic: [0x6ec, 0x48], skills: [0x9d4, 0x18] } as const
+type Kind = keyof typeof ABILITY_BLOCKS
+// What a new game puts in each block (abilities.json, from the disc), byte for byte. Play only raises the levels: every
+// real save holds the same ability in every slot
+export const STARTING = startingTable as Record<Kind, number[][]>
 const learned = (group: string, picker: Field['picker'], name: string, at: number, count: number): Field[] =>
   Array.from({ length: count }, (_, j): Field[] => [
     { group, name: `${name} ${j + 1}`, offset: at + 4 * j, type: 'u8', max: 0xff, picker },
     { group, name: `${name} ${j + 1} Level`, offset: at + 4 * j + 1, type: 'u8', max: 0xff, gameMax: 5, picker },
   ]).flat()
 // Special moves: six slots per character, 0x18 bytes each from 0x5FC
-const moves = (group: string, i: number) => learned(group, 'moves', 'Move', 0x5fc + 0x18 * i, 6)
+const moves = (group: string, i: number) => learned(group, 'moves', 'Move', block('moves', i), 6)
+const block = (kind: Kind, i: number) => ABILITY_BLOCKS[kind][0] + ABILITY_BLOCKS[kind][1] * i
 // Mana Egg magic: 18 spell slots per egg, 0x48 bytes each from 0x6EC, in the item table's egg order
 export const EGGS = ['Holy', 'Chaos', 'Mist', 'Gravity', 'Soul', 'Star', 'Tutor', 'Change', 'Fairy', 'Dragon']
-const eggMagic = EGGS.flatMap((egg, i) => learned('Mana Egg Magic', 'magic', `${egg} Egg`, 0x6ec + 0x48 * i, 18))
+const eggMagic = EGGS.flatMap((egg, i) => learned('Mana Egg Magic', 'magic', `${egg} Egg`, block('magic', i), 18))
 
 // The game's magic and special moves table (magic.json, keyed by record number): spells 1-40, then six records of
 // moves per character from 61, in CHARACTERS order
 export const ABILITIES = magicTable as Record<string, { name: string; description: string }>
-const SPELLS = Object.keys(ABILITIES)
-  .map(Number)
-  .filter((n) => n <= 40)
-const MOVES = Object.keys(ABILITIES)
-  .map(Number)
-  .filter((n) => n >= 61)
-// What can go in a move slot of character n: their own moves, or with game limits off anyone's
-export const moveOptions = (character: number, gameLimits: boolean) =>
-  gameLimits ? MOVES.filter((n) => n >= 61 + 6 * character && n < 67 + 6 * character) : MOVES
-export const spellOptions = () => SPELLS
 
 // Skill books: six skill slots each, 0x18 bytes each from 0x9D4, in the item table's book order (tutorial book last).
 // A book's item record number is what a character's skill book slots hold
@@ -124,10 +122,16 @@ export const BOOKS = [
   'Book of Learning',
 ]
 export const BOOK_RECORD = 0xae7 - 0xab4
-const bookSkills = BOOKS.flatMap((book, i) => learned('Skill Books', 'skills', book, 0x9d4 + 0x18 * i, 6))
+const bookSkills = BOOKS.flatMap((book, i) => learned('Skill Books', 'skills', book, block('skills', i), 6))
 // The game's skill table (skills.json, keyed by record number: the 32 skills)
 export const SKILLS = skillTable as Record<string, { name: string; description: string }>
-export const skillOptions = () => Object.keys(SKILLS).map(Number)
+// What can go in slot `slot` of block n (character, egg or book): with game limits, only what the game put there (0
+// for a slot it leaves empty); without, any ability of the kind (spells are records 1-40, moves 61 on) or none
+export const abilityOptions = (kind: Kind, n: number, slot: number, gameLimits: boolean): number[] => {
+  if (gameLimits) return [STARTING[kind][n][4 * slot]]
+  const ids = Object.keys(kind === 'skills' ? SKILLS : ABILITIES).map(Number)
+  return [0, ...(kind === 'skills' ? ids : ids.filter((id) => (kind === 'moves' ? id >= 61 : id <= 40)))]
+}
 
 // The game's item table (items.json), keyed by save offset. An item's record number is its offset less ITEM_SAVE
 export type Item = { name: string; description: string; type: number; icon: number; equip?: number }

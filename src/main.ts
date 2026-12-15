@@ -5,6 +5,7 @@ import items from './items.json'
 import {
   ABILITIES,
   AREAS,
+  abilityOptions,
   BOOK_RECORD,
   BOOKS,
   CHARACTERS,
@@ -24,7 +25,6 @@ import {
   limit,
   load,
   metCharacters,
-  moveOptions,
   ROOMS,
   read,
   readName,
@@ -33,8 +33,6 @@ import {
   roomName,
   roomPosition,
   SKILLS,
-  skillOptions,
-  spellOptions,
   storyProgress,
   updateCrc,
   write,
@@ -474,7 +472,10 @@ const slotRow = (...children: (Node | string)[]) => {
   row.append(...children)
   return row
 }
-const openSlots = (title: string, group: string, prefix: string, options: () => number[], names: Names = ABILITIES) => {
+// With game limits, a slot's list holds just the ability the game puts there, so it is shown but can't change (and
+// one the game wouldn't put there is labelled as such). Without, any ability of the kind
+const openSlots = (title: string, group: string, prefix: string, kind: 'moves' | 'magic' | 'skills', n: number) => {
+  const names: Names = kind === 'skills' ? SKILLS : ABILITIES
   const ids = FIELDS.flatMap((f, i) =>
     f.group === group && f.picker && f.name.startsWith(`${prefix} `) && !f.name.endsWith(' Level')
       ? [{ name: f.name, id: inputs[i], level: inputFor(group, `${f.name} Level`) }]
@@ -482,13 +483,14 @@ const openSlots = (title: string, group: string, prefix: string, options: () => 
   )
   showSlotsDialog(
     title,
-    ids.map(({ name, id, level }) => {
-      const choices = [0, ...options()].map((n): [string, string, string] => [
-        String(n),
-        n ? names[n].name : 'None',
-        names[n]?.description ?? '',
-      ])
+    ids.map(({ name, id, level }, j) => {
+      const label = (a: number) => (a ? (names[a]?.name ?? `Unknown (${a})`) : 'None')
+      const options = abilityOptions(kind, n, j, gameLimits.checked)
+      const choices = options.map((a): [string, string, string] => [String(a), label(a), names[a]?.description ?? ''])
+      const current = id.valueAsNumber
+      if (!options.includes(current)) choices.push([String(current), `${label(current)} (not the game's)`, ''])
       const select = choiceSelect(name, choices, id.value, (v) => setInput(id, v))
+      select.disabled = choices.length === 1
       const levelBox = Object.assign(document.createElement('input'), {
         type: 'number',
         min: '0',
@@ -537,27 +539,27 @@ const pickerButton = (text: string, onClick: () => void) => {
   button.addEventListener('click', onClick)
   return button
 }
-// A Moves button in each character's window: their own moves (with game limits; anyone's without)
+// A Moves button in each character's window
 for (const [n, c] of CHARACTERS.entries())
   form.querySelector(`fieldset[data-group="${c}"]`)?.append(
-    pickerButton('Moves', () => openSlots(`${c}'s moves`, c, 'Move', () => moveOptions(n, gameLimits.checked))),
+    pickerButton('Moves', () => openSlots(`${c}'s moves`, c, 'Move', 'moves', n)),
     pickerButton('Skills', () => openSkills(c)),
   )
-// and one per Mana Egg in the Mana Egg Magic window, showing its icon: any of the 40 spells in each of its 18 slots
+// and one per Mana Egg in the Mana Egg Magic window, showing its icon: 18 spell slots each
 const eggIcon = (ITEMS['0xd71'] as Item).icon
 form.querySelector('fieldset[data-group="Mana Egg Magic"]')?.append(
-  ...EGGS.map((egg) => {
+  ...EGGS.map((egg, i) => {
     const button = pickerButton(`${egg} Egg`, () =>
-      openSlots(`${egg} Egg magic`, 'Mana Egg Magic', `${egg} Egg`, spellOptions),
+      openSlots(`${egg} Egg magic`, 'Mana Egg Magic', `${egg} Egg`, 'magic', i),
     )
     button.prepend(itemIcon(eggIcon))
     return button
   }),
 )
-// and one per book in the Skill Books window, with its icon: any of the 32 skills in each of its 6 slots
+// and one per book in the Skill Books window, with its icon: 6 skill slots each
 form.querySelector('fieldset[data-group="Skill Books"]')?.append(
   ...BOOKS.map((book, i) => {
-    const button = pickerButton(book, () => openSlots(book, 'Skill Books', book, skillOptions, SKILLS))
+    const button = pickerButton(book, () => openSlots(book, 'Skill Books', book, 'skills', i))
     const item = itemByRecord(BOOK_RECORD + i)
     if (item) button.prepend(itemIcon(item.icon))
     return button
