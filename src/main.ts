@@ -91,6 +91,8 @@ const status = byId<HTMLParagraphElement>('status')
 const nameInput = byId<HTMLInputElement>('name')
 const downloadButton = byId<HTMLButtonElement>('download')
 const resetButton = byId<HTMLButtonElement>('reset')
+const issuesButton = byId<HTMLButtonElement>('issues')
+const issuesList = byId<HTMLUListElement>('issues-list')
 
 // Per-field UI that follows the input's value. Setting .value from code fires no event, so open() and the option
 // checkboxes run these after they do
@@ -776,6 +778,7 @@ const applyRules = () => {
     inputs[i].max = String(limit(f, gameRules.checked))
   })
   refreshAll()
+  showIssues()
 }
 dangerous.addEventListener('change', () => {
   // Ticking it says what it risks, in a popup (index.html); unticking puts the rules back on
@@ -828,6 +831,7 @@ async function open(file: File, local?: true) {
     showChanges()
     original = { ...opened, name: file.name, local }
     downloadButton.textContent = local ? 'Save to the SAVES folder' : 'Download edited save'
+    downloadButton.classList.toggle('local-save', local === true)
     showIcon(view)
     form.hidden = false
     status.textContent = `Loaded ${opened.source ?? file.name}`
@@ -856,8 +860,43 @@ function showChanges() {
     group.classList.toggle('changed', group.querySelector('label.changed') !== null)
   downloadButton.classList.toggle('changed', changed.size > 0)
   resetButton.disabled = changed.size === 0
+  showIssues()
   return changed.size > 0
 }
+function showIssues() {
+  const invalid = [...form.querySelectorAll<HTMLInputElement>(':invalid')].filter((input) => input.willValidate)
+  issuesButton.hidden = invalid.length === 0
+  issuesButton.textContent = `Issues (${invalid.length})`
+  if (!invalid.length) {
+    issuesList.hidden = true
+    issuesButton.ariaExpanded = 'false'
+  }
+  if (issuesList.hidden) return
+  issuesList.replaceChildren(
+    ...invalid.map((input) => {
+      const label = input.ariaLabel || input.labels?.[0]?.textContent?.trim().replace(/\s+/g, ' ') || input.id
+      const button = Object.assign(document.createElement('button'), {
+        type: 'button',
+        className: 'issue-entry',
+        textContent: `${label}: ${input.validationMessage}`,
+      })
+      button.addEventListener('click', () => {
+        issuesList.hidden = true
+        issuesButton.ariaExpanded = 'false'
+        input.closest('label')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        input.focus({ preventScroll: true })
+      })
+      const item = document.createElement('li')
+      item.append(button)
+      return item
+    }),
+  )
+}
+issuesButton.addEventListener('click', () => {
+  issuesList.hidden = !issuesList.hidden
+  issuesButton.ariaExpanded = String(!issuesList.hidden)
+  if (!issuesList.hidden) showIssues()
+})
 // Edits not downloaded yet: leaving the page or opening another file asks first
 let unsaved = false
 form.addEventListener('input', () => {

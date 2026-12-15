@@ -117,7 +117,7 @@ form:not([hidden]) {
   top: 6px;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 1em;
   margin: 6px;
   padding: 6px 12px;
@@ -126,6 +126,20 @@ form:not([hidden]) {
   border-image: url("/ui/frame.png") 24 / 24px / 6px round;
   background: linear-gradient(#262668, #2a4a6a) padding-box;
   image-rendering: pixelated;
+}
+
+#download.local-save {
+  justify-self: start;
+}
+
+#issues-list {
+  grid-column: 1 / -1;
+  max-height: 12em;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25em 0.5em;
+  list-style: none;
+  border-top: 2px solid #8890c0;
 }
 
 /* Floated so it sits inside the window instead of cutting into the frame */
@@ -284,6 +298,11 @@ form button {
 
 form button.changed {
   background: #1a7f37;
+}
+
+button.issue-entry {
+  width: 100%;
+  text-align: left;
 }
 
 /* Any button pointed at: the game's selection bar (the pickers' and the file button's own rules do the same) */

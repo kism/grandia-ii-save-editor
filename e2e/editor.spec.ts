@@ -98,6 +98,18 @@ test('within game rules, eggs are have-it-or-not checkboxes; without, numbers ag
   await rules.check()
   await expect(eggBox).toBeHidden()
   expect(await eggNumber.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
+  const gold = page.getByLabel('Gold', { exact: true })
+  const originalGold = await gold.inputValue()
+  await gold.fill('10000000')
+  const issues = page.getByRole('button', { name: 'Issues (2)' })
+  await expect(issues).toBeVisible()
+  await issues.click()
+  const goldIssue = page.getByRole('button', { name: /Gold:/ })
+  await expect(page.getByRole('button', { name: /Holy Egg:/ })).toBeVisible()
+  await goldIssue.click()
+  await expect(gold).toBeFocused()
+  await expect(page.locator('#issues-list')).toBeHidden()
+  await gold.fill(originalGold)
   let downloaded = false
   page.on('download', () => {
     downloaded = true
@@ -106,6 +118,7 @@ test('within game rules, eggs are have-it-or-not checkboxes; without, numbers ag
   await page.waitForTimeout(200)
   expect(downloaded).toBe(false)
   await rules.uncheck()
+  await expect(page.getByRole('button', { name: /^Issues/ })).toBeHidden()
   expect((await download())[0xd71]).toBe(2)
   // Unticking dangerous edits puts the rules back and locks them
   await page.getByLabel(/Allow dangerous edits/).uncheck()

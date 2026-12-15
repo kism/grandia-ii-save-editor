@@ -59,10 +59,24 @@ form:not([hidden]) {
   top: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 1em;
   padding: 0.5em 0;
   background: #fff;
+}
+
+#download.local-save {
+  justify-self: start;
+}
+
+#issues-list {
+  grid-column: 1 / -1;
+  max-height: 12em;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25em 0.5em;
+  list-style: none;
+  border-top: 1px solid #888;
 }
 
 fieldset label {
@@ -97,6 +111,11 @@ form button.changed {
   background: #1a7f37;
   border-color: #1a7f37;
   color: #fff;
+}
+
+button.issue-entry {
+  width: 100%;
+  text-align: left;
 }
 
 fieldset label.changed,

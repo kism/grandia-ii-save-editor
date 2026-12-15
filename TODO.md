@@ -2,13 +2,8 @@
 
 ## Kieran
 
-- Make local mode which looks at your saves in retroarch or steam
 - Thematic tooltips
-- Scrolling make images uuuh
-- Background scrolling
-- Remove max
-- Selector gradient
-- Tighter corner radius
+- List changes
 
 ## Check in the game
 
