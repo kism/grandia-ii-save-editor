@@ -35,7 +35,11 @@
             ><input type="checkbox" id="dangerous" /> Allow dangerous edits</label
           >
         </div>
-        <button type="submit">Download edited save</button>
+        <!-- Stays at the top of the screen while scrolling -->
+        <div class="toolbar" data-covers-text>
+          <button type="submit" id="download">Download edited save</button>
+          <button type="button" id="reset" title="Put every field back as the save had it" disabled>Reset all</button>
+        </div>
         <fieldset data-group="Metadata">
           <legend>Metadata</legend>
           <label>Save Point Name <input id="name" maxlength="32" pattern="[ -~]*" /></label>

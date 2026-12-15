@@ -39,8 +39,21 @@ main {
 
 form:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: 1em;
+  align-items: start;
+}
+
+.toolbar {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1em;
+  padding: 0.5em 0;
+  background: #fff;
 }
 
 fieldset label {
@@ -68,7 +81,6 @@ fieldset label[hidden] {
 }
 
 form button {
-  grid-column: 1 / -1;
   padding: 0.5em;
 }
 
@@ -76,6 +88,12 @@ form button.changed {
   background: #1a7f37;
   border-color: #1a7f37;
   color: #fff;
+}
+
+fieldset label.changed,
+fieldset.changed > legend {
+  color: #1a7f37;
+  font-weight: bold;
 }
 
 .options {
@@ -179,5 +197,6 @@ form button.changed {
 
 #file {
   display: block;
+  max-width: 100%;
   margin: 1em auto 0;
 }

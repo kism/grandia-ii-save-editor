@@ -61,6 +61,8 @@ code {
    (and so the background) starts at the tube's inner edge. */
 .window,
 fieldset {
+  /* A fieldset is otherwise never narrower than its content, which would push it past its grid column on a phone */
+  min-width: 0;
   border: 12px solid transparent;
   border-image: url("/ui/frame.png") 24 / 24px / 6px round;
   background: url("/ui/window.png");
@@ -87,14 +89,32 @@ fieldset {
 form:not([hidden]) {
   display: grid;
   /* As narrow as the widest row allows (an item name, icon and count; Play Time and its frame count) */
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
   gap: 1em;
+  /* Each window as tall as its own rows, not the tallest in its grid row */
+  align-items: start;
+}
+
+/* Download and Reset stay at the top of the screen. Opaque, and data-covers-text (index.html) so the bitmap text of
+   windows scrolling under it isn't drawn over it */
+.toolbar {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1em;
+  padding: 0.5em 0;
+  background: #000818;
 }
 
 /* Floated so it sits inside the window instead of cutting into the frame */
 legend {
   float: left;
   width: 100%;
+  /* Including a portrait's padding (legend[data-face]), which would otherwise make the window wider than its column */
+  box-sizing: border-box;
   padding: 0;
   margin-bottom: 0.25em;
   color: #f8d850;
@@ -161,8 +181,10 @@ fieldset label[hidden] {
 }
 
 fieldset input {
-  /* main.ts sets --digits from the largest value the field holds; the rest is padding and the spin buttons */
+  /* main.ts sets --digits from the largest value the field holds; the rest is padding and the spin buttons. On a
+     narrow phone no more than about half the row, so the window fits the screen (with fieldset's min-width: 0) */
   width: calc(var(--digits, 8) * 1ch + 1.5em);
+  max-width: 55%;
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
   background: #0008;
@@ -228,7 +250,6 @@ legend[data-face="mareg"] {
 }
 
 form button {
-  grid-column: 1 / -1;
   padding: 0.25em;
   background: #202860;
   color: #fff;
@@ -240,7 +261,19 @@ form button.changed {
   background: #1a7f37;
 }
 
-/* The game limits and show every item checkboxes (main.ts), each on its own row above the download button */
+#reset:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* What differs from the loaded save (main.ts showChanges): the row, and the window's title, which is all that shows
+   for values set through a picker */
+fieldset label.changed,
+fieldset.changed > legend {
+  color: #7ee2a0;
+}
+
+/* The option checkboxes (index.html), in a row when there is room, above the sticky Download and Reset */
 .options {
   grid-column: 1 / -1;
   display: grid;
@@ -541,6 +574,8 @@ dialog.picker * {
 #file {
   -webkit-text-fill-color: currentcolor;
   display: block;
+  /* A long file name clips instead of running out of the box on a phone */
+  max-width: 100%;
   margin: 1em auto 0;
 }
 

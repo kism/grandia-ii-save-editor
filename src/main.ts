@@ -74,7 +74,8 @@ const fileInput = byId<HTMLInputElement>('file')
 const drop = byId<HTMLLabelElement>('drop')
 const status = byId<HTMLParagraphElement>('status')
 const nameInput = byId<HTMLInputElement>('name')
-const downloadButton = form.querySelector('button') as HTMLButtonElement
+const downloadButton = byId<HTMLButtonElement>('download')
+const resetButton = byId<HTMLButtonElement>('reset')
 
 // Per-field UI that follows the input's value. Setting .value from code fires no event, so open() and the option
 // checkboxes run these after they do
@@ -635,6 +636,10 @@ function showIcon(view?: DataView) {
 let original: (Opened & { name: string }) | undefined
 
 async function open(file: File) {
+  if (unsaved && !confirm(`Discard your changes to ${original?.name}? They haven't been downloaded.`)) {
+    fileInput.value = ''
+    return
+  }
   try {
     const opened = openFile(new Uint8Array(await file.arrayBuffer()))
     const view = load(opened.vms)
@@ -644,7 +649,8 @@ async function open(file: File) {
     })
     nameInput.defaultValue = nameInput.value = readName(view)
     refreshAll()
-    downloadButton.classList.remove('changed')
+    unsaved = false
+    showChanges()
     original = { ...opened, name: file.name }
     showIcon(view)
     form.hidden = false
@@ -658,9 +664,33 @@ async function open(file: File) {
   }
 }
 
+// What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
+// visible row, so its window is what shows), the Download button, and Reset. Returns whether anything does
+function showChanges() {
+  const changed = new Set<Element>()
+  for (const input of [nameInput, ...inputs]) {
+    const label = input.closest('label')
+    if (label && input.value !== input.defaultValue) changed.add(label)
+  }
+  for (const label of form.querySelectorAll('fieldset label')) label.classList.toggle('changed', changed.has(label))
+  for (const group of form.querySelectorAll('fieldset'))
+    group.classList.toggle('changed', group.querySelector('label.changed') !== null)
+  downloadButton.classList.toggle('changed', changed.size > 0)
+  resetButton.disabled = changed.size === 0
+  return changed.size > 0
+}
+// Edits not downloaded yet: leaving the page or opening another file asks first
+let unsaved = false
 form.addEventListener('input', () => {
-  const changed = [nameInput, ...inputs].some((input) => input.value !== input.defaultValue)
-  downloadButton.classList.toggle('changed', changed)
+  unsaved = showChanges()
+})
+resetButton.addEventListener('click', () => {
+  for (const input of [nameInput, ...inputs]) input.value = input.defaultValue
+  refreshAll()
+  unsaved = showChanges()
+})
+addEventListener('beforeunload', (e) => {
+  if (unsaved) e.preventDefault()
 })
 
 fileInput.addEventListener('change', () => {
@@ -698,6 +728,7 @@ form.addEventListener('submit', (e) => {
     a.href = URL.createObjectURL(new Blob([original.pack(bytes)]))
     a.download = original.name
     a.click()
+    unsaved = false
     setTimeout(() => URL.revokeObjectURL(a.href))
   } catch (err) {
     status.textContent = `Could not save: ${err instanceof Error ? err.message : err}`

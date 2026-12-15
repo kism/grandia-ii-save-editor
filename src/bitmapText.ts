@@ -88,6 +88,15 @@ function selectedRanges(): Range[] {
 const fontLoaded = (style: CSSStyleDeclaration) =>
   document.fonts.check(`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)
 
+// An opaque element marked data-covers-text (the editor's sticky toolbar) hides what scrolls under it, but this canvas
+// sits above everything: skip what it covers, unless that is the cover's own text
+let covers: { el: Element; rect: DOMRect }[] = []
+const covered = (el: Element, r: DOMRect) =>
+  covers.some(
+    ({ el: c, rect }) =>
+      !c.contains(el) && r.bottom > rect.top && r.top < rect.bottom && r.right > rect.left && r.left < rect.right,
+  )
+
 function drawTextNodes(): void {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   const range = document.createRange()
@@ -109,7 +118,7 @@ function drawTextNodes(): void {
       const rect = range.getClientRects()[0]
       // A character is selected when both its edges are inside a selection range
       const isSelected = selected.some((s) => s.comparePoint(node, i) === 0 && s.comparePoint(node, i + 1) === 0)
-      if (rect) chars.push({ i, rect, selected: isSelected })
+      if (rect && !covered(parent, rect)) chars.push({ i, rect, selected: isSelected })
     }
     withShadow(shadowOf(style), style.color, (tint, dx, dy) => {
       const selectedTint = dx || dy ? tint : tinted(SELECTED)
@@ -125,7 +134,7 @@ function drawInputs(): void {
   for (const el of document.querySelectorAll<HTMLInputElement>('input:not([type=file], [type=checkbox])')) {
     const text = el.value || el.placeholder
     const r = el.getBoundingClientRect()
-    if (!text || !r.width || el.closest('dialog')) continue
+    if (!text || !r.width || el.closest('dialog') || covered(el, r)) continue
     const style = getComputedStyle(el)
     if (!usesAtlas(style) || !fontLoaded(style)) continue
     const scale = parseFloat(style.fontSize) / SIZE
@@ -168,6 +177,7 @@ function draw(): void {
   }
   ctx.clearRect(0, 0, width, height)
   ctx.imageSmoothingEnabled = false
+  covers = [...document.querySelectorAll('[data-covers-text]')].map((el) => ({ el, rect: el.getBoundingClientRect() }))
   drawTextNodes()
   drawInputs()
 }

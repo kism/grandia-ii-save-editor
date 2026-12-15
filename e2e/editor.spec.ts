@@ -89,6 +89,45 @@ test('within game limits, eggs are have-it-or-not checkboxes; with dangerous edi
   expect((await download())[0xd71]).toBe(2)
 })
 
+test('changes show on their row and window, Reset puts them back, and unsaved ones are asked about', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  const gold = page.getByLabel('Gold', { exact: true })
+  const reset = page.getByRole('button', { name: 'Reset all' })
+  await expect(reset).toBeDisabled()
+  await gold.fill('500')
+  await expect(page.locator('label', { has: gold })).toHaveClass(/changed/)
+  await expect(page.locator('fieldset[data-group="Currency"]')).toHaveClass(/changed/)
+  await expect(page.locator('fieldset[data-group="Metadata"]')).not.toHaveClass(/changed/)
+  // A picker's value has no row to show: its window does
+  await page.locator('fieldset[data-group="Ryudo"]').getByRole('button', { name: 'Equipment' }).click()
+  await page
+    .locator('#equip-list')
+    .getByRole('button', { name: /^Thor Sword/ })
+    .click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('fieldset[data-group="Ryudo"]')).toHaveClass(/changed/)
+  // Download stays on screen, however far down the page
+  await page.locator('fieldset').last().scrollIntoViewIfNeeded()
+  await expect(page.getByRole('button', { name: 'Download edited save' })).toBeInViewport()
+  // Opening another file with edits not downloaded asks first; declining keeps them
+  let asked = ''
+  page.once('dialog', (dialog) => {
+    asked = dialog.message()
+    dialog.dismiss()
+  })
+  await page.locator('#file').setInputFiles(upload('H.VMS', vms()))
+  expect(asked).toMatch(/Discard your changes to G.VMS/)
+  await expect(gold).toHaveValue('500')
+  await reset.click()
+  await expect(gold).not.toHaveValue('500')
+  await expect(page.locator('fieldset.changed')).toHaveCount(0)
+  await expect(reset).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Download edited save' })).not.toHaveClass(/changed/)
+})
+
 test("the tab shows the loaded save's icon, and the site's again after a bad file", async ({ page }) => {
   await page.goto('/')
   const favicon = page.locator('link[rel=icon]')
