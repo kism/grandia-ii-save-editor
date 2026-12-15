@@ -36,7 +36,7 @@
   may need setting too.
 
 Left out on purpose: plot events, party members and boss flags (the guide says they soft-lock or crash),
-collected-item flags (hundreds of bits), equipment slots (index a full item list), the name at +0x00 (unused).
+collected-item flags (hundreds of bits), the name at +0x00 (unused).
 
 ## Known shortcuts (`ponytail:` comments)
 

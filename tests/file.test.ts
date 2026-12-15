@@ -5,6 +5,7 @@ import { openFile } from '../src/file'
 import {
   CHARACTERS,
   crcMatches,
+  equipOptions,
   expAgrees,
   FIELDS,
   type Field,
@@ -96,6 +97,11 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
     for (const c of CHARACTERS) {
       const get = (name: string) => read(view, FIELDS.find((f) => f.group === c && f.name === name) as Field)
       expect(expAgrees(get('Level'), get('Exp'), get('Remaining Exp')), c).toBe(true)
+      // and everything equipped is empty or something the game lets that character equip in that slot
+      for (const f of FIELDS.filter((f) => f.group === c && f.slot)) {
+        const record = read(view, f)
+        if (record) expect(equipOptions(CHARACTERS.indexOf(c), f.slot ?? 0, true), `${c} ${f.name}`).toContain(record)
+      }
     }
     // What the download does with no edits: rewrite the name and CRC, then pack
     const bytes = opened.vms.slice()

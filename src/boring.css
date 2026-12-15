@@ -93,7 +93,7 @@ form button.changed {
   padding: 0.25em 0.5em;
 }
 
-#location-dialog {
+.picker {
   width: min(40rem, 92vw);
 }
 
@@ -102,7 +102,7 @@ form button.changed {
   width: 100%;
 }
 
-#location-list {
+.picker-list {
   display: flex;
   flex-direction: column;
   height: 60vh;
@@ -110,7 +110,7 @@ form button.changed {
   overflow-y: auto;
 }
 
-#location-list button {
+.picker-list button {
   text-align: left;
 }
 
@@ -124,8 +124,27 @@ form button.changed {
   content: "🚪 ";
 }
 
-#location-list button[aria-current="true"] {
+.picker-list button[aria-current="true"],
+#equip-slots button[aria-pressed="true"] {
   font-weight: bold;
+}
+
+#equip-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+#equip-slots button {
+  text-align: left;
+}
+
+#equip-list {
+  height: 45vh;
+}
+
+#equip-list small {
+  margin-left: 0.5em;
+  color: #555;
 }
 
 #file {

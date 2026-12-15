@@ -267,8 +267,8 @@ ITEM_ICONS = 10  # /WINDOW/F_WINTEX.AFS entry whose top left holds the menu's it
 
 def items(disc: Disc) -> dict[str, dict]:
     """The item table: 80-byte records of an 18-byte right-aligned name, a 40-byte description ('|' is a line break),
-    6 bytes: the item type, then icon numbers (the last the item's own, see ITEM_ICONS), then price and ids. Keyed by
-    save offset, for src/items.json."""
+    6 bytes: the item type, then icon numbers (the last the item's own, see ITEM_ICONS), then price, a stats pointer
+    and ids. Keyed by save offset, for src/items.json. A character's equipment slots hold record numbers."""
     table = afs(disc.file('/WINDOW/XLS_DATA.AFS'))[ITEM_TABLE]
     out = {}
     for offset in range(ITEM_SAVE + 1, ITEM_LAST + 1):
@@ -276,7 +276,13 @@ def items(disc: Disc) -> dict[str, dict]:
         text = lambda b: b.replace(b'\0', b' ').decode('latin1').strip()
         name, desc = text(r[:18]), re.sub(r'\s*\|\s*', ' ', text(r[18:58]))
         if name.isascii() and name.isprintable() and name:  # skips the one junk record (0xAC2)
-            out[f'0x{offset:x}'] = {'name': name, 'description': desc, 'type': r[58], 'icon': r[62]}
+            item = {'name': name, 'description': desc, 'type': r[58], 'icon': r[62]}
+            # Equipment (types 4-9) points (offset into this file, at 68) to a 28-byte stats record whose first byte
+            # is who can equip it: bit n for the save's character n (Ryudo 1 ... King Roan 64)
+            stats = struct.unpack_from('<I', r, 68)[0]
+            if 4 <= r[58] <= 9 and stats != 0xFFFFFFFF:
+                item['equip'] = table[stats]
+            out[f'0x{offset:x}'] = item
     return out
 
 

@@ -6,11 +6,13 @@ import {
   AREAS,
   CHARACTERS,
   crcMatches,
+  equipOptions,
   expAgrees,
   FIELDS,
   formatFrames,
   icon,
   isPc,
+  itemByRecord,
   LEVEL_EXP,
   levelFor,
   limit,
@@ -79,6 +81,15 @@ const editLocation = byId<HTMLInputElement>('edit-location')
 // Which characters the loaded save has met (save.ts metCharacters)
 let met: string[] = []
 
+// An item's menu icon: cell `icon` of /ui/items.png (style.css .item-icon)
+const itemIcon = (icon: number) => {
+  const span = Object.assign(document.createElement('span'), { className: 'item-icon' })
+  span.ariaHidden = 'true'
+  span.style.setProperty('--icon-x', String(icon % 9))
+  span.style.setProperty('--icon-y', String(Math.floor(icon / 9)))
+  return span
+}
+
 // One fieldset per group, one number input per field
 let lastLabel: HTMLLabelElement | undefined
 const inputs = FIELDS.map((f, i) => {
@@ -121,13 +132,9 @@ const inputs = FIELDS.map((f, i) => {
   if (item) label.title = item.description
   const text = document.createTextNode(f.name)
   label.append(text, input)
-  if (item?.icon) {
-    const icon = Object.assign(document.createElement('span'), { className: 'item-icon' })
-    icon.ariaHidden = 'true'
-    icon.style.setProperty('--icon-x', String(item.icon % 9))
-    icon.style.setProperty('--icon-y', String(Math.floor(item.icon / 9)))
-    label.prepend(icon)
-  }
+  if (item?.icon) label.prepend(itemIcon(item.icon))
+  // Equipment slots are set through the character's Equipment picker below; their number rows stay hidden
+  label.hidden = Boolean(f.slot)
   group.append(label)
   if (f.frames) {
     const show = () => {
@@ -211,6 +218,24 @@ for (const c of CHARACTERS) {
 const area = inputFor('Location', 'Area')
 const room = inputFor('Location', 'Room')
 const locationGroup = form.querySelector('fieldset[data-group="Location"]') as HTMLFieldSetElement
+// The game's lists have no scrollbar: a yellow arrow on the top or bottom edge of a list's .scroll-arrows wrapper says
+// there is more that way (style.css). Returns the update, for after the list changes or its dialog opens
+const scrollArrows = (list: HTMLElement) => {
+  const show = () => {
+    const { scrollTop, clientHeight, scrollHeight } = list
+    list.parentElement?.classList.toggle('more-above', scrollTop > 0)
+    list.parentElement?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
+  }
+  list.addEventListener('scroll', show)
+  return show
+}
+// Every picker dialog closes from its Close button, or a click on the backdrop (which lands on the dialog itself)
+for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog.picker')) {
+  dialog.querySelector('.picker-close')?.addEventListener('click', () => dialog.close())
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close()
+  })
+}
 const labelText = (input: HTMLInputElement) => input.labels?.[0].firstChild as Text
 const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCase().padStart(2, '0')}` : '?')
 // "Search locations": a modal <dialog> (centred, Esc closes, the page behind it inert) with a search box over every
@@ -247,13 +272,7 @@ const roomButtons = ROOMS.map((r) => {
 })
 const locationList = byId('location-list')
 locationList.append(...roomButtons.map((r) => r.button))
-// The game's lists have no scrollbar: a yellow arrow on the top or bottom edge says there is more that way (style.css)
-const showArrows = () => {
-  const { scrollTop, clientHeight, scrollHeight } = locationList
-  locationList.parentElement?.classList.toggle('more-above', scrollTop > 0)
-  locationList.parentElement?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
-}
-locationList.addEventListener('scroll', showArrows)
+const showArrows = scrollArrows(locationList)
 const filterRooms = () => {
   const words = locationSearch.value.toLowerCase().split(/\s+/).filter(Boolean)
   for (const { button } of roomButtons)
@@ -274,11 +293,6 @@ byId('location-open').addEventListener('click', () => {
   locationDialog.showModal()
   showArrows() // only measurable once shown
   locationSearch.focus()
-})
-byId('location-close').addEventListener('click', () => locationDialog.close())
-// A click on the backdrop lands on the dialog itself
-locationDialog.addEventListener('click', (e) => {
-  if (e.target === locationDialog) locationDialog.close()
 })
 const showLocation = () => {
   labelText(area).data = `Area (${AREAS[area.valueAsNumber] ?? 'unnamed'})`
@@ -321,6 +335,83 @@ refresh.push(showLocation, () => {
   shownRoomName = roomName(area.valueAsNumber, room.valueAsNumber)
   locationGroup.hidden = !editLocation.checked
 })
+
+// Equipment: each character window's Equipment button (showing what is equipped) opens a picker like Search
+// locations: the six slots, and below them what can go in the chosen one (save.ts equipOptions: with game limits, only
+// what the game lets that character equip). Picking sets the slot's hidden number input to the item's record number
+const equipDialog = byId<HTMLDialogElement>('equip-dialog')
+const equipSlots = byId('equip-slots')
+const equipList = byId('equip-list')
+const showEquipArrows = scrollArrows(equipList)
+type Slot = { field: (typeof FIELDS)[number]; input: HTMLInputElement }
+let equipping = { character: 0, slots: [] as Slot[], slot: 0 }
+const itemRow = (record: number, text = itemByRecord(record)?.name ?? `Unknown item ${record}`) => {
+  const item = itemByRecord(record)
+  const button = Object.assign(document.createElement('button'), { type: 'button', title: item?.description ?? '' })
+  button.append(...(item ? [itemIcon(item.icon)] : []), text)
+  return button
+}
+const showSlots = () =>
+  equipSlots.replaceChildren(
+    ...equipping.slots.map(({ field, input }, j) => {
+      const record = input.valueAsNumber
+      const button = itemRow(
+        record,
+        `${field.name}: ${record ? (itemByRecord(record)?.name ?? `item ${record}`) : 'nothing'}`,
+      )
+      button.ariaPressed = String(j === equipping.slot)
+      button.addEventListener('click', () => {
+        equipping.slot = j
+        showSlots()
+        showItems()
+      })
+      return button
+    }),
+  )
+const showItems = () => {
+  const { field, input } = equipping.slots[equipping.slot]
+  const records = [0, ...equipOptions(equipping.character, field.slot ?? 0, gameLimits.checked)]
+  equipList.replaceChildren(
+    ...records.map((record) => {
+      const button = record ? itemRow(record) : itemRow(0, 'Nothing')
+      const description = itemByRecord(record)?.description
+      if (description) button.append(Object.assign(document.createElement('small'), { textContent: description }))
+      button.ariaCurrent = record === input.valueAsNumber ? 'true' : null
+      button.addEventListener('click', () => {
+        input.value = String(record)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        showSlots()
+        showItems()
+      })
+      return button
+    }),
+  )
+  showEquipArrows()
+}
+for (const [n, c] of CHARACTERS.entries()) {
+  const slots = FIELDS.flatMap((field, i) => (field.group === c && field.slot ? [{ field, input: inputs[i] }] : []))
+  const open = Object.assign(document.createElement('button'), { type: 'button', className: 'equip-open' })
+  const summary = () => {
+    const icons = slots.flatMap(({ input }) => {
+      const item = itemByRecord(input.valueAsNumber)
+      return item && input.valueAsNumber ? [itemIcon(item.icon)] : []
+    })
+    open.replaceChildren('Equipment', ...icons)
+  }
+  open.addEventListener('click', () => {
+    equipping = { character: n, slots, slot: 0 }
+    byId('equip-title').textContent = `${c}'s equipment`
+    showSlots()
+    showItems()
+    equipDialog.showModal()
+    equipList.scrollTop = 0
+    showEquipArrows() // only measurable once shown
+    ;(equipSlots.firstElementChild as HTMLElement | null)?.focus()
+  })
+  for (const { input } of slots) input.addEventListener('input', summary)
+  refresh.push(summary)
+  form.querySelector(`fieldset[data-group="${c}"]`)?.append(open)
+}
 
 // Spoiler protection: a character's window shows once the story has reached them (one Roan at a time), unless
 // unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download

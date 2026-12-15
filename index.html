@@ -51,15 +51,21 @@
         </fieldset>
       </form>
     </main>
-    <dialog id="location-dialog" class="window" aria-label="Search locations">
+    <dialog id="location-dialog" class="window picker" aria-label="Search locations">
       <input id="location-search" type="search" placeholder="Search by name, area or number" autocomplete="off" />
       <p class="location-hint">
         Picking a room puts you on its <span class="position-icon save-point" aria-hidden="true"></span> save point,
         or else at its <span class="position-icon entrance" aria-hidden="true"></span> entrance. Rooms without either
         (world map, story scenes) keep your spot. Numbers are area:room.
       </p>
-      <div class="scroll-arrows"><div id="location-list"></div></div>
-      <button type="button" id="location-close">Close</button>
+      <div class="scroll-arrows"><div id="location-list" class="picker-list"></div></div>
+      <button type="button" class="picker-close">Close</button>
+    </dialog>
+    <dialog id="equip-dialog" class="window picker" aria-labelledby="equip-title">
+      <h2 id="equip-title">Equipment</h2>
+      <div id="equip-slots"></div>
+      <div class="scroll-arrows"><div id="equip-list" class="picker-list"></div></div>
+      <button type="button" class="picker-close">Close</button>
     </dialog>
   </body>
 </html>

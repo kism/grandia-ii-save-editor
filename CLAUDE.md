@@ -93,6 +93,15 @@ First Playwright run: `pnpm exec playwright install chromium`.
   - The location search shows each row's kind as an icon (`.save-point`: the menu's VMU, `public/ui/save-point.png`;
     `.entrance`: its figure on a pad, `public/ui/entrance.png`, both from F_WINTEX entry 7; 💾 and 🚪 in the boring
     sheet), names it in the row's `aria-label` (which the search also matches), and explains both above the list.
+- Equipment: six u16 slots per character at +0x40 (weapon, armor, headgear, footwear, accessory, Mana Egg; `slot` in
+  `FIELDS` is the item type 4-9 each holds) store the item's record number, its save offset less `ITEM_SAVE`
+  (0xAB4); 0 is empty. Their number rows stay hidden: each character window's Equipment button (showing the equipped
+  items' icons) opens `#equip-dialog`, a picker like Search locations, with the slots above a list of what fits the
+  chosen one. `equipOptions` in `save.ts` lists it: with game limits, only what the game lets that character equip,
+  from `equip` in `items.json` (the first byte of the 28-byte stats record each equipment record points to at +68,
+  bit n for character n in `CHARACTERS` order); without, any item of the type. Every real save's equipment passes
+  (`tests/file.test.ts`). Both pickers share `dialog.picker`/`.picker-list`/`.picker-close` styles, `scrollArrows` and
+  the close handling. Equipping doesn't touch the item counts.
 - Input widths: `main.ts` sets `--digits` on each number input from its field's `max` (2 for items, 10 for u32), and
   both sheets size `fieldset input` from it. The save point name fills the row instead. `AREAS` in `save.ts` names the guide's areas;
   `src/maps.json` (extract script `maps()`, from the disc's `/MAP/AAAARR.AFS` names: area, room in hex) lists every

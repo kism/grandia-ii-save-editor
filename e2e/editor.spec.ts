@@ -190,6 +190,34 @@ test('the top-right button swaps to the boring stylesheet and back, kept in the 
   await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
 })
 
+test("each character's Equipment picker offers what they can equip and sets the slot", async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  const ryudo = page.locator('fieldset[data-group="Ryudo"]')
+  await ryudo.getByRole('button', { name: 'Equipment' }).click()
+  const dialog = page.getByRole('dialog', { name: "Ryudo's equipment" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Weapon: nothing' })).toHaveAttribute('aria-pressed', 'true')
+  const list = dialog.locator('#equip-list')
+  // Swords for Ryudo, not Elena's staves
+  await expect(list.getByRole('button', { name: /^Thor Sword/ })).toBeVisible()
+  await expect(list.getByRole('button', { name: /^Holy Ghost Staff/ })).toHaveCount(0)
+  await list.getByRole('button', { name: /^Thor Sword/ }).click()
+  await expect(dialog.getByRole('button', { name: 'Weapon: Thor Sword' })).toBeVisible()
+  // Another slot: its own list
+  await dialog.getByRole('button', { name: 'Mana Egg: nothing' }).click()
+  await list.getByRole('button', { name: /^Holy Egg/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  const event = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const out = await readFile(await (await event).path())
+  const view = new DataView(out.buffer, out.byteOffset)
+  // Slots hold item record numbers: the item's save offset less 0xAB4
+  expect(view.getUint16(0x348, true)).toBe(0xbe2 - 0xab4)
+  expect(view.getUint16(0x352, true)).toBe(0xd71 - 0xab4)
+})
+
 test('character stats, Hard Mode and the items behind "Show every item"', async ({ page }) => {
   await page.goto('/')
   // Thor Sword (an extra item) already over the cap: shown regardless, so the blocked download has somewhere to point

@@ -283,9 +283,9 @@ html.bitmap-text * {
 }
 
 /* Its button and file name are shadow DOM, which bitmapText.ts can't draw, so they keep the WOFF text */
-/* "Search locations" (main.ts): a game window, centred by the browser as a modal dialog. The open modal sits above
+/* "Search locations" and equipment (main.ts): a game window, centred by the browser as a modal dialog. The open modal sits above
    the bitmap text canvas, so it shows its own (WOFF) text and shadow */
-#location-dialog {
+.picker {
   /* The browser centres a modal with margin: auto, which .window's margin would undo */
   margin: auto;
   width: min(44rem, 92vw);
@@ -293,11 +293,11 @@ html.bitmap-text * {
   -webkit-text-fill-color: currentcolor;
 }
 
-#location-dialog::backdrop {
+.picker::backdrop {
   background: #000a;
 }
 
-#location-dialog * {
+dialog.picker * {
   text-shadow: var(--text-shadow);
 }
 
@@ -311,7 +311,7 @@ html.bitmap-text * {
   text-shadow: none;
 }
 
-#location-list {
+.picker-list {
   display: flex;
   flex-direction: column;
   height: 60vh;
@@ -353,8 +353,8 @@ html.bitmap-text * {
   visibility: visible;
 }
 
-#location-list button,
-#location-close {
+.picker-list button,
+.picker-close {
   font: inherit;
   color: inherit;
   text-align: left;
@@ -364,8 +364,8 @@ html.bitmap-text * {
   cursor: pointer;
 }
 
-#location-list button:hover,
-#location-list button:focus-visible {
+.picker-list button:hover,
+.picker-list button:focus-visible {
   background: #202860;
 }
 
@@ -396,13 +396,69 @@ html.bitmap-text * {
   margin-right: 0.5em;
 }
 
-#location-list button[aria-current="true"] {
+.picker-list button[aria-current="true"],
+#equip-slots button[aria-pressed="true"] {
   color: #f8d850;
 }
 
-#location-close {
+.picker-close {
   border: 3px solid #f8d850;
   background: #202860;
+}
+
+.picker h2 {
+  margin: 0 0 0.5em;
+  font: inherit;
+  color: #f8d850;
+}
+
+/* Equipment: the six slots, picked one at a time, over the list of what can go in it */
+#equip-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+}
+
+#equip-slots button {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0.125em 0.25em;
+  cursor: pointer;
+}
+
+#equip-slots button:hover,
+#equip-slots button[aria-pressed="true"] {
+  background: #202860;
+}
+
+#equip-list {
+  height: 45vh;
+}
+
+#equip-list button {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+#equip-list small {
+  margin-left: auto;
+  padding-left: 1em;
+  font: inherit;
+  color: #b8c0e8;
+}
+
+/* The character window's Equipment button shows what is equipped */
+.equip-open {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  margin-top: 0.5em;
 }
 
 #file {

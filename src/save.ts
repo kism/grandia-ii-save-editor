@@ -1,4 +1,5 @@
 import entrances from './entrances.json' with { type: 'json' }
+import itemTable from './items.json' with { type: 'json' }
 import maps from './maps.json' with { type: 'json' }
 import roomNames from './room-names.json' with { type: 'json' }
 import savePoints from './save-points.json' with { type: 'json' }
@@ -11,6 +12,7 @@ import savePoints from './save-points.json' with { type: 'json' }
 // frames: a count of 1/60 s frames, shown as h:mm:ss beside the input.
 // gameMax: the most regular play gives you, enforced unless the user turns that check off (main.ts); max always holds
 // extra: an item past the hand-picked useful ones, shown only with "Show every item" (main.ts)
+// slot: an equipment slot, holding the item type (4 weapon to 9 Mana Egg) as its record number (equipOptions); 0 empty
 // f32: a float, any value from min to max (integers have min 0)
 export type Field = {
   group: string
@@ -22,6 +24,7 @@ export type Field = {
   gameMax?: number
   frames?: true
   extra?: true
+  slot?: number
 }
 
 const U16_MAX = 0xffff
@@ -63,8 +66,27 @@ const character = (group: string, i: number): Field[] => {
       f(name, 0x28 + 2 * j, 'u16', 999),
     ),
     f('Skill Slots', 0x4c, 'u8', 6),
+    // Equipment, set through main.ts's picker rather than a number box
+    ...SLOTS.map(
+      (name, j): Field => ({ group, name, offset: at + 0x40 + 2 * j, type: 'u16', max: ITEM_RECORDS, slot: 4 + j }),
+    ),
   ]
 }
+
+// The game's item table (items.json), keyed by save offset. An item's record number is its offset less ITEM_SAVE
+export type Item = { name: string; description: string; type: number; icon: number; equip?: number }
+export const ITEMS = itemTable as Record<string, Item>
+export const ITEM_SAVE = 0xab4
+const ITEM_RECORDS = 0xdd2 - ITEM_SAVE
+export const itemByRecord = (record: number): Item | undefined => ITEMS[`0x${(ITEM_SAVE + record).toString(16)}`]
+const SLOTS = ['Weapon', 'Armor', 'Headgear', 'Footwear', 'Accessory', 'Mana Egg']
+
+// What character n (CHARACTERS order) can put in a slot of item type `slot`, as record numbers: with game limits, only
+// what the game lets them equip (each item's equip mask, bit n); without, any item of that type
+export const equipOptions = (character: number, slot: number, gameLimits: boolean) =>
+  Object.entries(ITEMS)
+    .filter(([, it]) => it.type === slot && (!gameLimits || ((it.equip ?? 0) >> character) & 1))
+    .map(([offset]) => Number(offset) - ITEM_SAVE)
 // Total exp at the start of each level, from level 1 (index 0) to 99, the same for every character. From the three
 // identical tables in /BTL/SYS.AFS on the disc (24-byte records per level, this at +8); every real save matches it
 export const LEVEL_EXP = [
