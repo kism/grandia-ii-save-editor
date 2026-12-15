@@ -13,6 +13,7 @@ import {
   readName,
   roomExists,
   roomName,
+  savePoint,
   updateCrc,
   writeName,
 } from '../src/save'
@@ -88,6 +89,9 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
     expect(roomExists(view.getUint8(0xeb9), view.getUint8(0xeb8))).toBe(true)
     // and the save point name the game wrote is the name scraped for that room
     expect(readName(view)).toBe(roomName(view.getUint8(0xeb9), view.getUint8(0xeb8)))
+    // and where its room has a save point, the player stood within reach of it
+    const point = savePoint(view.getUint8(0xeb9), view.getUint8(0xeb8))
+    if (point) expect(Math.hypot(...point.map((v, i) => v - view.getFloat32(0x2e0 + 4 * i, true)))).toBeLessThan(100)
     // Every character's level, exp and remaining exp agree with the disc's exp table
     for (const c of CHARACTERS) {
       const get = (name: string) => read(view, FIELDS.find((f) => f.group === c && f.name === name) as Field)

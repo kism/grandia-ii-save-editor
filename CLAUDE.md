@@ -79,6 +79,13 @@ First Playwright run: `pnpm exec playwright install chromium`.
   Dreamcast's are compressed in an unknown LZ variant). A map's first non-exit text label is its name, the one the
   game writes as the save point name: every real save matches, and `tests/file.test.ts` checks it. Moving the
   location renames the save point to the new room, unless the name was already something else.
+- Save points: `src/save-points.json` (`savePoint` in `save.ts`, extract script `save_points()`). A map script's
+  header is (count, offset) pairs; slot 19 lists placed objects (32 bytes: u16 id, u16 kind, f32 x y z) and kind 6 is
+  the save point: once in each of the 52 rooms whose script has the "Save Game" menu, in no other room. The other 9
+  rooms with that menu are inns (the innkeeper saves), so they have no point. Moving to a room with one sets X/Y/Z to
+  it; elsewhere the position stays. Real saves stand within 100 units of theirs (`tests/file.test.ts`). The location
+  search marks these rooms ", save point" (searchable) and `.has-point`, which shows the menu's VMU icon
+  (`public/ui/save-point.png`, F_WINTEX entry 7; 💾 in the boring sheet), explained by a hint line above the list.
   "Search locations" (`#location-open`) opens `#location-dialog`, a modal `<dialog>` (the browser centres it, Esc
   and a backdrop click close it) with a search box over a button per room in `ROOMS`: "NAME, Area name, area 32
   room 16 (0x20 0x10)", since many rooms share a name. Every word typed must match; Enter picks the first. Picking sets

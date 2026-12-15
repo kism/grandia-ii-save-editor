@@ -339,6 +339,9 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await expect(arrows).not.toHaveClass(/more-above/)
   await dialog.locator('#location-list').evaluate((e) => e.scrollBy(0, 300))
   await expect(arrows).toHaveClass(/more-above/)
+  // Rooms with a save point, which picking also moves the player to, carry the VMU icon
+  await expect(rows.filter({ hasText: '(0xA4 0xF4)' })).toHaveClass(/has-point/)
+  await expect(rows.filter({ hasText: '(0x20 0x10)' })).not.toHaveClass(/has-point/)
   await page.getByPlaceholder(/Search by name/).fill('granas church')
   await expect(arrows).not.toHaveClass(/more-(above|below)/)
   await expect(rows.filter({ visible: true })).toHaveCount(1)
@@ -362,8 +365,12 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   // The save point name follows the room, as the game would have written it
   await expect(location.getByText('Room (0xF4, NEW VALMAR, ROOM OF CHAOS)')).toBeVisible()
   await expect(name).toHaveValue('NEW VALMAR, ROOM OF CHAOS')
+  await expect(x).toHaveValue('-2600')
   const event = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
   const out = await readFile(await (await event).path())
   expect([out[0xeb9], out[0xeb8]]).toEqual([0xa4, 0xf4])
+  // and the player stands at that room's save point
+  const view = new DataView(out.buffer, out.byteOffset)
+  expect([0, 4, 8].map((i) => view.getFloat32(0x2e0 + i, true))).toEqual([-2600, 100, 600])
 })

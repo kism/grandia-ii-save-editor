@@ -21,6 +21,7 @@ import {
   remainingExp,
   roomExists,
   roomName,
+  savePoint,
   storyProgress,
   swapWords,
   updateCrc,
@@ -149,6 +150,9 @@ describe('save', () => {
     expect(roomName(0xa4, 0xf4)).toBe('NEW VALMAR, ROOM OF CHAOS')
     expect(roomName(0x10, 0x00)).toBe('WORLD MAP')
     expect(roomName(0x00, 0x00)).toBeUndefined()
+    // Save points: the Room of Chaos has one; Carbo Inn saves through the innkeeper
+    expect(savePoint(0xa4, 0xf4)).toEqual([-2600, 100, 600])
+    expect(savePoint(0x20, 0x10)).toBeUndefined()
     for (const area of Object.keys(AREAS))
       expect(roomExists(Number(area), 0x00) || roomExists(Number(area), 0x01)).toBe(true)
   })

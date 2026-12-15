@@ -369,6 +369,25 @@ html.bitmap-text * {
   background: #202860;
 }
 
+/* The game's VMU icon: a room with a save point, so a position (main.ts); rows without one keep its space */
+.save-point-icon,
+#location-list button::before {
+  display: inline-block;
+  width: 18px;
+  height: 24px;
+  vertical-align: middle;
+}
+
+.save-point-icon,
+#location-list button.has-point::before {
+  background: url("/ui/save-point.png");
+}
+
+#location-list button::before {
+  content: "";
+  margin-right: 0.5em;
+}
+
 #location-list button[aria-current="true"] {
   color: #f8d850;
 }

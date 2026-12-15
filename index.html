@@ -53,6 +53,10 @@
     </main>
     <dialog id="location-dialog" class="window" aria-label="Search locations">
       <input id="location-search" type="search" placeholder="Search by name, area or number" autocomplete="off" />
+      <p class="location-hint">
+        <span class="save-point-icon" aria-hidden="true"></span> Has a save point: picking it also puts you there (X, Y,
+        Z). Elsewhere your spot in the room stays as it was.
+      </p>
       <div class="scroll-arrows"><div id="location-list"></div></div>
       <button type="button" id="location-close">Close</button>
     </dialog>

@@ -314,6 +314,27 @@ def room_names(pc: Path) -> dict[str, str]:
     return out
 
 
+PLACED = 19  # map script header slot (count, offset) of its placed objects: 32 bytes each, u16 id, u16 kind, x y z
+SAVE_POINT = 6  # the placed-object kind of a save point
+
+
+def save_points(pc: Path) -> dict[str, list[float]]:
+    """Each room's save point (x, y, z), for src/save-points.json, from the PC map scripts. Their header is (count,
+    offset) pairs; slot PLACED lists objects, and kind SAVE_POINT is in exactly the 52 rooms whose script has the save
+    point menu ("Save Game") and no others, once each. The other 9 rooms with that menu are inns: the innkeeper saves."""
+    out = {}
+    for mdt in sorted((pc / 'data' / 'afs' / 'map').glob('*/*.mdt')):
+        key, data = mdt.stem.upper(), mdt.read_bytes()
+        if not re.fullmatch(r'[0-9A-F]{4}', key) or len(data) < 0x100:
+            continue
+        count, at = struct.unpack_from('<2I', data, PLACED * 8)
+        for k in range(count):
+            _, kind, *xyz = struct.unpack_from('<HH3f', data, at + 32 * k)
+            if kind == SAVE_POINT:
+                out[key] = xyz
+    return out
+
+
 def assets(disc: Disc, out: Path) -> None:
     win = afs(disc.file('/WINDOW/F_WINTEX.AFS'))
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
@@ -324,6 +345,8 @@ def assets(disc: Disc, out: Path) -> None:
     menu = tex(9, palette(win[0]))
     menu.crop((217, 70, 248, 100)).save(out / 'arrow-up.png')
     menu.crop((149, 103, 180, 133)).save(out / 'arrow-down.png')
+    # The menu's VMU, marking the rooms in the location search whose save point gives a position
+    tex(7, palette(win[0])).crop((4, 209, 22, 233)).save(out / 'save-point.png')
     faces = afs(disc.file('/WINDOW/F_FACE_G.AFS'))
     for name, (k, n) in FACES.items():
         e = faces[k]
@@ -353,3 +376,5 @@ if __name__ == '__main__':
         if len(sys.argv) > 2:
             names = room_names(Path(sys.argv[2]))
             (out.parent.parent / 'src' / 'room-names.json').write_text(json.dumps(names, indent=1) + '\n')
+            points = save_points(Path(sys.argv[2]))
+            (out.parent.parent / 'src' / 'save-points.json').write_text(json.dumps(points) + '\n')

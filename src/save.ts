@@ -1,5 +1,6 @@
 import maps from './maps.json' with { type: 'json' }
 import roomNames from './room-names.json' with { type: 'json' }
+import savePoints from './save-points.json' with { type: 'json' }
 
 // Offsets from Retro-Game-Save-Documentation/dreamcast/grandia-ii, and Cofeiini's Steam guide "Dissecting Grandia 2
 // save data for editing" (character stats, Hard Mode, every item). All integers are little endian.
@@ -127,10 +128,15 @@ export const roomExists = (area: number, room: number) =>
 
 // The room's location name, as the game writes it for the save point name (src/room-names.json, from the PC
 // version's map scripts). A few cutscene rooms have none
+const roomKey = (area: number, room: number) =>
+  `${area.toString(16).padStart(2, '0')}${room.toString(16).padStart(2, '0')}`.toUpperCase()
 export const roomName = (area: number, room: number): string | undefined =>
-  (roomNames as Record<string, string>)[
-    `${area.toString(16).padStart(2, '0')}${room.toString(16).padStart(2, '0')}`.toUpperCase()
-  ]
+  (roomNames as Record<string, string>)[roomKey(area, room)]
+
+// Where a room's save point stands (x, y, z), from the PC map scripts (extract script save_points()). 52 rooms have
+// one; inns save through the innkeeper instead and have none
+export const savePoint = (area: number, room: number): number[] | undefined =>
+  (savePoints as Record<string, number[]>)[roomKey(area, room)]
 
 // Every room on the disc, by area then room, with its name where it has one
 export const ROOMS = Object.entries(maps as Record<string, number[]>).flatMap(([a, rooms]) =>

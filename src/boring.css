@@ -114,6 +114,11 @@ form button.changed {
   text-align: left;
 }
 
+#location-list button.has-point::before,
+.save-point-icon::before {
+  content: "💾 ";
+}
+
 #location-list button[aria-current="true"] {
   font-weight: bold;
 }

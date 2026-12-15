@@ -22,6 +22,7 @@ import {
   remainingExp,
   roomExists,
   roomName,
+  savePoint,
   storyProgress,
   updateCrc,
   write,
@@ -220,8 +221,10 @@ const locationSearch = byId<HTMLInputElement>('location-search')
 const roomButtons = ROOMS.map((r) => {
   const button = Object.assign(document.createElement('button'), {
     type: 'button',
-    textContent: `${roomName(r.area, r.room) ?? 'No name'}, ${AREAS[r.area] ?? 'unnamed area'}, area ${r.area} room ${r.room} (${hex(r.area)} ${hex(r.room)})`,
+    textContent: `${roomName(r.area, r.room) ?? 'No name'}, ${AREAS[r.area] ?? 'unnamed area'}${savePoint(r.area, r.room) ? ', save point' : ''}, area ${r.area} room ${r.room} (${hex(r.area)} ${hex(r.room)})`,
   })
+  // A save point gives the room a position to put the player at (followRoom); the row shows the VMU icon for it
+  if (savePoint(r.area, r.room)) button.classList.add('has-point')
   button.addEventListener('click', () => {
     area.value = String(r.area)
     room.value = String(r.room)
@@ -275,10 +278,15 @@ const showLocation = () => {
   )
 }
 let shownRoomName: string | undefined
+// The player goes to the new room's save point, if it has one: the one spot known to be standable there
+const position = ['X', 'Y', 'Z'].map((axis) => inputFor('Location', axis))
 const followRoom = () => {
   const name = roomName(area.valueAsNumber, room.valueAsNumber)
   if (name && nameInput.value === shownRoomName) nameInput.value = name
   shownRoomName = name ?? shownRoomName
+  savePoint(area.valueAsNumber, room.valueAsNumber)?.forEach((v, i) => {
+    position[i].value = String(v)
+  })
 }
 for (const input of [area, room])
   input.addEventListener('input', () => {
