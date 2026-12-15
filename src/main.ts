@@ -218,13 +218,24 @@ const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCas
 // word typed must appear; Enter picks the first match. Picking sets Area and Room through their input events
 const locationDialog = byId<HTMLDialogElement>('location-dialog')
 const locationSearch = byId<HTMLInputElement>('location-search')
+// A room's name, with its area's when the name doesn't already say it ("CARBO INN, Carbo Village")
+const placeName = (a: number, r: number) => {
+  const name = roomName(a, r)
+  const areaName = AREAS[a]
+  if (!name) return areaName ? `${areaName}, unnamed room` : 'Unnamed room'
+  return areaName && !name.toLowerCase().includes(areaName.toLowerCase()) ? `${name}, ${areaName}` : name
+}
 const roomButtons = ROOMS.map((r) => {
   const button = Object.assign(document.createElement('button'), {
     type: 'button',
-    textContent: `${roomName(r.area, r.room) ?? 'No name'}, ${AREAS[r.area] ?? 'unnamed area'}${savePoint(r.area, r.room) ? ', save point' : ''}, area ${r.area} room ${r.room} (${hex(r.area)} ${hex(r.room)})`,
+    textContent: `${placeName(r.area, r.room)} (${r.area}:${r.room}, ${hex(r.area)}:${hex(r.room)})`,
   })
-  // A save point gives the room a position to put the player at (followRoom); the row shows the VMU icon for it
-  if (savePoint(r.area, r.room)) button.classList.add('has-point')
+  // A save point gives the room a position to put the player at (followRoom): the row shows the VMU icon, and
+  // "save point" is still searchable and read out
+  if (savePoint(r.area, r.room)) {
+    button.classList.add('has-point')
+    button.ariaLabel = `${button.textContent}, save point`
+  }
   button.addEventListener('click', () => {
     area.value = String(r.area)
     room.value = String(r.room)
@@ -245,7 +256,7 @@ locationList.addEventListener('scroll', showArrows)
 const filterRooms = () => {
   const words = locationSearch.value.toLowerCase().split(/\s+/).filter(Boolean)
   for (const { button } of roomButtons)
-    button.hidden = !words.every((w) => button.textContent?.toLowerCase().includes(w))
+    button.hidden = !words.every((w) => (button.ariaLabel ?? button.textContent)?.toLowerCase().includes(w))
   showArrows()
 }
 locationSearch.addEventListener('input', filterRooms)
@@ -269,9 +280,8 @@ locationDialog.addEventListener('click', (e) => {
   if (e.target === locationDialog) locationDialog.close()
 })
 const showLocation = () => {
-  labelText(area).data = `Area (${hex(area.valueAsNumber)}, ${AREAS[area.valueAsNumber] ?? 'not named in the guide'})`
-  labelText(room).data =
-    `Room (${hex(room.valueAsNumber)}, ${roomName(area.valueAsNumber, room.valueAsNumber) ?? 'no name'})`
+  labelText(area).data = `Area (${AREAS[area.valueAsNumber] ?? 'unnamed'})`
+  labelText(room).data = `Room (${roomName(area.valueAsNumber, room.valueAsNumber) ?? 'no name'})`
   const asLoaded = area.value === area.defaultValue && room.value === room.defaultValue
   room.setCustomValidity(
     asLoaded || roomExists(area.valueAsNumber, room.valueAsNumber) ? '' : 'The game has no such room in this area',

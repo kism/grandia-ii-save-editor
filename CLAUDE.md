@@ -84,11 +84,12 @@ First Playwright run: `pnpm exec playwright install chromium`.
   the save point: once in each of the 52 rooms whose script has the "Save Game" menu, in no other room. The other 9
   rooms with that menu are inns (the innkeeper saves), so they have no point. Moving to a room with one sets X/Y/Z to
   it; elsewhere the position stays. Real saves stand within 100 units of theirs (`tests/file.test.ts`). The location
-  search marks these rooms ", save point" (searchable) and `.has-point`, which shows the menu's VMU icon
+  search marks these rooms with "save point" in their `aria-label` (which the search also matches) and `.has-point`, which shows the menu's VMU icon
   (`public/ui/save-point.png`, F_WINTEX entry 7; 💾 in the boring sheet), explained by a hint line above the list.
   "Search locations" (`#location-open`) opens `#location-dialog`, a modal `<dialog>` (the browser centres it, Esc
-  and a backdrop click close it) with a search box over a button per room in `ROOMS`: "NAME, Area name, area 32
-  room 16 (0x20 0x10)", since many rooms share a name. Every word typed must match; Enter picks the first. Picking sets
+  and a backdrop click close it) with a search box over a button per room in `ROOMS`: "CARBO INN, Carbo Village
+  (32:16, 0x20:0x10)": the area's name only when the room's doesn't contain it, and the numbers, since many rooms
+  share a name. Every word typed must match; Enter picks the first. Picking sets
   Area and Room through their input events. Like the game's lists it has no scrollbar: `showArrows` sets `more-above`/`more-below` on
   its `.scroll-arrows` wrapper, which shows the menu's yellow arrows (`public/ui/arrow-up.png`/`arrow-down.png`, from
   F_WINTEX entry 9) on its top and bottom edges. An open modal sits above the bitmap-text canvas, so `bitmapText.ts` skips

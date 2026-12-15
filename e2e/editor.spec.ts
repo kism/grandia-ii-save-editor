@@ -302,11 +302,11 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await expect(location).toBeVisible()
   const area = location.getByLabel(/^Area/)
   const room = location.getByLabel(/^Room/)
-  await expect(location.getByText('Area (0x20, Carbo Village)')).toBeVisible()
-  await expect(location.getByText('Room (0x10, CARBO INN)')).toBeVisible()
+  await expect(location.getByText('Area (Carbo Village)')).toBeVisible()
+  await expect(location.getByText('Room (CARBO INN)')).toBeVisible()
   const name = page.getByLabel('Save Point Name')
   await area.fill(String(0xa4))
-  await expect(location.getByText('Area (0xA4, New Valmar)')).toBeVisible()
+  await expect(location.getByText('Area (New Valmar)')).toBeVisible()
   // No such room in New Valmar
   await room.fill(String(0x11))
   expect(await room.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
@@ -330,9 +330,7 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await expect(dialog).toBeVisible()
   const rows = dialog.locator('#location-list button')
   expect(await rows.count()).toBeGreaterThan(250)
-  await expect(dialog.locator('[aria-current="true"]')).toHaveText(
-    'CARBO INN, Carbo Village, area 32 room 16 (0x20 0x10)',
-  )
+  await expect(dialog.locator('[aria-current="true"]')).toHaveText('CARBO INN, Carbo Village (32:16, 0x20:0x10)')
   // No scrollbar: the game's arrows say there is more below, then above too, then neither once the list fits
   const arrows = dialog.locator('.scroll-arrows')
   await expect(arrows).toHaveClass(/more-below/)
@@ -340,8 +338,10 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await dialog.locator('#location-list').evaluate((e) => e.scrollBy(0, 300))
   await expect(arrows).toHaveClass(/more-above/)
   // Rooms with a save point, which picking also moves the player to, carry the VMU icon
-  await expect(rows.filter({ hasText: '(0xA4 0xF4)' })).toHaveClass(/has-point/)
-  await expect(rows.filter({ hasText: '(0x20 0x10)' })).not.toHaveClass(/has-point/)
+  await expect(rows.filter({ hasText: '0xA4:0xF4' })).toHaveClass(/has-point/)
+  await expect(rows.filter({ hasText: '0x20:0x10' })).not.toHaveClass(/has-point/)
+  await page.getByPlaceholder(/Search by name/).fill('save point chaos')
+  await expect(rows.filter({ visible: true })).toHaveCount(4)
   await page.getByPlaceholder(/Search by name/).fill('granas church')
   await expect(arrows).not.toHaveClass(/more-(above|below)/)
   await expect(rows.filter({ visible: true })).toHaveCount(1)
@@ -363,7 +363,7 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await room.fill(String(0xf4))
   expect(await room.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
   // The save point name follows the room, as the game would have written it
-  await expect(location.getByText('Room (0xF4, NEW VALMAR, ROOM OF CHAOS)')).toBeVisible()
+  await expect(location.getByText('Room (NEW VALMAR, ROOM OF CHAOS)')).toBeVisible()
   await expect(name).toHaveValue('NEW VALMAR, ROOM OF CHAOS')
   await expect(x).toHaveValue('-2600')
   const event = page.waitForEvent('download')
