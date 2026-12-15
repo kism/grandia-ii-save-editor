@@ -199,6 +199,11 @@ test('character stats, Hard Mode and the items behind "Show every item"', async 
     ),
   )
   await expect(page.getByLabel('Granasaber')).toBeVisible()
+  // The game's own description as the tooltip
+  await expect(page.locator('label', { hasText: 'Granasaber' })).toHaveAttribute(
+    'title',
+    '+150 ATK  Cuts SP consumption by 15%',
+  )
   await expect(page.getByLabel('Icefang Sword')).toBeHidden()
   await expect(page.getByLabel('Thor Sword')).toBeVisible()
   await page.getByLabel(/Show every item/).check()

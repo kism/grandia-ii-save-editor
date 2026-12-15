@@ -63,6 +63,10 @@ First Playwright run: `pnpm exec playwright install chromium`.
   holding an invalid value shows anyway. The test fixture sits late in the story so every window shows.
 - HP, MP and SP: `FIELDS` lists the value before its "Max", and `main.ts` puts the "Max" input on the value's row as
   "HP value / max", each input with its own `aria-label`.
+- `src/items.json`: the game's item table (name, description, type byte, keyed by save offset), ripped from
+  `/WINDOW/XLS_DATA.AFS` entry 7 by `scripts/extract-assets.py` `items()`: 80-byte records, each item's count at
+  0xAB4 + its record number. `tests/items.test.ts` holds `FIELDS` to it: one field per item, the game's names (except
+  the two debug items), and each group matching the type byte. `main.ts` shows each description as the row's tooltip.
 - Items: the hand-picked useful ones always show; the rest are `extra` and their rows show only with the "Show every
   item" checkbox (`#all-items`), or when the save holds an invalid value there. That is decided on load and toggle,
   not while typing, so a row doesn't vanish mid-edit. `fieldset label[hidden]` needs its own `display: none` in both

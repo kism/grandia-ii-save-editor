@@ -1,6 +1,7 @@
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
+import items from './items.json'
 import {
   CHARACTERS,
   crcMatches,
@@ -102,6 +103,9 @@ const inputs = FIELDS.map((f, i) => {
   }
   const label = document.createElement('label')
   lastLabel = label
+  // The game's own item description (items.json) as a tooltip
+  const item = (items as Record<string, { description: string }>)[`0x${f.offset.toString(16)}`]
+  if (item) label.title = item.description
   const text = document.createTextNode(f.name)
   label.append(text, input)
   group.append(label)

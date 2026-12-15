@@ -9,8 +9,7 @@
   in `GRANDIA2_012.VMS`, and MP too: Elena 351 / 301), while SP looks right (120 / 259). Either the guide swapped the
   HP and MP labels, or +0x1C is the max before equipment. Check against the in-game status screen and fix the names
   and order (`save.ts` `character`).
-- [ ] Golden Potion and Indigo Potion: the repo docs and Cofeiini's guide swap 0xB41 and 0xB4B. The editor follows the
-  repo docs; check which is which in game.
+- [x] Golden Potion and Indigo Potion: the game's item table settles it (0xB41 Indigo, 0xB4B Golden).
 - [ ] King Roan: the guide has no story point for his return, so his window replaces Roan's from Roan's goodbye
   (0x62D4). Note the story progress (big-endian u16 at 0xEBC) of a save just after King Roan rejoins and use it in
   `save.ts` `JOINS`. Also: whether Tio or Mareg leave for good at some point, so they could hide again.
