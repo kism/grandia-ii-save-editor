@@ -323,6 +323,15 @@ test("a skill book's skills, and a character's equipped skills from them", async
   await expect(skills.getByLabel('Skill 2', { exact: true })).toHaveCount(0)
   await skills.getByLabel('Skill 1', { exact: true }).selectOption('Intelligence Lv 3 (Book of Wizards)')
   await page.keyboard.press('Escape')
+  // A book's skill goes to one character: Elena can't take that one too, but the same skill from another book is fine
+  await page.locator('fieldset[data-group="Elena"]').getByRole('button', { name: 'Skills' }).click()
+  const elena = page.getByRole('dialog', { name: "Elena's skills" }).getByLabel('Skill 1', { exact: true })
+  await expect(elena.locator('option', { hasText: 'Book of Wizards' })).toHaveText(
+    "Intelligence Lv 3 (Book of Wizards), Ryudo's",
+  )
+  await expect(elena.locator('option', { hasText: 'Book of Wizards' })).toBeDisabled()
+  await expect(elena.locator('option', { hasText: 'Book of Learning' })).toBeEnabled()
+  await page.keyboard.press('Escape')
   const event = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
   const out = await readFile(await (await event).path())
@@ -582,15 +591,16 @@ test('Max puts a window at the game limits, through the same checks as typing', 
   await eggs.getByRole('button', { name: 'Holy Egg magic' }).click()
   await expect(page.getByRole('dialog', { name: 'Holy Egg magic' }).getByLabel('Holy Egg 1 level')).toHaveValue('5')
   await page.keyboard.press('Escape')
-  // Items: the rows shown, to 99; the extra ones stay hidden and untouched
-  const consumables = page.locator('fieldset[data-group="Consumables"]')
-  await consumables.getByRole('button', { name: 'Max Consumables' }).click()
-  await expect(consumables.getByLabel('Mystic Potion')).toHaveValue('99')
-  await expect(consumables.getByLabel('Scarlet Potion')).toBeHidden()
+  // Currency: the game's caps. Item windows have no Max
+  const currency = page.locator('fieldset[data-group="Currency"]')
+  await currency.getByRole('button', { name: 'Max Currency' }).click()
+  await expect(currency.getByLabel('Gold')).toHaveValue('9999999')
+  await expect(currency.getByLabel('Magic Coins')).toHaveValue('99999')
+  await expect(page.getByRole('button', { name: 'Max Consumables' })).toHaveCount(0)
   const event = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
   const out = await readFile(await (await event).path())
   expect(out[0x308 + 0x12]).toBe(99)
   expect(out[0xd71]).toBe(1)
-  expect([out[0xb19], out[0xb1a]]).toEqual([99, 0])
+  expect(new DataView(out.buffer, out.byteOffset).getUint32(0x2c0, true)).toBe(9_999_999)
 })

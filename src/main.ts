@@ -550,7 +550,17 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
 // A character's six equipped skills: each a book slot and which of the book's skills, picked together from every
 // book's skills (with game limits, only those learned: level 1 or more). Read when opened, so book edits show.
 // With game limits, only the first Skill Slots slots: the game ignores the rest (neither shows nor uses them, but keeps
-// them when it saves). A later slot holding a skill still shows, so it can be emptied
+// them when it saves). A later slot holding a skill still shows, so it can be emptied. And each book's skill goes to one
+// slot of one character (the same skill from another book is a separate one): one held elsewhere is disabled, saying
+// whose it is, unless it's the slot's own
+const skillSlots = CHARACTERS.flatMap((who) =>
+  Array.from({ length: 6 }, (_, j) => ({
+    who,
+    j,
+    book: inputFor(who, `Skill ${j + 1} Book`),
+    which: inputFor(who, `Skill ${j + 1}`),
+  })),
+)
 const openSkills = (c: string) => {
   const slots = inputFor(c, 'Skill Slots').valueAsNumber
   const choices: [string, string, string][] = [['0:0', 'None', '']]
@@ -562,6 +572,22 @@ const openSkills = (c: string) => {
         choices.push([`${BOOK_RECORD + i}:${j}`, `${skill.name} Lv ${level} (${book})`, skill.description])
     }
   })
+  // An empty slot's "which" byte may be anything
+  const held = (s: (typeof skillSlots)[number]) => (s.book.valueAsNumber ? `${s.book.value}:${s.which.value}` : '0:0')
+  const selects: { j: number; select: HTMLSelectElement }[] = []
+  const mark = () => {
+    for (const { j, select } of selects)
+      for (const option of select.options) {
+        const other = skillSlots.find(
+          (s) => (s.who !== c || s.j !== j) && option.value !== '0:0' && held(s) === option.value,
+        )
+        option.dataset.text ??= option.textContent ?? ''
+        option.disabled = gameRules.checked && !!other && !option.selected
+        option.textContent = other
+          ? `${option.dataset.text}, ${other.who === c ? `Skill ${other.j + 1}` : `${other.who}'s`}`
+          : option.dataset.text
+      }
+  }
   showSlotsDialog(
     `${c}'s skills`,
     Array.from({ length: 6 }, (_, j) => {
@@ -569,16 +595,17 @@ const openSkills = (c: string) => {
       const which = inputFor(c, `Skill ${j + 1}`)
       const unused = j >= slots
       if (unused && gameRules.checked && !book.valueAsNumber) return []
-      // An empty slot's "which" byte may be anything
-      const current = book.valueAsNumber ? `${book.value}:${which.value}` : '0:0'
-      const select = choiceSelect(`Skill ${j + 1}`, [...choices], current, (v) => {
+      const select = choiceSelect(`Skill ${j + 1}`, [...choices], held({ who: c, j, book, which }), (v) => {
         const [b, s] = v.split(':')
         setInput(book, b)
         setInput(which, s)
+        mark()
       })
+      selects.push({ j, select })
       return [unused ? slotRow(select, ' unused: past Skill Slots') : slotRow(select)]
     }).flat(),
   )
+  mark()
 }
 const pickerButton = (text: string, onClick: () => void) => {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'picker-open' })
@@ -586,14 +613,14 @@ const pickerButton = (text: string, onClick: () => void) => {
   button.addEventListener('click', onClick)
   return button
 }
-// "Max": everything in a window at the game's limit, whether or not Game rules is ticked: item counts 99, books
-// and eggs owned, a character's level (Exp follows), stats and skill slots, and the level of every move, spell and
-// skill a slot holds. Equipment, equipped skills and hidden extra items are left alone. Set as if typed, so the change
-// marks, Reset all and the level/Exp link all follow
+// "Max": everything in a window at the game's limit, whether or not Game rules is ticked: gold and coins, books and
+// eggs owned, a character's level (Exp follows), stats and skill slots, and the level of every move, spell and skill a
+// slot holds. Equipment, equipped skills and item counts (no Max in the item windows) are left alone. Set as if typed,
+// so the change marks, Reset all and the level/Exp link all follow
 const maxButton = (group: string) => {
   const targets = FIELDS.flatMap((f, i) => {
     if (windowOf(f) !== group || f.slot || f.picker === 'equipped') return []
-    if (f.gameMax === undefined && !ITEMS[`0x${f.offset.toString(16)}`]) return []
+    if (f.gameMax === undefined) return []
     const id = f.picker && f.name.endsWith(' Level') ? inputFor(f.group, f.name.slice(0, -' Level'.length)) : undefined
     return [{ f, input: inputs[i], id }]
   })
@@ -618,7 +645,7 @@ for (const [n, c] of CHARACTERS.entries()) {
   )
   group.append(row)
 }
-// Every other window with something to max (items, books, eggs) gets the button at its foot
+// Every other window with something to max (currency, books, eggs) gets the button at its foot
 for (const group of new Set(FIELDS.map(windowOf)))
   if (!CHARACTERS.includes(group)) form.querySelector(`fieldset[data-group="${group}"]`)?.append(...maxButton(group))
 // Each egg's magic (18 spell slots) and each book's skills (6) from a button on its row. The row's inputs keep just the

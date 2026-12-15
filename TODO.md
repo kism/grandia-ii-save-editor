@@ -33,7 +33,8 @@
 - [x] Skill books by name (XLS_DATA entry 6) and each character's six equipped skills.
 - [x] Equipped skills past "Skill Slots": the game neither shows nor uses them but keeps them when saving (Ryudo, 2
   slots, Intelligence in slot 5). With game limits the picker offers only the first Skill Slots (plus a filled later one, to empty).
-- [ ] Equipped skills: whether the game allows the same skill twice (Ryudo's PC save has Strength from two books).
+- [x] Equipped skills twice: the same skill can be equipped from different books, but each book's skill goes to one
+  slot of one character. With game rules the Skills picker disables one held elsewhere and says whose it is.
 - [x] Ability slots are fixed by the game (XLS_DATA entries 2, 3, 5 = a new game's eggs, moves, books); only levels
   change, so with game limits only levels are editable. A slot's third byte is the unlock requirement ("BookLvl" 15
   for each book's last skill in `dump/gamefaqs/10151.txt`; 6-50 for egg spells), the fourth game data too.

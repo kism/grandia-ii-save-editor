@@ -43,7 +43,14 @@ const U32_MAX = 0xffffffff
 // Regular play only gives one of each book and egg (their gameMax).
 const ITEM_MAX = 99
 
-const u32 = (group: string, name: string, offset: number): Field => ({ group, name, offset, type: 'u32', max: U32_MAX })
+const u32 = (group: string, name: string, offset: number, gameMax?: number): Field => ({
+  group,
+  name,
+  offset,
+  type: 'u32',
+  max: U32_MAX,
+  gameMax,
+})
 const items = (group: string, max: number, list: [string, number][], gameMax?: number): Field[] =>
   list.map(([name, offset]) => ({ group, name, offset, type: 'u8', max, gameMax }))
 const extra = (group: string, list: [string, number][]): Field[] =>
@@ -276,9 +283,10 @@ const JOINS: Record<string, number> = {
 export const metCharacters = (progress: number) =>
   CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= JOINS['King Roan']))
 export const FIELDS: Field[] = [
-  u32('Currency', 'Gold', 0x2c0),
-  u32('Currency', 'Special Coins', 0x2c4),
-  u32('Currency', 'Magic Coins', 0x2c8),
+  // The game's caps (from play): 7 digits of gold, 5 of each kind of coin
+  u32('Currency', 'Gold', 0x2c0, 9_999_999),
+  u32('Currency', 'Special Coins', 0x2c4, 99_999),
+  u32('Currency', 'Magic Coins', 0x2c8, 99_999),
   { ...u32('Metadata', 'Play Time', 0x290), frames: true },
   { group: 'Metadata', name: 'Hard Mode', offset: 0x2b6, type: 'u8', max: 1 },
   // Story progress (big endian), set through main.ts's list of the story points the scripts set
