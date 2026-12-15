@@ -453,12 +453,22 @@ dialog.picker * {
   color: #b8c0e8;
 }
 
-/* The character window's Equipment button shows what is equipped */
+/* The character window's Equipment button shows what is equipped: the window's width, icons side by side (without
+   the negative margin that tucks an item row's name up to its icon) */
 .equip-open {
   display: flex;
   align-items: center;
   gap: 0.25em;
+  width: 100%;
   margin-top: 0.5em;
+}
+
+.equip-open .item-icon {
+  margin-right: 0;
+}
+
+.equip-open .item-icon:first-of-type {
+  margin-left: auto;
 }
 
 #file {
