@@ -156,20 +156,30 @@ def dump(disc: Disc, path: str, out: Path) -> None:
                 print(f'{stem} {k} {n}: {err}', file=sys.stderr)
 
 
-def frame(atlas: Image.Image) -> Image.Image:
-    """9-slice for CSS border-image, slice 24: ball joints in the corners, 16px tube tiles on the edges.
-    The atlas only has half balls (top half at 20,4, bottom half at 52,0), so the two are stacked."""
-    ball = Image.new('RGBA', (24, 24))
-    ball.alpha_composite(atlas.crop((20, 4, 44, 16)), (0, 0))
-    ball.alpha_composite(atlas.crop((52, 0, 76, 12)), (0, 12))
-    h, v = atlas.crop((64, 16, 80, 28)), atlas.crop((48, 16, 60, 32))
+def frame(h: Image.Image, v: Image.Image) -> Image.Image:
+    """9-slice for CSS border-image, slice 24, from the 16x12 horizontal and 12x16 vertical tube tiles: tubes 6px in
+    from each edge that bend round each corner in a quarter circle about the inner corner of the slice, as the game's
+    own windows do (the atlas only has ball joints for corners)."""
     img = Image.new('RGBA', (64, 64))
-    for y in (6, 46):
-        img.alpha_composite(h, (24, y))
-    for x in (6, 46):
-        img.alpha_composite(v, (x, 24))
-    for x, y in ((0, 0), (40, 0), (0, 40), (40, 40)):
-        img.alpha_composite(ball, (x, y))
+    for y in range(64):
+        for x in range(64):
+            lx, ly = min(x, 63 - x), min(y, 63 - y)  # distance in from the nearest vertical and horizontal edge
+            if lx < 24 and ly < 24:
+                # 0 at the tube's outer edge to 11 at its inner; past the elbow's ends the tile beyond takes over
+                t = int(18 - ((23.5 - lx) ** 2 + (23.5 - ly) ** 2) ** 0.5)
+                if not 0 <= t < 12:
+                    continue
+                horizontal = ly < lx or (ly == lx and y < 32)
+            else:
+                horizontal = ly < 24
+                t = (ly if horizontal else lx) - 6
+                if not 0 <= t < 12:
+                    continue
+            # The tiles are lit from one side, so the bottom and right tubes read them from the inner edge
+            if horizontal:
+                img.putpixel((x, y), h.getpixel(((x - 24) % 16, t if y < 32 else 11 - t)))
+            else:
+                img.putpixel((x, y), v.getpixel((t if x < 32 else 11 - t, (y - 24) % 16)))
     return img
 
 
@@ -427,7 +437,8 @@ def entrances(pc: Path) -> dict[str, list[float]]:
 def assets(disc: Disc, out: Path) -> None:
     win = afs(disc.file('/WINDOW/F_WINTEX.AFS'))
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
-    frame(tex(2, palette(win[1]))).save(out / 'frame.png')
+    atlas = tex(2, palette(win[1]))
+    frame(atlas.crop((64, 16, 80, 28)), atlas.crop((48, 16, 60, 32))).save(out / 'frame.png')
     tex(6).save(out / 'window.png')  # slate stone window fill
     tex(ITEM_ICONS, palette(win[0])).crop((0, 0, 26 * 9, 26 * 6)).save(out / 'items.png')
     # The yellow arrows the menus put on a list's top and bottom edge while it has more above or below

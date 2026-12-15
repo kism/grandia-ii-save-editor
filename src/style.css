@@ -391,7 +391,7 @@ dialog.picker * {
   scrollbar-width: none;
 }
 
-/* The game's "more above / more below" arrows (main.ts showArrows), centred on the list's top and bottom edges */
+/* The game's "more above / more below" arrows (main.ts), on the right of the list's top and bottom edges */
 .scroll-arrows {
   position: relative;
 }
@@ -400,8 +400,7 @@ dialog.picker * {
 .scroll-arrows::after {
   content: "";
   position: absolute;
-  left: 50%;
-  translate: -50%;
+  right: 1em;
   width: 31px;
   height: 30px;
   pointer-events: none;
@@ -421,6 +420,28 @@ dialog.picker * {
 .scroll-arrows.more-above::before,
 .scroll-arrows.more-below::after {
   visibility: visible;
+}
+
+/* They bob outward and back, as in the game. ponytail: distance eyeballed, speed matched by eye */
+.scroll-arrows::before {
+  --bob: -8px;
+}
+
+.scroll-arrows::after {
+  --bob: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-arrows::before,
+  .scroll-arrows::after {
+    animation: scroll-arrow-bob 0.4s linear infinite alternate;
+  }
+}
+
+@keyframes scroll-arrow-bob {
+  to {
+    translate: 0 var(--bob);
+  }
 }
 
 .picker-list button,

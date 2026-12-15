@@ -105,8 +105,8 @@ const itemIcon = (icon: number) => {
   return span
 }
 
-// The game's lists have no scrollbar: a yellow arrow on the top or bottom edge of a list's .scroll-arrows wrapper says
-// there is more that way (style.css). Returns the update, for after the list changes or its dialog opens
+// The game's lists have no scrollbar: a yellow arrow at the right of the top or bottom edge of a list's wrapper
+// says there is more that way (style.css). Returns the update, for after the list changes or its dialog opens
 const scrollArrows = (list: HTMLElement) => {
   const show = () => {
     const { scrollTop, clientHeight, scrollHeight } = list

@@ -4,6 +4,8 @@
 
 - Make local mode which looks at your saves in retroarch or steam
 - Thematic tooltips
+- Scrolling make images uuuh
+- Background scrolling
 
 ## Check in the game
 
