@@ -91,8 +91,10 @@ const setInput = (input: HTMLInputElement, value: string) => {
 // Each option's detail is its label's tooltip; on the checkbox too, so screen readers say it
 for (const option of document.querySelectorAll<HTMLLabelElement>('.option'))
   if (option.control) option.control.title = option.title
-// "Allow dangerous edits": off, the game's limits apply and the Location and Story window is hidden
+// "Allow dangerous edits": shows the Location and Story window and frees "Game rules", which is ticked and locked
+// while it's off. Game rules ticked: the game's limits apply
 const dangerous = byId<HTMLInputElement>('dangerous')
+const gameRules = byId<HTMLInputElement>('game-rules')
 const allItems = byId<HTMLInputElement>('all-items')
 const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')
 
@@ -235,7 +237,7 @@ const inputs = FIELDS.map((f, i) => {
     const box = Object.assign(document.createElement('input'), { id: `field-${i}-box`, type: 'checkbox' })
     label.append(box)
     const sync = () => {
-      const useBox = limit(f, !dangerous.checked) === 1 && Number(input.value) <= 1
+      const useBox = limit(f, gameRules.checked) === 1 && Number(input.value) <= 1
       box.hidden = !useBox
       input.hidden = useBox
       box.checked = input.value === '1'
@@ -258,10 +260,10 @@ for (const c of CHARACTERS) {
   const exp = inputFor(c, 'Exp')
   const remaining = inputFor(c, 'Remaining Exp')
   const check = () => {
-    remaining.readOnly = !dangerous.checked
+    remaining.readOnly = gameRules.checked
     const agrees = expAgrees(level.valueAsNumber, exp.valueAsNumber, remaining.valueAsNumber)
     exp.setCustomValidity(
-      !dangerous.checked && !agrees ? `Doesn't fit level ${level.value} and Remaining Exp: change Exp or Level` : '',
+      gameRules.checked && !agrees ? `Doesn't fit level ${level.value} and Remaining Exp: change Exp or Level` : '',
     )
   }
   const set = (n: number) => {
@@ -269,7 +271,7 @@ for (const c of CHARACTERS) {
     remaining.value = String(remainingExp(n))
   }
   exp.addEventListener('input', () => {
-    if (!dangerous.checked && Number.isInteger(exp.valueAsNumber) && exp.valueAsNumber >= 0) {
+    if (gameRules.checked && Number.isInteger(exp.valueAsNumber) && exp.valueAsNumber >= 0) {
       level.value = String(levelFor(exp.valueAsNumber))
       remaining.value = String(remainingExp(exp.valueAsNumber))
     }
@@ -277,7 +279,7 @@ for (const c of CHARACTERS) {
   })
   level.addEventListener('input', () => {
     const n = level.valueAsNumber
-    if (!dangerous.checked && Number.isInteger(n) && n >= 1 && n <= LEVEL_EXP.length) {
+    if (gameRules.checked && Number.isInteger(n) && n >= 1 && n <= LEVEL_EXP.length) {
       // Keep Exp if it's already within the level
       if (levelFor(exp.valueAsNumber) !== n) set(LEVEL_EXP[n - 1])
       else remaining.value = String(remainingExp(exp.valueAsNumber))
@@ -415,7 +417,7 @@ const showSlots = () =>
   )
 const showItems = () => {
   const { field, input } = equipping.slots[equipping.slot]
-  const records = [0, ...equipOptions(equipping.character, field.slot ?? 0, !dangerous.checked)]
+  const records = [0, ...equipOptions(equipping.character, field.slot ?? 0, gameRules.checked)]
   equipList.replaceChildren(
     ...records.map((record) => {
       const button = record ? itemRow(record) : itemRow(0, 'Nothing')
@@ -508,7 +510,7 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
   showSlotsDialog(
     title,
     ids.map(({ name, id, level }, j) => {
-      const options = abilityOptions(kind, n, j, !dangerous.checked)
+      const options = abilityOptions(kind, n, j, gameRules.checked)
       const choices = options.map((a): [string, string, string] => [String(a), label(a), names[a]?.description ?? ''])
       const current = id.valueAsNumber
       if (!options.includes(current)) choices.push([String(current), `${label(current)} (not the game's)`, ''])
@@ -538,7 +540,7 @@ const openSkills = (c: string) => {
     for (let j = 0; j < 6; j++) {
       const skill = SKILLS[inputFor('Skill Books', `${book} ${j + 1}`).value]
       const level = inputFor('Skill Books', `${book} ${j + 1} Level`).valueAsNumber
-      if (skill && (level > 0 || dangerous.checked))
+      if (skill && (level > 0 || !gameRules.checked))
         choices.push([`${BOOK_RECORD + i}:${j}`, `${skill.name} Lv ${level} (${book})`, skill.description])
     }
   })
@@ -548,7 +550,7 @@ const openSkills = (c: string) => {
       const book = inputFor(c, `Skill ${j + 1} Book`)
       const which = inputFor(c, `Skill ${j + 1}`)
       const unused = j >= slots
-      if (unused && !dangerous.checked && !book.valueAsNumber) return []
+      if (unused && gameRules.checked && !book.valueAsNumber) return []
       // An empty slot's "which" byte may be anything
       const current = book.valueAsNumber ? `${book.value}:${which.value}` : '0:0'
       const select = choiceSelect(`Skill ${j + 1}`, [...choices], current, (v) => {
@@ -566,7 +568,7 @@ const pickerButton = (text: string, onClick: () => void) => {
   button.addEventListener('click', onClick)
   return button
 }
-// "Max": everything in a window at the game's limit, whether or not dangerous edits are allowed: item counts 99, books
+// "Max": everything in a window at the game's limit, whether or not Game rules is ticked: item counts 99, books
 // and eggs owned, a character's level (Exp follows), stats and skill slots, and the level of every move, spell and
 // skill a slot holds. Equipment, equipped skills and hidden extra items are left alone. Set as if typed, so the change
 // marks, Reset all and the level/Exp link all follow
@@ -687,17 +689,28 @@ refresh.push(() => {
   }
 })
 
-// Game limits, while "Allow dangerous edits" is off: fields with a gameMax (books, eggs) cap at what regular play
-// allows. The native max flags values over it and blocks the download; write() checks again
-dangerous.addEventListener('change', () => {
-  // Ticking it says what it risks, in a popup (index.html)
-  if (dangerous.checked) byId<HTMLDialogElement>('dangerous-dialog').showModal()
-  else revertLocation()
+// Game limits, while "Game rules" is ticked: fields with a gameMax (books, eggs) cap at what regular play allows. The
+// native max flags values over it and blocks the download; write() checks again
+const applyRules = () => {
   FIELDS.forEach((f, i) => {
-    inputs[i].max = String(limit(f, !dangerous.checked))
+    inputs[i].max = String(limit(f, gameRules.checked))
   })
   refreshAll()
+}
+dangerous.addEventListener('change', () => {
+  // Ticking it says what it risks, in a popup (index.html); unticking puts the rules back on
+  if (dangerous.checked) byId<HTMLDialogElement>('dangerous-dialog').showModal()
+  else {
+    revertLocation()
+    gameRules.checked = true
+  }
+  gameRules.disabled = !dangerous.checked
+  applyRules()
 })
+gameRules.addEventListener('change', applyRules)
+// As the page loads, in case the browser restored the checkboxes
+if (!dangerous.checked) gameRules.checked = true
+gameRules.disabled = !dangerous.checked
 for (const box of [allItems, hideSpoilers]) box.addEventListener('change', refreshAll)
 refreshAll()
 
@@ -806,7 +819,7 @@ form.addEventListener('submit', (e) => {
     const bytes = original.vms.slice()
     const view = load(bytes)
     FIELDS.forEach((f, i) => {
-      write(view, f, inputs[i].valueAsNumber, !dangerous.checked)
+      write(view, f, inputs[i].valueAsNumber, gameRules.checked)
     })
     writeName(view, nameInput.value)
     updateCrc(view)

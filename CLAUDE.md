@@ -76,16 +76,16 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
   yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
   (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
   hidden rows in Eggs and Books, where each row has its picker button.
-- "Max" in each window sets everything there to the game's limit (always `gameMax`, even with dangerous edits) through
+- "Max" in each window sets everything there to the game's limit (always `gameMax`, even with Game rules off) through
   `setInput`, so the level/Exp link and change marks follow. It skips equipment, equipped skills, empty ability slots
   and hidden extra items.
-- "Allow dangerous edits" (`#dangerous`, off by default) is the single switch for:
-  - game limits: off means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again).
-    Books and eggs 1, level 99, HP 9999, stats 999, skill slots 6, item counts 99 always (more crashes the game when
-    selling). A field whose limit is 1 becomes a checkbox over its hidden number input. Level, Exp and Remaining Exp
-    move together (`LEVEL_EXP`, the disc's table), and pickers offer only what the game allows;
-  - the Location and Story window (area, room, X/Y/Z, story). Unticking puts those six back as loaded, so the hidden
-    window can't hold a change.
+- "Allow dangerous edits" (`#dangerous`, off by default) shows the Location and Story window (area, room, X/Y/Z,
+  story) and unlocks "Game rules" (`#game-rules`). Unticking it puts those six back as loaded, so the hidden window
+  can't hold a change, and ticks and locks Game rules again.
+- "Game rules" ticked means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again). Books
+  and eggs 1, level 99, HP 9999, stats 999, skill slots 6, item counts 99 always (more crashes the game when selling).
+  A field whose limit is 1 becomes a checkbox over its hidden number input. Level, Exp and Remaining Exp move together
+  (`LEVEL_EXP`, the disc's table), and pickers offer only what the game allows.
 - "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
   shows (King Roan replaces him from his goodbye). "Show every item" shows the `extra` (non hand-picked) items. Both
   re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.

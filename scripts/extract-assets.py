@@ -156,25 +156,26 @@ def dump(disc: Disc, path: str, out: Path) -> None:
                 print(f'{stem} {k} {n}: {err}', file=sys.stderr)
 
 
+BEND = 21  # how far in from the frame's edges its corners' arcs are centred: the tube's outer radius is BEND - 6
+
+
 def frame(h: Image.Image, v: Image.Image) -> Image.Image:
     """9-slice for CSS border-image, slice 24, from the 16x12 horizontal and 12x16 vertical tube tiles: tubes 6px in
-    from each edge that bend round each corner in a quarter circle about the inner corner of the slice, as the game's
-    own windows do (the atlas only has ball joints for corners)."""
+    from each edge that bend round each corner in a quarter circle, as the game's own windows do (the atlas only has
+    ball joints for corners)."""
     img = Image.new('RGBA', (64, 64))
     for y in range(64):
         for x in range(64):
             lx, ly = min(x, 63 - x), min(y, 63 - y)  # distance in from the nearest vertical and horizontal edge
-            if lx < 24 and ly < 24:
+            if lx < BEND and ly < BEND:
                 # 0 at the tube's outer edge to 11 at its inner; past the elbow's ends the tile beyond takes over
-                t = int(18 - ((23.5 - lx) ** 2 + (23.5 - ly) ** 2) ** 0.5)
-                if not 0 <= t < 12:
-                    continue
+                t = int(BEND - 6 - ((BEND - 0.5 - lx) ** 2 + (BEND - 0.5 - ly) ** 2) ** 0.5)
                 horizontal = ly < lx or (ly == lx and y < 32)
             else:
-                horizontal = ly < 24
+                horizontal = ly < lx
                 t = (ly if horizontal else lx) - 6
-                if not 0 <= t < 12:
-                    continue
+            if not 0 <= t < 12:
+                continue
             # The tiles are lit from one side, so the bottom and right tubes read them from the inner edge
             if horizontal:
                 img.putpixel((x, y), h.getpixel(((x - 24) % 16, t if y < 32 else 11 - t)))

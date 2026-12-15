@@ -9,6 +9,11 @@ const allowDangerous = async (page: Page) => {
   await page.getByLabel(/Allow dangerous edits/).check()
   await page.getByRole('dialog', { name: 'Dangerous edits' }).getByRole('button', { name: 'OK', exact: true }).click()
 }
+// and then unticking "Game rules" lifts the game's limits
+const liftRules = async (page: Page) => {
+  await allowDangerous(page)
+  await page.getByLabel('Game rules').uncheck()
+}
 
 const upload = (name: string, buffer: Uint8Array) => ({
   name,
@@ -54,13 +59,14 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   expect(out.readUInt16LE(0x46)).toBe(crc(out))
 })
 
-test('within game limits, eggs are have-it-or-not checkboxes; with dangerous edits, numbers again', async ({
-  page,
-}) => {
+test('within game rules, eggs are have-it-or-not checkboxes; without, numbers again', async ({ page }) => {
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
-  const dangerous = page.getByLabel(/Allow dangerous edits/)
-  await expect(dangerous).toHaveAccessibleDescription(/lifts the game's limits/i)
+  const rules = page.getByLabel('Game rules')
+  // Locked on until dangerous edits are allowed
+  await expect(rules).toBeChecked()
+  await expect(rules).toBeDisabled()
+  await expect(rules).toHaveAccessibleDescription(/the game's limits/i)
   const eggBox = page.getByRole('checkbox', { name: 'Holy Egg' })
   const eggNumber = page.getByRole('spinbutton', { name: 'Holy Egg' })
   const download = async () => {
@@ -68,7 +74,6 @@ test('within game limits, eggs are have-it-or-not checkboxes; with dangerous edi
     await page.getByRole('button', { name: 'Download edited save' }).click()
     return readFile(await (await event).path())
   }
-  await expect(dangerous).not.toBeChecked()
   await expect(eggNumber).toBeHidden()
   await expect(eggBox).not.toBeChecked()
   // Clicking the name toggles it, like any checkbox label (its Magic button doesn't)
@@ -78,13 +83,12 @@ test('within game limits, eggs are have-it-or-not checkboxes; with dangerous edi
   expect((await download())[0xd71]).toBe(1)
 
   // Off: a number input up to 99, showing the same value
-  await dangerous.check()
-  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await liftRules(page)
   await expect(eggBox).toBeHidden()
   await expect(eggNumber).toHaveValue('1')
   await eggNumber.fill('2')
   // Back on with 2: the number stays, flagged invalid, and the browser's validation stops the download
-  await dangerous.uncheck()
+  await rules.check()
   await expect(eggBox).toBeHidden()
   expect(await eggNumber.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
   let downloaded = false
@@ -94,9 +98,12 @@ test('within game limits, eggs are have-it-or-not checkboxes; with dangerous edi
   await page.getByRole('button', { name: 'Download edited save' }).click()
   await page.waitForTimeout(200)
   expect(downloaded).toBe(false)
-  await dangerous.check()
-  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await rules.uncheck()
   expect((await download())[0xd71]).toBe(2)
+  // Unticking dangerous edits puts the rules back and locks them
+  await page.getByLabel(/Allow dangerous edits/).uncheck()
+  await expect(rules).toBeChecked()
+  await expect(rules).toBeDisabled()
 })
 
 test('changes show on their row and window, Reset puts them back, and unsaved ones are asked about', async ({
@@ -283,7 +290,7 @@ test('the Moves and Mana Egg pickers set a slot and its level', async ({ page })
   await moves.getByLabel('Move 3 level').fill('5')
   await page.keyboard.press('Escape')
   // Without, any spell
-  await allowDangerous(page)
+  await liftRules(page)
   await page.getByRole('button', { name: 'Chaos Egg magic' }).click()
   const egg = page.getByRole('dialog', { name: 'Chaos Egg magic' })
   await egg.getByLabel('Chaos Egg 2', { exact: true }).selectOption('Meteor Strike')
@@ -381,12 +388,12 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   await expect(remaining).toHaveValue('13943')
 
   // Off: each is its own number again, and a mismatch is allowed
-  await allowDangerous(page)
+  await liftRules(page)
   await expect(remaining).toHaveJSProperty('readOnly', false)
   await remaining.fill('5')
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
   // Back on, the mismatch shows on Exp and blocks the download until Exp or Level is edited
-  await page.getByLabel(/Allow dangerous edits/).uncheck()
+  await page.getByLabel('Game rules').check()
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
   await level.fill('58')
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)

@@ -40,8 +40,13 @@
           >
           <label
             class="option"
-            title="Lifts the game's limits (stats, books and eggs, equipment, moves, magic and skills) and lets you change location and story. Can leave the game stuck"
+            title="Lets you change location and story, and untick Game rules. Can leave the game stuck"
             ><input type="checkbox" id="dangerous" /> Allow dangerous edits</label
+          >
+          <label
+            class="option"
+            title="The game's limits: stats, books and eggs, equipment, moves, magic and skills, and Exp following Level. Untick under Allow dangerous edits to lift them"
+            ><input type="checkbox" id="game-rules" checked disabled /> Game rules</label
           >
         </div>
         <!-- Stays at the top of the screen while scrolling -->
@@ -78,7 +83,9 @@
     </dialog>
     <dialog id="dangerous-dialog" class="window picker" aria-labelledby="dangerous-title">
       <h2 id="dangerous-title">Dangerous edits</h2>
-      <p>Game limits are off: values past what the game allows can crash it or behave oddly.</p>
+      <p>
+        Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.
+      </p>
       <p>
         The Location and Story window changes where the save loads. A room with a save point puts you on it; elsewhere
         X, Y, Z (Y is height) stay as they were.
