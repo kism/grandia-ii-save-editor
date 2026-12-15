@@ -56,6 +56,7 @@
         <div class="toolbar" data-covers-text>
           <button type="submit" id="download">Download edited save</button>
           <button type="button" id="reset" title="Put every field back as the save had it" disabled>Reset all</button>
+          <button type="button" id="changes" aria-controls="changes-list" aria-expanded="false" hidden>Changes</button>
           <button type="button" id="issues" aria-controls="issues-list" aria-expanded="false" hidden>Issues</button>
           <ul id="issues-list" hidden></ul>
         </div>
@@ -76,6 +77,11 @@
         </fieldset>
       </form>
     </main>
+    <dialog id="changes-dialog" class="window picker" aria-labelledby="changes-title">
+      <h2 id="changes-title">Pending changes</h2>
+      <ul id="changes-list" class="picker-list"></ul>
+      <button type="button" class="picker-close">Close</button>
+    </dialog>
     <dialog id="location-dialog" class="window picker" aria-label="Search locations">
       <input id="location-search" type="search" placeholder="Search by name, area or number" autocomplete="off" />
       <p class="location-hint">

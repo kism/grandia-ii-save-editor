@@ -117,7 +117,7 @@ form:not([hidden]) {
   top: 6px;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto auto auto;
   gap: 1em;
   margin: 6px;
   padding: 6px 12px;
@@ -140,6 +140,11 @@ form:not([hidden]) {
   padding: 0.25em 0.5em;
   list-style: none;
   border-top: 2px solid #8890c0;
+}
+
+#changes-list {
+  padding: 0;
+  list-style: none;
 }
 
 /* Floated so it sits inside the window instead of cutting into the frame */
@@ -303,6 +308,27 @@ form button.changed {
 button.issue-entry {
   width: 100%;
   text-align: left;
+}
+
+.change-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+.change-entry + .change-entry {
+  margin-top: 0.125em;
+}
+
+.change-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+button.change-reset {
+  flex: none;
+  padding-block: 0.125em;
 }
 
 /* Any button pointed at: the game's selection bar (the pickers' and the file button's own rules do the same) */

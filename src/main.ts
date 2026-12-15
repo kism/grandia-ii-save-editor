@@ -91,6 +91,9 @@ const status = byId<HTMLParagraphElement>('status')
 const nameInput = byId<HTMLInputElement>('name')
 const downloadButton = byId<HTMLButtonElement>('download')
 const resetButton = byId<HTMLButtonElement>('reset')
+const changesButton = byId<HTMLButtonElement>('changes')
+const changesDialog = byId<HTMLDialogElement>('changes-dialog')
+const changesList = byId<HTMLUListElement>('changes-list')
 const issuesButton = byId<HTMLButtonElement>('issues')
 const issuesList = byId<HTMLUListElement>('issues-list')
 
@@ -175,6 +178,7 @@ for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog.picker
     if (e.target === dialog) dialog.close()
   })
 }
+const showChangesArrows = scrollArrows(changesList)
 // One fieldset per group, one number input per field. Egg magic and book skills have no window of their own: their
 // rows are hidden (set through pickers), and each egg's and book's row in the Eggs and Books windows opens them
 const WINDOW: Record<string, string> = { 'Mana Egg Magic': 'Eggs', 'Skill Books': 'Books' }
@@ -849,17 +853,49 @@ async function open(file: File, local?: true) {
 
 // What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
 // visible row, so its window is what shows), the Download button, and Reset. Returns whether anything does
+const fieldName = (input: HTMLInputElement) => {
+  const name = input.ariaLabel || input.labels?.[0]?.textContent?.trim().replace(/\s+/g, ' ') || input.id
+  const character = input.closest('fieldset')?.dataset.group
+  return character && CHARACTERS.includes(character) ? `${character} ${name}` : name
+}
 function showChanges() {
   const changed = new Set<Element>()
-  for (const input of [nameInput, ...inputs]) {
+  const changedInputs = [nameInput, ...inputs].filter((input) => input.value !== input.defaultValue)
+  for (const input of changedInputs) {
     const label = input.closest('label')
-    if (label && input.value !== input.defaultValue) changed.add(label)
+    if (label) changed.add(label)
   }
   for (const label of form.querySelectorAll('fieldset label')) label.classList.toggle('changed', changed.has(label))
   for (const group of form.querySelectorAll('fieldset'))
     group.classList.toggle('changed', group.querySelector('label.changed') !== null)
   downloadButton.classList.toggle('changed', changed.size > 0)
   resetButton.disabled = changed.size === 0
+  changesButton.hidden = changedInputs.length === 0
+  changesButton.textContent = `Changes (${changedInputs.length})`
+  if (!changedInputs.length) {
+    if (changesDialog.open) changesDialog.close()
+  }
+  if (changesDialog.open) {
+    changesList.replaceChildren(
+      ...changedInputs.map((input) => {
+        const label = fieldName(input)
+        const value = document.createElement('span')
+        value.className = 'change-value'
+        value.textContent = `${label}: ${input.defaultValue} -> ${input.value}`
+        const button = Object.assign(document.createElement('button'), {
+          type: 'button',
+          className: 'change-reset',
+          textContent: 'Reset',
+        })
+        button.ariaLabel = `Reset ${label}`
+        button.addEventListener('click', () => setInput(input, input.defaultValue))
+        const item = Object.assign(document.createElement('li'), { className: 'change-entry' })
+        item.append(value, button)
+        return item
+      }),
+    )
+    showChangesArrows()
+  }
   showIssues()
   return changed.size > 0
 }
@@ -874,7 +910,7 @@ function showIssues() {
   if (issuesList.hidden) return
   issuesList.replaceChildren(
     ...invalid.map((input) => {
-      const label = input.ariaLabel || input.labels?.[0]?.textContent?.trim().replace(/\s+/g, ' ') || input.id
+      const label = fieldName(input)
       const button = Object.assign(document.createElement('button'), {
         type: 'button',
         className: 'issue-entry',
@@ -896,6 +932,15 @@ issuesButton.addEventListener('click', () => {
   issuesList.hidden = !issuesList.hidden
   issuesButton.ariaExpanded = String(!issuesList.hidden)
   if (!issuesList.hidden) showIssues()
+})
+changesButton.addEventListener('click', () => {
+  changesDialog.showModal()
+  changesButton.ariaExpanded = 'true'
+  showChanges()
+  showChangesArrows()
+})
+changesDialog.addEventListener('close', () => {
+  changesButton.ariaExpanded = 'false'
 })
 // Edits not downloaded yet: leaving the page or opening another file asks first
 let unsaved = false

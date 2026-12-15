@@ -59,7 +59,7 @@ form:not([hidden]) {
   top: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto auto auto;
   gap: 1em;
   padding: 0.5em 0;
   background: #fff;
@@ -77,6 +77,11 @@ form:not([hidden]) {
   padding: 0.25em 0.5em;
   list-style: none;
   border-top: 1px solid #888;
+}
+
+#changes-list {
+  padding: 0;
+  list-style: none;
 }
 
 fieldset label {
@@ -116,6 +121,27 @@ form button.changed {
 button.issue-entry {
   width: 100%;
   text-align: left;
+}
+
+.change-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.change-entry + .change-entry {
+  margin-top: 0.125em;
+}
+
+.change-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+button.change-reset {
+  flex: none;
+  padding-block: 0.125em;
 }
 
 fieldset label.changed,
