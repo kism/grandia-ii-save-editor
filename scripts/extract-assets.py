@@ -5,6 +5,7 @@
 """Pull UI art out of a Grandia II (USA) Dreamcast bin/cue dump into public/ui/.
 
 uv run scripts/extract-assets.py "dump/Grandia II (USA)"            # writes public/ui/
+uv run scripts/extract-assets.py "dump/Grandia II (USA)" "dump/Grandia II Anniversary Edition"  # also room names
 uv run scripts/extract-assets.py "dump/Grandia II (USA)" --all OUT  # every /WINDOW texture as PNG, to pick from
 """
 
@@ -289,6 +290,28 @@ def maps(disc: Disc) -> dict[str, list[int]]:
     return out
 
 
+def room_names(pc: Path) -> dict[str, str]:
+    """Each room's location name, for src/room-names.json, from the PC (Anniversary Edition) install: its maps are
+    uncompressed (data/afs/map/AARR/AARR.mdt), where the Dreamcast's are compressed. A map's script names the map
+    first, as \\x17\\x80 ?? 20|21 NAME \\x17\\x00\\x02, then its exits ("to ...", BACK, FORWARD); item messages end
+    \\x17\\x00\\x0b instead. That name is what the game writes as the save point name. Area 0x10 is the world map,
+    whose script lists every town. A few cutscene rooms have no name."""
+    out = {}
+    for mdt in sorted((pc / 'data' / 'afs' / 'map').glob('*/*.mdt')):
+        key = mdt.stem.upper()
+        if not re.fullmatch(r'[0-9A-F]{4}', key):
+            continue
+        if key.startswith('10'):
+            out[key] = 'WORLD MAP'
+            continue
+        for m in re.finditer(rb'\x17\x80.[\x20\x21]([\x20-\x7e]{2,40}?)\x17\x00\x02', mdt.read_bytes(), re.S):
+            name = m.group(1).decode()
+            if not name.startswith('to ') and name not in ('BACK', 'FORWARD'):
+                out[key] = name
+                break
+    return out
+
+
 def assets(disc: Disc, out: Path) -> None:
     win = afs(disc.file('/WINDOW/F_WINTEX.AFS'))
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
@@ -320,3 +343,6 @@ if __name__ == '__main__':
         out = Path(__file__).parent.parent / 'public' / 'ui'
         out.mkdir(parents=True, exist_ok=True)
         assets(disc, out)
+        if len(sys.argv) > 2:
+            names = room_names(Path(sys.argv[2]))
+            (out.parent.parent / 'src' / 'room-names.json').write_text(json.dumps(names, indent=1) + '\n')

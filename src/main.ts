@@ -20,6 +20,7 @@ import {
   readName,
   remainingExp,
   roomExists,
+  roomName,
   storyProgress,
   updateCrc,
   write,
@@ -187,23 +188,45 @@ for (const c of CHARACTERS) {
   refresh.push(check)
 }
 
-// Location: area and room in hex, as the guide and the disc's map files name them, the area with its name. A room
-// the disc has no map for is invalid. The window hides unless "Edit location" is ticked, or it holds an invalid value
+// Location: area and room in hex, as the guide and the disc's map files name them, each with its name. Changing
+// them to a room the disc has no map for is invalid (the room a save loads in is left alone). The window shows only
+// while "Edit location" is ticked; unticking it puts both back as the save had them. Moving also renames the save
+// point to the new room, unless the name was already something other than the old room's
 const area = inputFor('Location', 'Area')
 const room = inputFor('Location', 'Room')
+const locationGroup = form.querySelector('fieldset[data-group="Location"]') as HTMLFieldSetElement
 const labelText = (input: HTMLInputElement) => input.labels?.[0].firstChild as Text
 const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCase().padStart(2, '0')}` : '?')
 const showLocation = () => {
   labelText(area).data = `Area (${hex(area.valueAsNumber)}, ${AREAS[area.valueAsNumber] ?? 'not named in the guide'})`
-  labelText(room).data = `Room (${hex(room.valueAsNumber)})`
+  labelText(room).data =
+    `Room (${hex(room.valueAsNumber)}, ${roomName(area.valueAsNumber, room.valueAsNumber) ?? 'no name'})`
+  const asLoaded = area.value === area.defaultValue && room.value === room.defaultValue
   room.setCustomValidity(
-    roomExists(area.valueAsNumber, room.valueAsNumber) ? '' : 'The game has no such room in this area',
+    asLoaded || roomExists(area.valueAsNumber, room.valueAsNumber) ? '' : 'The game has no such room in this area',
   )
 }
-for (const input of [area, room]) input.addEventListener('input', showLocation)
+let shownRoomName: string | undefined
+const followRoom = () => {
+  const name = roomName(area.valueAsNumber, room.valueAsNumber)
+  if (name && nameInput.value === shownRoomName) nameInput.value = name
+  shownRoomName = name ?? shownRoomName
+}
+for (const input of [area, room])
+  input.addEventListener('input', () => {
+    followRoom()
+    showLocation()
+  })
+editLocation.addEventListener('change', () => {
+  if (editLocation.checked) return
+  area.value = area.defaultValue
+  room.value = room.defaultValue
+  // Through the form's input handler too, so the download button forgets the change
+  area.dispatchEvent(new Event('input', { bubbles: true }))
+})
 refresh.push(showLocation, () => {
-  const group = form.querySelector('fieldset[data-group="Location"]') as HTMLFieldSetElement
-  group.hidden = !editLocation.checked && !group.querySelector(':invalid')
+  shownRoomName = roomName(area.valueAsNumber, room.valueAsNumber)
+  locationGroup.hidden = !editLocation.checked
 })
 
 // Spoiler protection: a character's window shows once the story has reached them (one Roan at a time), unless

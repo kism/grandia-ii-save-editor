@@ -122,6 +122,8 @@ fieldset label[hidden] {
 
 fieldset input {
   width: 8em;
+  /* Long labels (room names) wrap instead of squeezing the input */
+  flex-shrink: 0;
   background: #0008;
   color: #fff;
   border: 2px solid #8890c0;

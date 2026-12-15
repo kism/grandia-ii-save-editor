@@ -1,4 +1,5 @@
 import maps from './maps.json' with { type: 'json' }
+import roomNames from './room-names.json' with { type: 'json' }
 
 // Offsets from Retro-Game-Save-Documentation/dreamcast/grandia-ii, and Cofeiini's Steam guide "Dissecting Grandia 2
 // save data for editing" (character stats, Hard Mode, every item). All integers are little endian.
@@ -121,6 +122,13 @@ export const AREAS: Record<number, string> = {
 // A room with a map on the disc (src/maps.json, one /MAP/AREAROOM.AFS each)
 export const roomExists = (area: number, room: number) =>
   (maps as Record<string, number[]>)[`0x${area.toString(16)}`]?.includes(room) ?? false
+
+// The room's location name, as the game writes it for the save point name (src/room-names.json, from the PC
+// version's map scripts). A few cutscene rooms have none
+export const roomName = (area: number, room: number): string | undefined =>
+  (roomNames as Record<string, string>)[
+    `${area.toString(16).padStart(2, '0')}${room.toString(16).padStart(2, '0')}`.toUpperCase()
+  ]
 
 // Story progress: a big-endian u16 at 0xEBC that only goes up as the plot moves on. Cofeiini's guide lists some values,
 // including when each character joins. Roan says goodbye at 0x62D4 to become king, and from then on his block is

@@ -68,8 +68,14 @@ First Playwright run: `pnpm exec playwright install chromium`.
   `/WINDOW/XLS_DATA.AFS` entry 7 by `scripts/extract-assets.py` `items()`: 80-byte records, each item's count at
   0xAB4 + its record number. `tests/items.test.ts` holds `FIELDS` to it: one field per item, the game's names (except
   the two debug items), and each group matching the type byte. `main.ts` shows each description as the row's tooltip.
-- Location: area (0xEB9) and room (0xEB8), in a window hidden unless "Edit location" (`#edit-location`) is ticked,
-  with a warning, since the player position isn't moved with them. `AREAS` in `save.ts` names the guide's areas;
+- Location: area (0xEB9) and room (0xEB8), in a window shown only while "Edit location" (`#edit-location`) is
+  ticked, with a warning, since the player position isn't moved with them. Unticking puts both back as loaded, so the
+  hidden window can't hold a change, and only a changed room is checked (an unlisted room a save loads in is fine).
+- Room names: `src/room-names.json` (`roomName` in `save.ts`), scraped by the extract script's `room_names()` from the
+  PC version's uncompressed map scripts (`dump/Grandia II Anniversary Edition/data/afs/map/AARR/AARR.mdt`; the
+  Dreamcast's are compressed in an unknown LZ variant). A map's first non-exit text label is its name, the one the
+  game writes as the save point name: every real save matches, and `tests/file.test.ts` checks it. Moving the
+  location renames the save point to the new room, unless the name was already something else. `AREAS` in `save.ts` names the guide's areas;
   `src/maps.json` (extract script `maps()`, from the disc's `/MAP/AAAARR.AFS` names: area, room in hex) lists every
   room, and `roomExists` makes any other room invalid. Every real save sits in a listed room. The test fixture is in
   Carbo Village room 0x10, like the real Carbo Inn save. `save.ts` imports it `with { type: 'json' }` for Node
