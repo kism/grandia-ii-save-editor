@@ -444,6 +444,9 @@ test('story progress: named in Metadata, editable with dangerous edits, and put 
   await expect(dialog).toBeHidden()
   await expect(story).toHaveText('Elena joined the party at CARBO VILLAGE (3200)')
   await expect(page.locator('#story-current')).toHaveText('Elena joined the party at CARBO VILLAGE (3200)')
+  // It is set in the village and in the inn, where the fixture already is: no offer to move
+  const move = page.getByRole('dialog', { name: 'Move there too?' })
+  await expect(move).toBeHidden()
   const download = async () => {
     const event = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Download edited save' }).click()
@@ -451,6 +454,18 @@ test('story progress: named in Metadata, editable with dangerous edits, and put 
   }
   // Big endian
   expect([...(await download()).subarray(0xebc, 0xebe)]).toEqual([0x32, 0x00])
+  const room = page.locator('fieldset[data-group="Location"]').getByLabel(/^Room/)
+  // Elsewhere, picking a point offers its rooms; one moves the save there
+  await page.getByRole('button', { name: 'Search story' }).click()
+  await page.getByPlaceholder(/Search by event/).fill('(9A4C)')
+  await rows.filter({ visible: true }).first().click()
+  await expect(move).toBeVisible()
+  await move
+    .getByRole('button', { name: /^Go to / })
+    .first()
+    .click()
+  await expect(move).toBeHidden()
+  await expect(room).not.toHaveValue(String(0x10))
   // Off: back as loaded
   await page.getByLabel(/Allow dangerous edits/).uncheck()
   await expect(story).toHaveText(/\(9A4C\)$/)

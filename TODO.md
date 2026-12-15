@@ -62,6 +62,10 @@
 - [ ] Spoiler joins from the scripts: `JOINS` comes from the guide; the scripts that set each join point could
   confirm it, and find when King Roan rejoins (see "Check in the game" above).
 - [ ] Describe the other 244 story points: the text the script shows around each `09 08 00` write might name it.
+- [x] Story and room together: picking a story point offers its rooms in a popup (save point, else entrance).
+- [ ] Which story points each room is fine at: the map scripts test progress as ranges, so `extract-assets.py` could
+  record the ranges each room checks and the location search could mark rooms that react to the current story. Needs
+  the PC dump and the encoding of those tests; rooms with no tests stay unknown.
 
 Left out on purpose: plot events (edited), party members and boss flags (the guide says they soft-lock or crash), the name at
 +0x00 (unused).

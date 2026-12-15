@@ -305,6 +305,11 @@ const placeName = (a: number, r: number) => {
   if (!name) return areaName ? `${areaName}, unnamed room` : 'Unnamed room'
   return areaName && !name.toLowerCase().includes(areaName.toLowerCase()) ? `${name}, ${areaName}` : name
 }
+// Area and Room through their input events, so the name and position follow (followRoom)
+const moveTo = (a: number, r: number) => {
+  area.value = String(a)
+  setInput(room, String(r))
+}
 const roomButtons = ROOMS.map((r) => {
   const button = Object.assign(document.createElement('button'), {
     type: 'button',
@@ -318,8 +323,7 @@ const roomButtons = ROOMS.map((r) => {
     button.ariaLabel = `${button.textContent}, ${position.kind}`
   }
   button.addEventListener('click', () => {
-    area.value = String(r.area)
-    setInput(room, String(r.room))
+    moveTo(r.area, r.room)
     locationDialog.close()
   })
   return { ...r, button }
@@ -615,10 +619,12 @@ const storyOutput = byId<HTMLOutputElement>('story')
 const storyInput = inputFor('Location', 'Story')
 const storyCurrent = byId<HTMLOutputElement>('story-current')
 // "Elena joined the party at CARBO VILLAGE (3200)": the last story point reached, the guide's words where it has them
-const storyLabel = (at: number) => {
+// With allRooms, every room that sets it ("at X or Y"), for the Search story rows; else only the first, which is
+// where the player was
+const storyLabel = (at: number, allRooms = false) => {
   const point = storyPoint(at)
-  const room = point?.rooms[0]
-  const where = room ? placeName(...room) : 'no room'
+  const rooms = point?.rooms.slice(0, allRooms ? undefined : 1) ?? []
+  const where = rooms.length ? rooms.map((r) => placeName(...r)).join(' or ') : 'no room'
   const text = !point ? 'Before the story' : `${point.exact ? '' : 'After: '}${point.event ?? 'A scene'} at ${where}`
   return `${text} (${at.toString(16).toUpperCase().padStart(4, '0')})`
 }
@@ -626,10 +632,11 @@ const storyLabel = (at: number) => {
 // ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
 const storyDialog = byId<HTMLDialogElement>('story-dialog')
 const storyButtons = STORY.map(({ at }) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', textContent: storyLabel(at) })
+  const button = Object.assign(document.createElement('button'), { type: 'button', textContent: storyLabel(at, true) })
   button.addEventListener('click', () => {
     setInput(storyInput, String(at))
     storyDialog.close()
+    offerRooms()
   })
   return button
 })
@@ -637,6 +644,27 @@ byId('story-open').addEventListener(
   'click',
   searchPicker('story', storyButtons, (i) => STORY[i].at === storyInput.valueAsNumber),
 )
+// After picking a story point, a popup offers to move to a room that sets it: the one room/story pairing the game is
+// known to produce. Not when the save is in one already
+const storyMoveDialog = byId<HTMLDialogElement>('story-move-dialog')
+const offerRooms = () => {
+  const rooms = storyPoint(storyInput.valueAsNumber)?.rooms ?? []
+  if (!rooms.length || rooms.some(([a, r]) => a === area.valueAsNumber && r === room.valueAsNumber)) return
+  byId('story-rooms').replaceChildren(
+    ...rooms.map(([a, r]) => {
+      const button = Object.assign(document.createElement('button'), {
+        type: 'button',
+        textContent: `Go to ${placeName(a, r)}`,
+      })
+      button.addEventListener('click', () => {
+        moveTo(a, r)
+        storyMoveDialog.close()
+      })
+      return button
+    }),
+  )
+  storyMoveDialog.showModal()
+}
 const showStory = () => {
   storyOutput.value = storyCurrent.value = storyLabel(storyInput.valueAsNumber)
 }

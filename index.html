@@ -87,6 +87,15 @@
       <p class="warning">A bad spot or story point can leave you stuck: keep a copy of the original save.</p>
       <button type="button" class="picker-close">OK</button>
     </dialog>
+    <dialog id="story-move-dialog" class="window picker" aria-labelledby="story-move-title">
+      <h2 id="story-move-title">Move there too?</h2>
+      <p>
+        The game sets this story point in the rooms below, so the save is most likely to work in one of them. A guess
+        at the spot: its save point, else its entrance.
+      </p>
+      <div id="story-rooms" class="button-row"></div>
+      <button type="button" class="picker-close">Stay here</button>
+    </dialog>
     <dialog id="story-dialog" class="window picker" aria-label="Search story">
       <input id="story-search" type="search" placeholder="Search by event, place or number" autocomplete="off" />
       <div class="scroll-arrows"><div id="story-list" class="picker-list"></div></div>
