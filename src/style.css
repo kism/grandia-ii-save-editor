@@ -73,7 +73,8 @@ fieldset {
   background: linear-gradient(#1c1c5f99, #21495f99) padding-box;
   image-rendering: pixelated;
   margin: 6px;
-  padding: 0.5em 0.75em;
+  /* Tight, as the game packs its menus */
+  padding: 6px 12px;
   /* A variable so bitmapText.ts can draw it too (see html.bitmap-text below) */
   --text-shadow: 2px 2px #000;
   text-shadow: var(--text-shadow);
@@ -119,7 +120,7 @@ form:not([hidden]) {
   grid-template-columns: 1fr auto;
   gap: 1em;
   margin: 6px;
-  padding: 0.5em 0.75em;
+  padding: 6px 12px;
   /* A game window like the rest (.window), but opaque: the windows' gradient as the game shows it */
   border: 12px solid transparent;
   border-image: url("/ui/frame.png") 24 / 24px / 6px round;
@@ -128,13 +129,19 @@ form:not([hidden]) {
 }
 
 /* Floated so it sits inside the window instead of cutting into the frame */
+/* A window's title, over the game's bar: the frame's tube across the window, edge to edge inside the frame (out over
+   the window's padding), as the game's menus divide title from content */
 legend {
   float: left;
-  width: 100%;
+  /* In px, not em: a character's legend has font-size 0 (legend[style*="--name-row"]). 12px is the window's padding */
+  width: calc(100% + 24px);
   /* Including a portrait's padding (legend[data-face]), which would otherwise make the window wider than its column */
   box-sizing: border-box;
-  padding: 0;
-  margin-bottom: 0.25em;
+  /* Up into the window's top padding, so the title sits close under the frame as the game's do */
+  margin: -6px -12px 4px;
+  padding: 0 12px 2px;
+  border-bottom: 12px solid transparent;
+  border-image: url("/ui/tube.png") 0 0 12 / 0 0 12px repeat;
   color: #f8d850;
 }
 
@@ -144,7 +151,7 @@ fieldset label {
   justify-content: space-between;
   align-items: center;
   gap: 1em;
-  margin: 0.25em 0;
+  margin: 2px 0;
 }
 
 #story-row {
@@ -217,8 +224,8 @@ fieldset input[type="checkbox"] {
 /* Character portraits from the game, beside each character's name */
 legend[data-face] {
   line-height: 48px;
-  padding-left: 56px;
-  background: left center / 48px no-repeat;
+  padding-left: calc(12px + 56px);
+  background: 12px center / 48px no-repeat;
 }
 
 /* The game's drawn name (main.ts --name-row) instead of the text, which stays for screen readers and copying at
@@ -602,7 +609,12 @@ dialog.picker * {
 }
 
 .picker h2 {
-  margin: 0 0 0.5em;
+  /* Over the game's bar, as a window's legend */
+  /* Up into the window's top padding, so the title sits close under the frame as the game's do */
+  margin: -6px -12px 4px;
+  padding: 0 12px 2px;
+  border-bottom: 12px solid transparent;
+  border-image: url("/ui/tube.png") 0 0 12 / 0 0 12px repeat;
   font: inherit;
   color: #f8d850;
 }

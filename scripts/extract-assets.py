@@ -446,7 +446,9 @@ def assets(disc: Disc, out: Path) -> None:
     win = afs(disc.file('/WINDOW/F_WINTEX.AFS'))
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
     atlas = tex(2, palette(win[1]))
-    frame(atlas.crop((64, 16, 80, 28)), atlas.crop((48, 16, 60, 32))).save(out / 'frame.png')
+    tube = atlas.crop((64, 16, 80, 28))
+    frame(tube, atlas.crop((48, 16, 60, 32))).save(out / 'frame.png')
+    tube.save(out / 'tube.png')  # the bar under a window's title
     # The menus' background, an embossed emblem on purple stone, laid like bricks as the game does: each row half a tile
     # along. One tile then the next row's two halves, so CSS can repeat it
     tile = tex(6)
