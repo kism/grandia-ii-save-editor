@@ -52,10 +52,13 @@ const status = byId<HTMLParagraphElement>('status')
 const nameInput = byId<HTMLInputElement>('name')
 const downloadButton = form.querySelector('button') as HTMLButtonElement
 
-const frameLabels: (() => void)[] = []
+// Per-field UI that follows the input's value. Setting .value from code fires no event, so open() and the game limits
+// checkbox run these after they do
+const refresh: (() => void)[] = []
+const gameLimits = byId<HTMLInputElement>('game-limits')
 
 // One fieldset per group, one number input per field
-const inputs = FIELDS.map((f) => {
+const inputs = FIELDS.map((f, i) => {
   let group = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${f.group}"]`)
   if (!group) {
     group = document.createElement('fieldset')
@@ -64,6 +67,7 @@ const inputs = FIELDS.map((f) => {
     form.append(group)
   }
   const input = Object.assign(document.createElement('input'), {
+    id: `field-${i}`,
     type: 'number',
     min: '0',
     max: String(limit(f, true)),
@@ -80,20 +84,40 @@ const inputs = FIELDS.map((f) => {
       text.data = input.validity.valid ? `${f.name} (${formatFrames(input.valueAsNumber)})` : f.name
     }
     input.addEventListener('input', show)
-    // Setting .value from code fires no event, so open() calls this too
-    frameLabels.push(show)
+    refresh.push(show)
+  }
+  // Books and eggs: a have-it-or-not checkbox while game limits are on. The number input stays the value that is read
+  // and written; it comes back for a save that already holds more than one, so that shows as invalid, not clamped
+  if (f.gameMax === 1) {
+    const box = Object.assign(document.createElement('input'), { id: `field-${i}-box`, type: 'checkbox' })
+    label.append(box)
+    const sync = () => {
+      const useBox = gameLimits.checked && Number(input.value) <= 1
+      box.hidden = !useBox
+      input.hidden = useBox
+      box.checked = input.value === '1'
+      // The label names (and clicking it toggles) whichever is showing
+      label.htmlFor = useBox ? box.id : input.id
+    }
+    box.addEventListener('change', () => {
+      input.value = box.checked ? '1' : '0'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    input.addEventListener('input', sync)
+    refresh.push(sync)
   }
   return input
 })
 
 // "Game limits" checkbox: on, fields with a gameMax (books, eggs) cap at what regular play allows. The native max
 // flags values over it and blocks the download; write() checks again
-const gameLimits = byId<HTMLInputElement>('game-limits')
 gameLimits.addEventListener('change', () => {
   FIELDS.forEach((f, i) => {
     inputs[i].max = String(limit(f, gameLimits.checked))
   })
+  for (const r of refresh) r()
 })
+for (const r of refresh) r()
 
 // The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
 const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement
@@ -120,7 +144,7 @@ async function open(file: File) {
       inputs[i].defaultValue = inputs[i].value = String(read(view, f))
     })
     nameInput.defaultValue = nameInput.value = readName(view)
-    for (const show of frameLabels) show()
+    for (const r of refresh) r()
     downloadButton.classList.remove('changed')
     original = { ...opened, name: file.name }
     showIcon(view)

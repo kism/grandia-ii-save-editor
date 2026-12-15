@@ -121,6 +121,15 @@ fieldset input:invalid {
   border-color: #f04040;
 }
 
+/* Books and eggs while game limits are on (main.ts) */
+fieldset input[type="checkbox"] {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: #f8d850;
+  cursor: pointer;
+}
+
 /* Character portraits from the game, on the first of each character's two experience rows */
 label[data-face] {
   min-height: 48px;

@@ -64,7 +64,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
   bitmap text.
 - Item caps: 99 (more crashes the game when selling), always. Books and eggs also have `gameMax: 1` (regular play
   gives one of each), applied by `limit(f, gameLimits)` while the "Game limits" checkbox (`#game-limits`, on by
-  default) is ticked: `main.ts` sets each input's native `max` from it and passes it to `write()`.
+  default) is ticked: `main.ts` sets each input's native `max` from it and passes it to `write()`. While it's ticked,
+  each book and egg shows a checkbox instead of its number input; the hidden number input stays the value read and
+  written, and comes back (invalid) if a save already holds more than one.
 
 ## Conventions
 

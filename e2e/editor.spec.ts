@@ -44,15 +44,35 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   expect(out.readUInt16LE(0x46)).toBe(crc(out))
 })
 
-test('game limits allow one of each egg until the checkbox is turned off', async ({ page }) => {
+test('with game limits on, eggs are have-it-or-not checkboxes; off, they are numbers again', async ({ page }) => {
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   const limits = page.getByLabel(/Game limits/)
-  const egg = page.getByLabel('Holy Egg', { exact: true })
+  const eggBox = page.getByRole('checkbox', { name: 'Holy Egg' })
+  const eggNumber = page.getByRole('spinbutton', { name: 'Holy Egg' })
+  const download = async () => {
+    const event = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Download edited save' }).click()
+    return readFile(await (await event).path())
+  }
   await expect(limits).toBeChecked()
-  await egg.fill('2')
-  expect(await egg.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
-  // The browser's own validation stops the download
+  await expect(eggNumber).toBeHidden()
+  await expect(eggBox).not.toBeChecked()
+  // Clicking the name toggles it, like any checkbox label
+  await page.getByText('Holy Egg', { exact: true }).click()
+  await expect(eggBox).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Download edited save' })).toHaveClass(/changed/)
+  expect((await download())[0xd71]).toBe(1)
+
+  // Off: a number input up to 99, showing the same value
+  await limits.uncheck()
+  await expect(eggBox).toBeHidden()
+  await expect(eggNumber).toHaveValue('1')
+  await eggNumber.fill('2')
+  // Back on with 2: the number stays, flagged invalid, and the browser's validation stops the download
+  await limits.check()
+  await expect(eggBox).toBeHidden()
+  expect(await eggNumber.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
   let downloaded = false
   page.on('download', () => {
     downloaded = true
@@ -60,13 +80,8 @@ test('game limits allow one of each egg until the checkbox is turned off', async
   await page.getByRole('button', { name: 'Download edited save' }).click()
   await page.waitForTimeout(200)
   expect(downloaded).toBe(false)
-
   await limits.uncheck()
-  expect(await egg.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download edited save' }).click()
-  const out = await readFile(await (await download).path())
-  expect(out[0xd71]).toBe(2)
+  expect((await download())[0xd71]).toBe(2)
 })
 
 test("the tab shows the loaded save's icon, and the site's again after a bad file", async ({ page }) => {
