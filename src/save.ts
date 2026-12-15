@@ -14,10 +14,13 @@ import storyTable from './story.json' with { type: 'json' }
 // cramped spellings like "BlackQuartz Mail" included. The two debug items keep descriptive names.
 
 // frames: a count of 1/60 s frames, shown as h:mm:ss beside the input.
-// gameMax: the most regular play gives you, enforced unless the user turns that check off (main.ts); max always holds
+// gameMax: the most regular play gives you, enforced unless "Allow dangerous edits" (main.ts); max always holds
 // extra: an item past the hand-picked useful ones, shown only with "Show every item" (main.ts)
-// picker: a special move's or Mana Egg spell's id or level, set through main.ts's picker rather than a number row
-// slot: an equipment slot, holding the item type (4 weapon to 9 Mana Egg) as its record number (equipOptions); 0 empty
+// slot: an equipment slot, holding an item's record number (0 empty); slot is the item type it takes (4 weapon to 9
+// Mana Egg, equipOptions)
+// picker: set through one of main.ts's pickers (moves, egg magic, skill books, equipped skills, story), so its number
+// row stays hidden
+// bigEndian: stored big endian (story progress); everything else is little endian
 // f32: a float, any value from min to max (integers have min 0)
 export type Field = {
   group: string
@@ -171,8 +174,9 @@ export const expAgrees = (level: number, exp: number, remaining: number) =>
 export const CHARACTERS = ['Ryudo', 'Elena', 'Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']
 
 // Where the save puts you: area at 0xEB9, room at 0xEB8. Areas named in Cofeiini's guide; the disc has more (world
-// map and the like?) that it doesn't name. The player position (floats at 0x2E0) isn't edited, so a moved save can
-// start you somewhere odd: the editor hides this behind a warning
+// map and the like?) that it doesn't name. Moving puts the player (floats at 0x2E0) at the room's save point or
+// entrance where it has one (roomPosition); a bad spot can still leave you stuck, so the editor hides this behind a
+// warning
 export const AREAS: Record<number, string> = {
   32: 'Carbo Village',
   40: 'Garmia Tower',
@@ -236,9 +240,9 @@ export const roomPosition = (area: number, room: number) => {
   return door && ({ kind: 'entrance', at: door } as const)
 }
 
-// Every room on the disc, by area then room, with its name where it has one
+// Every room on the disc, by area then room
 export const ROOMS = Object.entries(maps as Record<string, number[]>).flatMap(([a, rooms]) =>
-  rooms.map((room) => ({ area: Number(a), room, name: roomName(Number(a), room) })),
+  rooms.map((room) => ({ area: Number(a), room })),
 )
 
 // Story progress: a big-endian u16 at 0xEBC that only goes up as the plot moves on. Cofeiini's guide lists some values,
@@ -746,8 +750,8 @@ export const FIELDS: Field[] = [
   ...bookSkills,
 ]
 
-export const NAME_OFFSET = 0x294
-export const NAME_LENGTH = 0x20
+const NAME_OFFSET = 0x294
+const NAME_LENGTH = 0x20
 // Past story progress (0xEBC, 2 bytes), the furthest anything the editor reads reaches. Real saves are 0x1200
 export const MIN_SIZE = 0xebe
 
@@ -840,9 +844,12 @@ export const limit = (f: Field, gameLimits: boolean) => (gameLimits ? (f.gameMax
 
 export function write(view: DataView, f: Field, value: number, gameLimits = true) {
   const whole = f.type !== 'f32'
-  if (!Number.isFinite(value) || (whole && !Number.isInteger(value)))
-    throw new RangeError(`${f.group} ${f.name}: ${value} out of range`)
-  if (value < (f.min ?? 0) || value > limit(f, gameLimits))
+  if (
+    !Number.isFinite(value) ||
+    (whole && !Number.isInteger(value)) ||
+    value < (f.min ?? 0) ||
+    value > limit(f, gameLimits)
+  )
     throw new RangeError(`${f.group} ${f.name}: ${value} out of range`)
   if (f.type === 'u8') view.setUint8(f.offset, value)
   else if (f.type === 'f32') view.setFloat32(f.offset, value, true)

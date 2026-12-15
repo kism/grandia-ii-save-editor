@@ -1,7 +1,6 @@
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
-import items from './items.json'
 import {
   ABILITIES,
   AREAS,
@@ -35,7 +34,6 @@ import {
   SKILLS,
   STORY,
   storyPoint,
-  storyProgress,
   updateCrc,
   write,
   writeName,
@@ -78,9 +76,17 @@ const status = byId<HTMLParagraphElement>('status')
 const nameInput = byId<HTMLInputElement>('name')
 const downloadButton = form.querySelector('button') as HTMLButtonElement
 
-// Per-field UI that follows the input's value. Setting .value from code fires no event, so open() and the game limits
-// checkbox run these after they do
+// Per-field UI that follows the input's value. Setting .value from code fires no event, so open() and the option
+// checkboxes run these after they do
 const refresh: (() => void)[] = []
+const refreshAll = () => {
+  for (const r of refresh) r()
+}
+// Sets an input as if typed: through its input event, so what follows it (and the download button) sees the change
+const setInput = (input: HTMLInputElement, value: string) => {
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
 // Each option's detail is its label's tooltip; on the checkbox too, so screen readers say it
 for (const option of document.querySelectorAll<HTMLLabelElement>('.option'))
   if (option.control) option.control.title = option.title
@@ -88,8 +94,6 @@ for (const option of document.querySelectorAll<HTMLLabelElement>('.option'))
 const dangerous = byId<HTMLInputElement>('dangerous')
 const allItems = byId<HTMLInputElement>('all-items')
 const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')
-// Which characters the loaded save has met (save.ts metCharacters)
-let met: string[] = []
 
 // An item's menu icon: cell `icon` of /ui/items.png (style.css .item-icon)
 const itemIcon = (icon: number) => {
@@ -100,6 +104,24 @@ const itemIcon = (icon: number) => {
   return span
 }
 
+// The game's lists have no scrollbar: a yellow arrow on the top or bottom edge of a list's .scroll-arrows wrapper says
+// there is more that way (style.css). Returns the update, for after the list changes or its dialog opens
+const scrollArrows = (list: HTMLElement) => {
+  const show = () => {
+    const { scrollTop, clientHeight, scrollHeight } = list
+    list.parentElement?.classList.toggle('more-above', scrollTop > 0)
+    list.parentElement?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
+  }
+  list.addEventListener('scroll', show)
+  return show
+}
+// Every picker dialog closes from its Close button, or a click on the backdrop (which lands on the dialog itself)
+for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog.picker')) {
+  dialog.querySelector('.picker-close')?.addEventListener('click', () => dialog.close())
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close()
+  })
+}
 // One fieldset per group, one number input per field
 let lastLabel: HTMLLabelElement | undefined
 const inputs = FIELDS.map((f, i) => {
@@ -138,7 +160,7 @@ const inputs = FIELDS.map((f, i) => {
   const label = document.createElement('label')
   lastLabel = label
   // The game's own item description (items.json) as a tooltip, and its menu icon: cell `icon` of /ui/items.png
-  const item = (items as Record<string, { description: string; icon: number }>)[`0x${f.offset.toString(16)}`]
+  const item = ITEMS[`0x${f.offset.toString(16)}`]
   if (item) label.title = item.description
   const text = document.createTextNode(f.name)
   label.append(text, input)
@@ -182,10 +204,7 @@ const inputs = FIELDS.map((f, i) => {
       // The label names (and clicking it toggles) whichever is showing
       label.htmlFor = useBox ? box.id : input.id
     }
-    box.addEventListener('change', () => {
-      input.value = box.checked ? '1' : '0'
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })
+    box.addEventListener('change', () => setInput(input, box.checked ? '1' : '0'))
     input.addEventListener('input', sync)
     refresh.push(sync)
   }
@@ -237,24 +256,6 @@ for (const c of CHARACTERS) {
 const area = inputFor('Location', 'Area')
 const room = inputFor('Location', 'Room')
 const locationGroup = form.querySelector('fieldset[data-group="Location"]') as HTMLFieldSetElement
-// The game's lists have no scrollbar: a yellow arrow on the top or bottom edge of a list's .scroll-arrows wrapper says
-// there is more that way (style.css). Returns the update, for after the list changes or its dialog opens
-const scrollArrows = (list: HTMLElement) => {
-  const show = () => {
-    const { scrollTop, clientHeight, scrollHeight } = list
-    list.parentElement?.classList.toggle('more-above', scrollTop > 0)
-    list.parentElement?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
-  }
-  list.addEventListener('scroll', show)
-  return show
-}
-// Every picker dialog closes from its Close button, or a click on the backdrop (which lands on the dialog itself)
-for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog.picker')) {
-  dialog.querySelector('.picker-close')?.addEventListener('click', () => dialog.close())
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close()
-  })
-}
 const labelText = (input: HTMLInputElement) => input.labels?.[0].firstChild as Text
 const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCase().padStart(2, '0')}` : '?')
 // "Search locations": a modal <dialog> (centred, Esc closes, the page behind it inert) with a search box over every
@@ -283,8 +284,7 @@ const roomButtons = ROOMS.map((r) => {
   }
   button.addEventListener('click', () => {
     area.value = String(r.area)
-    room.value = String(r.room)
-    room.dispatchEvent(new Event('input', { bubbles: true }))
+    setInput(room, String(r.room))
     locationDialog.close()
   })
   return { ...r, button }
@@ -341,15 +341,15 @@ for (const input of [area, room])
     followRoom()
     showLocation()
   })
-dangerous.addEventListener('change', () => {
-  if (dangerous.checked) return
+// Unticking "Allow dangerous edits" puts location and story back as loaded, so the hidden window can't hold a change
+const revertLocation = () => {
   for (const name of ['Story', 'Area', 'Room', 'X', 'Y', 'Z']) {
     const input = inputFor('Location', name)
     input.value = input.defaultValue
   }
-  // Through the form's input handler too, so the download button forgets the change
-  area.dispatchEvent(new Event('input', { bubbles: true }))
-})
+  // Through the input handlers too: the save point name follows, and the download button forgets the change
+  setInput(area, area.defaultValue)
+}
 refresh.push(showLocation, () => {
   shownRoomName = roomName(area.valueAsNumber, room.valueAsNumber)
   locationGroup.hidden = !dangerous.checked
@@ -364,8 +364,9 @@ const equipList = byId('equip-list')
 const showEquipArrows = scrollArrows(equipList)
 type Slot = { field: (typeof FIELDS)[number]; input: HTMLInputElement }
 let equipping = { character: 0, slots: [] as Slot[], slot: 0 }
-const itemRow = (record: number, text = itemByRecord(record)?.name ?? `Unknown item ${record}`) => {
+const itemRow = (record: number, text?: string) => {
   const item = itemByRecord(record)
+  text ??= item?.name ?? `Unknown item ${record}`
   const button = Object.assign(document.createElement('button'), { type: 'button', title: item?.description ?? '' })
   button.append(...(item ? [itemIcon(item.icon)] : []), text)
   return button
@@ -397,8 +398,7 @@ const showItems = () => {
       if (description) button.append(Object.assign(document.createElement('small'), { textContent: description }))
       button.ariaCurrent = record === input.valueAsNumber ? 'true' : null
       button.addEventListener('click', () => {
-        input.value = String(record)
-        input.dispatchEvent(new Event('input', { bubbles: true }))
+        setInput(input, String(record))
         showSlots()
         showItems()
       })
@@ -458,10 +458,6 @@ const choiceSelect = (
   select.addEventListener('change', () => onChange(select.value))
   return select
 }
-const setInput = (input: HTMLInputElement, value: string) => {
-  input.value = value
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-}
 const showSlotsDialog = (title: string, rows: HTMLElement[]) => {
   byId('slots-title').textContent = title
   slotsList.replaceChildren(...rows)
@@ -478,6 +474,7 @@ const slotRow = (...children: (Node | string)[]) => {
 // one the game wouldn't put there is labelled as such). Without, any ability of the kind
 const openSlots = (title: string, group: string, prefix: string, kind: 'moves' | 'magic' | 'skills', n: number) => {
   const names: Names = kind === 'skills' ? SKILLS : ABILITIES
+  const label = (a: number) => (a ? (names[a]?.name ?? `Unknown (${a})`) : 'None')
   const ids = FIELDS.flatMap((f, i) =>
     f.group === group && f.picker && f.name.startsWith(`${prefix} `) && !f.name.endsWith(' Level')
       ? [{ name: f.name, id: inputs[i], level: inputFor(group, `${f.name} Level`) }]
@@ -486,7 +483,6 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
   showSlotsDialog(
     title,
     ids.map(({ name, id, level }, j) => {
-      const label = (a: number) => (a ? (names[a]?.name ?? `Unknown (${a})`) : 'None')
       const options = abilityOptions(kind, n, j, !dangerous.checked)
       const choices = options.map((a): [string, string, string] => [String(a), label(a), names[a]?.description ?? ''])
       const current = id.valueAsNumber
@@ -514,7 +510,7 @@ const openSkills = (c: string) => {
     for (let j = 0; j < 6; j++) {
       const skill = SKILLS[inputFor('Skill Books', `${book} ${j + 1}`).value]
       const level = inputFor('Skill Books', `${book} ${j + 1} Level`).valueAsNumber
-      if (skill && (level > 0 || !!dangerous.checked))
+      if (skill && (level > 0 || dangerous.checked))
         choices.push([`${BOOK_RECORD + i}:${j}`, `${skill.name} Lv ${level} (${book})`, skill.description])
     }
   })
@@ -593,19 +589,17 @@ const showStorySelect = () => {
   )
   storySelect.value = String(at)
 }
-storySelect.addEventListener('change', () => {
-  storyInput.value = storySelect.value
-  storyInput.dispatchEvent(new Event('input', { bubbles: true }))
-})
+storySelect.addEventListener('change', () => setInput(storyInput, storySelect.value))
 const showStory = () => {
   storyOutput.value = storyLabel(storyInput.valueAsNumber)
 }
 storyInput.addEventListener('input', showStory)
 refresh.push(showStorySelect, showStory)
 
-// Spoiler protection: a character's window shows once the story has reached them (one Roan at a time), unless
-// unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download
+// Spoiler protection: a character's window shows once the story (as loaded) has reached them (one Roan at a time),
+// unless unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download
 refresh.push(() => {
+  const met = metCharacters(Number(storyInput.defaultValue))
   for (const c of CHARACTERS) {
     const group = form.querySelector(`fieldset[data-group="${c}"]`) as HTMLFieldSetElement
     group.hidden = hideSpoilers.checked && !met.includes(c) && !group.querySelector(':invalid')
@@ -615,16 +609,14 @@ refresh.push(() => {
 // Game limits, while "Allow dangerous edits" is off: fields with a gameMax (books, eggs) cap at what regular play
 // allows. The native max flags values over it and blocks the download; write() checks again
 dangerous.addEventListener('change', () => {
+  if (!dangerous.checked) revertLocation()
   FIELDS.forEach((f, i) => {
     inputs[i].max = String(limit(f, !dangerous.checked))
   })
-  for (const r of refresh) r()
+  refreshAll()
 })
-for (const r of refresh) r()
-for (const box of [allItems, hideSpoilers])
-  box.addEventListener('change', () => {
-    for (const r of refresh) r()
-  })
+for (const box of [allItems, hideSpoilers]) box.addEventListener('change', refreshAll)
+refreshAll()
 
 // The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
 const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement
@@ -651,8 +643,7 @@ async function open(file: File) {
       inputs[i].defaultValue = inputs[i].value = String(read(view, f))
     })
     nameInput.defaultValue = nameInput.value = readName(view)
-    met = metCharacters(storyProgress(view))
-    for (const r of refresh) r()
+    refreshAll()
     downloadButton.classList.remove('changed')
     original = { ...opened, name: file.name }
     showIcon(view)
