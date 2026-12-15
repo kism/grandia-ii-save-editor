@@ -20,8 +20,8 @@
 - [ ] King Roan: the guide has no story point for his return, so his window replaces Roan's from Roan's goodbye
   (0x62D4). Note the story progress (big-endian u16 at 0xEBC) of a save just after King Roan rejoins and use it in
   `save.ts` `JOINS`. Also: whether Tio or Mareg leave for good at some point, so they could hide again.
-- [ ] PC saves: the header keeps its own copies of the save point name at 0x12 and 0x70, which `writeName` leaves
-  alone. Rename a save point, and if the PC load menu still shows the old name, rewrite those too (`save.ts`).
+- [x] PC saves: the load menu shows a renamed save point, so it reads the name from the data, not the header's copies
+  at 0x12 and 0x70 (which `writeName` leaves alone).
 
 ## Fields from Cofeiini's guide (Steam, "Dissecting Grandia 2 save data for editing", in `dump/othersteam.txt`)
 
@@ -42,9 +42,9 @@
 - [x] Location: moving to a room puts the player on its save point (`src/save-points.json`, 52 rooms).
 - [x] Location: rooms without a save point use their first door's entrance (`src/entrances.json`, map script header
   slot 1). 223 of 255 rooms have a position; the world map and story scenes keep the old one.
-- [ ] Location: try entrance positions in game. Unknown: whether loading at a door spot triggers the exit or a
-  cutscene. The facing angle (entrance record +16) has no known save field; camera mode and rotation (0x2EC, 0x2F0)
-  may need setting too.
+- [x] Location: entrance positions load fine in the PC version (a few rooms tried): no exit or cutscene fires, and
+  the facing angle and camera (0x2EC, 0x2F0) didn't need setting. A room whose story trigger sits on its door could
+  still fire one.
 
 - [ ] Chest tracker: the guide's "Collected Items" sections list 375 pickups (chests and items lying about) as bits
   from 0x1004, each named with its room ("Treasure Chest (Witt Forest Path)", 0x1004 bit 5). Show per area what the
