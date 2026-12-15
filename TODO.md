@@ -60,6 +60,9 @@
 - [ ] Story progress in game: going back a little to replay a scene is probably fine; skipping ahead misses what the
   scenes give (party members at 0xFB4, items, boss flags), which is how the guide's soft-locks happen. Try both, and
   word the warning from what happens. Spoiler protection still follows the story as loaded, not as edited.
+  Found so far: skill books and Mana Eggs can be maxed at any point with enough coins, but special moves open for
+  upgrading as the story goes, and skipping ahead doesn't open them: probably boss flags, not the story counter. Find
+  which flags (diff saves from just before and after a boss).
 - [ ] Spoiler joins from the scripts: `JOINS` comes from the guide; the scripts that set each join point could
   confirm it, and find when King Roan rejoins (see "Check in the game" above).
 - [ ] Describe the other 244 story points: the text the script shows around each `09 08 00` write might name it.

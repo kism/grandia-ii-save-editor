@@ -106,7 +106,12 @@ def pvr(chunk: bytes, pal: list | None) -> Image.Image:
         book, body = struct.unpack_from('<1024H', body), body[2048:]
 
     def level(n: int) -> bytes:
-        return body[len(body) - n :] if fmt in (2, 4, 6, 8) else body[:n]
+        # Mipmapped VQ can be padded after its full-size level, so count past the smaller ones instead: one index byte
+        # per 2x2 block from 2x2 up, after a single byte for the 1x1 (the menu background, F_WINTEX entry 6)
+        if fmt == 4:
+            at = 1 + sum((w // 2 >> k) ** 2 for k in range(1, w.bit_length() - 1))
+            return body[at : at + n]
+        return body[len(body) - n :] if fmt in (2, 6, 8) else body[:n]
 
     tw = untwiddle(w, h)
     if fmt in (1, 2, 0xD):  # twiddled 16 bit
@@ -442,7 +447,7 @@ def assets(disc: Disc, out: Path) -> None:
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
     atlas = tex(2, palette(win[1]))
     frame(atlas.crop((64, 16, 80, 28)), atlas.crop((48, 16, 60, 32))).save(out / 'frame.png')
-    tex(6).save(out / 'window.png')  # slate stone window fill
+    tex(6).save(out / 'window.png')  # the menus' background: an embossed emblem on purple stone
     tex(ITEM_ICONS, palette(win[0])).crop((0, 0, 26 * 9, 26 * 6)).save(out / 'items.png')
     # The yellow arrows the menus put on a list's top and bottom edge while it has more above or below
     menu = tex(9, palette(win[0]))
