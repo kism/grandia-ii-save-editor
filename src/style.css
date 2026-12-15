@@ -369,18 +369,26 @@ html.bitmap-text * {
   background: #202860;
 }
 
-/* The game's VMU icon: a room with a save point, so a position (main.ts); rows without one keep its space */
-.save-point-icon,
+/* Where picking a room puts you (main.ts): the game's VMU for a save point, its figure on a pad for an entrance.
+   Rows without either keep the space */
+.position-icon,
 #location-list button::before {
   display: inline-block;
-  width: 18px;
+  width: 24px;
   height: 24px;
   vertical-align: middle;
+  background: center / contain no-repeat;
+  image-rendering: pixelated;
 }
 
-.save-point-icon,
-#location-list button.has-point::before {
-  background: url("/ui/save-point.png");
+.position-icon.save-point,
+#location-list button.save-point::before {
+  background-image: url("/ui/save-point.png");
+}
+
+.position-icon.entrance,
+#location-list button.entrance::before {
+  background-image: url("/ui/entrance.png");
 }
 
 #location-list button::before {

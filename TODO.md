@@ -29,9 +29,10 @@
 
 - [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
 - [x] Location: moving to a room puts the player on its save point (`src/save-points.json`, 52 rooms).
-- [ ] Location: a position for rooms without a save point: inns (9, saved through the innkeeper; Carbo Inn's real
-  save stands at 560.87, 75, 178.4) and the rest, from a door's entry spot. Map script header slot 1 has 32-byte
-  records (1 in the Room of Chaos, 4 in Carbo Inn) that may be entrances. Camera mode and rotation (0x2EC, 0x2F0)
+- [x] Location: rooms without a save point use their first door's entrance (`src/entrances.json`, map script header
+  slot 1). 223 of 255 rooms have a position; the world map and story scenes keep the old one.
+- [ ] Location: try entrance positions in game. Unknown: whether loading at a door spot triggers the exit or a
+  cutscene. The facing angle (entrance record +16) has no known save field; camera mode and rotation (0x2EC, 0x2F0)
   may need setting too.
 
 Left out on purpose: plot events, party members and boss flags (the guide says they soft-lock or crash),

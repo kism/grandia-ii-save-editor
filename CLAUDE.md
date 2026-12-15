@@ -79,21 +79,20 @@ First Playwright run: `pnpm exec playwright install chromium`.
   Dreamcast's are compressed in an unknown LZ variant). A map's first non-exit text label is its name, the one the
   game writes as the save point name: every real save matches, and `tests/file.test.ts` checks it. Moving the
   location renames the save point to the new room, unless the name was already something else.
-- Save points: `src/save-points.json` (`savePoint` in `save.ts`, extract script `save_points()`). A map script's
-  header is (count, offset) pairs; slot 19 lists placed objects (32 bytes: u16 id, u16 kind, f32 x y z) and kind 6 is
-  the save point: once in each of the 52 rooms whose script has the "Save Game" menu, in no other room. The other 9
-  rooms with that menu are inns (the innkeeper saves), so they have no point. Moving to a room with one sets X/Y/Z to
-  it; elsewhere the position stays. Real saves stand within 100 units of theirs (`tests/file.test.ts`). The location
-  search marks these rooms with "save point" in their `aria-label` (which the search also matches) and `.has-point`, which shows the menu's VMU icon
-  (`public/ui/save-point.png`, F_WINTEX entry 7; 💾 in the boring sheet), explained by a hint line above the list.
-  "Search locations" (`#location-open`) opens `#location-dialog`, a modal `<dialog>` (the browser centres it, Esc
-  and a backdrop click close it) with a search box over a button per room in `ROOMS`: "CARBO INN, Carbo Village
-  (32:16, 0x20:0x10)": the area's name only when the room's doesn't contain it, and the numbers, since many rooms
-  share a name. Every word typed must match; Enter picks the first. Picking sets
-  Area and Room through their input events. Like the game's lists it has no scrollbar: `showArrows` sets `more-above`/`more-below` on
-  its `.scroll-arrows` wrapper, which shows the menu's yellow arrows (`public/ui/arrow-up.png`/`arrow-down.png`, from
-  F_WINTEX entry 9) on its top and bottom edges. An open modal sits above the bitmap-text canvas, so `bitmapText.ts` skips
-  anything inside a `<dialog>` and the dialog shows its own WOFF text (`style.css`).
+- Positions: moving to a room sets X/Y/Z from `roomPosition` in `save.ts` (main.ts `followRoom`): its save point,
+  else its entrance, else nothing (the world map and story scenes, 32 rooms). Going back to the room the save loaded
+  in restores the loaded position (so unticking reverts it). Both come from the PC map scripts, whose header is
+  (count, offset) pairs:
+  - `src/save-points.json` (`savePoint`, extract script `save_points()`): slot 19 lists placed objects (32 bytes: u16
+    id, u16 kind, f32 x y z) and kind 6 is the save point, once in each of the 52 rooms whose script has the "Save
+    Game" menu and in no other room. The other 9 rooms with that menu are inns (the innkeeper saves). Real saves stand
+    within 100 units of theirs (`tests/file.test.ts`).
+  - `src/entrances.json` (`entrance`, extract script `entrances()`): slot 1 lists where you appear coming from each
+    source room (u16 source, u16 0, f32 x y z, f32 facing, f32 camera, i16 i16 i32 flags); the first door (flags <0,
+    0|1, -1, not at the origin) is taken. The rest look like cutscene spawns. Untested in game.
+  - The location search shows each row's kind as an icon (`.save-point`: the menu's VMU, `public/ui/save-point.png`;
+    `.entrance`: its figure on a pad, `public/ui/entrance.png`, both from F_WINTEX entry 7; 💾 and 🚪 in the boring
+    sheet), names it in the row's `aria-label` (which the search also matches), and explains both above the list.
 - Input widths: `main.ts` sets `--digits` on each number input from its field's `max` (2 for items, 10 for u32), and
   both sheets size `fieldset input` from it. The save point name fills the row instead. `AREAS` in `save.ts` names the guide's areas;
   `src/maps.json` (extract script `maps()`, from the disc's `/MAP/AAAARR.AFS` names: area, room in hex) lists every

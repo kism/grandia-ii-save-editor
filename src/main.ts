@@ -22,7 +22,7 @@ import {
   remainingExp,
   roomExists,
   roomName,
-  savePoint,
+  roomPosition,
   storyProgress,
   updateCrc,
   write,
@@ -230,11 +230,12 @@ const roomButtons = ROOMS.map((r) => {
     type: 'button',
     textContent: `${placeName(r.area, r.room)} (${r.area}:${r.room}, ${hex(r.area)}:${hex(r.room)})`,
   })
-  // A save point gives the room a position to put the player at (followRoom): the row shows the VMU icon, and
-  // "save point" is still searchable and read out
-  if (savePoint(r.area, r.room)) {
-    button.classList.add('has-point')
-    button.ariaLabel = `${button.textContent}, save point`
+  // A room with a position to put the player at (followRoom) shows its kind's icon; the kind is still searchable and
+  // read out
+  const position = roomPosition(r.area, r.room)
+  if (position) {
+    button.classList.add(position.kind.replace(' ', '-'))
+    button.ariaLabel = `${button.textContent}, ${position.kind}`
   }
   button.addEventListener('click', () => {
     area.value = String(r.area)
@@ -288,15 +289,19 @@ const showLocation = () => {
   )
 }
 let shownRoomName: string | undefined
-// The player goes to the new room's save point, if it has one: the one spot known to be standable there
+// The player goes to the new room's save point, else its entrance: spots the game itself puts you on
 const position = ['X', 'Y', 'Z'].map((axis) => inputFor('Location', axis))
 const followRoom = () => {
   const name = roomName(area.valueAsNumber, room.valueAsNumber)
   if (name && nameInput.value === shownRoomName) nameInput.value = name
   shownRoomName = name ?? shownRoomName
-  savePoint(area.valueAsNumber, room.valueAsNumber)?.forEach((v, i) => {
-    position[i].value = String(v)
-  })
+  // Back in the room the save loaded in (as unticking does): back to the spot it had
+  if (area.value === area.defaultValue && room.value === room.defaultValue)
+    for (const input of position) input.value = input.defaultValue
+  else
+    roomPosition(area.valueAsNumber, room.valueAsNumber)?.at.forEach((v, i) => {
+      position[i].value = String(v)
+    })
 }
 for (const input of [area, room])
   input.addEventListener('input', () => {

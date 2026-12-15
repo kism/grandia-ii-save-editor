@@ -337,9 +337,10 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await expect(arrows).not.toHaveClass(/more-above/)
   await dialog.locator('#location-list').evaluate((e) => e.scrollBy(0, 300))
   await expect(arrows).toHaveClass(/more-above/)
-  // Rooms with a save point, which picking also moves the player to, carry the VMU icon
-  await expect(rows.filter({ hasText: '0xA4:0xF4' })).toHaveClass(/has-point/)
-  await expect(rows.filter({ hasText: '0x20:0x10' })).not.toHaveClass(/has-point/)
+  // Each row shows where picking it puts the player: the save point (VMU icon), else the entrance, else nowhere
+  await expect(rows.filter({ hasText: '0xA4:0xF4' })).toHaveClass(/save-point/)
+  await expect(rows.filter({ hasText: '0x20:0x10' })).toHaveClass(/entrance/)
+  await expect(rows.filter({ hasText: '0x10:0x00' })).not.toHaveClass(/save-point|entrance/)
   await page.getByPlaceholder(/Search by name/).fill('save point chaos')
   await expect(rows.filter({ visible: true })).toHaveCount(4)
   await page.getByPlaceholder(/Search by name/).fill('granas church')

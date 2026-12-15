@@ -114,9 +114,14 @@ form button.changed {
   text-align: left;
 }
 
-#location-list button.has-point::before,
-.save-point-icon::before {
+#location-list button.save-point::before,
+.position-icon.save-point::before {
   content: "💾 ";
+}
+
+#location-list button.entrance::before,
+.position-icon.entrance::before {
+  content: "🚪 ";
 }
 
 #location-list button[aria-current="true"] {

@@ -54,8 +54,9 @@
     <dialog id="location-dialog" class="window" aria-label="Search locations">
       <input id="location-search" type="search" placeholder="Search by name, area or number" autocomplete="off" />
       <p class="location-hint">
-        <span class="save-point-icon" aria-hidden="true"></span> Save point: picking the room puts you on it. Numbers
-        are area:room.
+        Picking a room puts you on its <span class="position-icon save-point" aria-hidden="true"></span> save point,
+        or else at its <span class="position-icon entrance" aria-hidden="true"></span> entrance. Rooms without either
+        (world map, story scenes) keep your spot. Numbers are area:room.
       </p>
       <div class="scroll-arrows"><div id="location-list"></div></div>
       <button type="button" id="location-close">Close</button>

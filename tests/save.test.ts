@@ -21,6 +21,7 @@ import {
   remainingExp,
   roomExists,
   roomName,
+  roomPosition,
   savePoint,
   storyProgress,
   swapWords,
@@ -153,6 +154,11 @@ describe('save', () => {
     // Save points: the Room of Chaos has one; Carbo Inn saves through the innkeeper
     expect(savePoint(0xa4, 0xf4)).toEqual([-2600, 100, 600])
     expect(savePoint(0x20, 0x10)).toBeUndefined()
+    // Where moving there puts you: a save point first, else the first door (Carbo Inn's, from the village, on the inn
+    // floor), else nowhere (the world map)
+    expect(roomPosition(0xa4, 0xf4)).toEqual({ kind: 'save point', at: [-2600, 100, 600] })
+    expect(roomPosition(0x20, 0x10)).toEqual({ kind: 'entrance', at: [400, 75, 292] })
+    expect(roomPosition(0x10, 0x00)).toBeUndefined()
     for (const area of Object.keys(AREAS))
       expect(roomExists(Number(area), 0x00) || roomExists(Number(area), 0x01)).toBe(true)
   })

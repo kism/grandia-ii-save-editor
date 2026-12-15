@@ -335,6 +335,28 @@ def save_points(pc: Path) -> dict[str, list[float]]:
     return out
 
 
+ENTRANCES = 1  # map script header slot of its entrances: 32 bytes each, see entrances()
+
+
+def entrances(pc: Path) -> dict[str, list[float]]:
+    """A spot to stand in each room, for src/entrances.json: where its first door puts you. Slot ENTRANCES records are
+    u16 source room (where you came from, or a warp number), u16 0, f32 x y z, f32 facing, f32 camera, then i16 i16 i32
+    flags. Doors end in flags (<0, 0|1, -1); the rest look like cutscene spawns (some below the floor), so only a door
+    is taken, and not one at the origin (only unnamed cutscene rooms have those). No world map rooms."""
+    out = {}
+    for mdt in sorted((pc / 'data' / 'afs' / 'map').glob('*/*.mdt')):
+        key, data = mdt.stem.upper(), mdt.read_bytes()
+        if not re.fullmatch(r'[0-9A-F]{4}', key) or len(data) < 0x100:
+            continue
+        count, at = struct.unpack_from('<2I', data, ENTRANCES * 8)
+        for k in range(count):
+            _, _, x, y, z, _, _, kind, _, end = struct.unpack_from('<HHfffffhhi', data, at + 32 * k)
+            if kind < 0 and end == -1 and (x, y, z) != (0, 0, 0):
+                out[key] = [x, y, z]
+                break
+    return out
+
+
 def assets(disc: Disc, out: Path) -> None:
     win = afs(disc.file('/WINDOW/F_WINTEX.AFS'))
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
@@ -347,6 +369,8 @@ def assets(disc: Disc, out: Path) -> None:
     menu.crop((149, 103, 180, 133)).save(out / 'arrow-down.png')
     # The menu's VMU, marking the rooms in the location search whose save point gives a position
     tex(7, palette(win[0])).crop((4, 209, 22, 233)).save(out / 'save-point.png')
+    # and its figure on a pad, marking those placed at an entrance instead
+    tex(7, palette(win[0])).crop((206, 1, 234, 33)).save(out / 'entrance.png')
     faces = afs(disc.file('/WINDOW/F_FACE_G.AFS'))
     for name, (k, n) in FACES.items():
         e = faces[k]
@@ -378,3 +402,5 @@ if __name__ == '__main__':
             (out.parent.parent / 'src' / 'room-names.json').write_text(json.dumps(names, indent=1) + '\n')
             points = save_points(Path(sys.argv[2]))
             (out.parent.parent / 'src' / 'save-points.json').write_text(json.dumps(points) + '\n')
+            doors = entrances(Path(sys.argv[2]))
+            (out.parent.parent / 'src' / 'entrances.json').write_text(json.dumps(doors) + '\n')

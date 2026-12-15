@@ -1,3 +1,4 @@
+import entrances from './entrances.json' with { type: 'json' }
 import maps from './maps.json' with { type: 'json' }
 import roomNames from './room-names.json' with { type: 'json' }
 import savePoints from './save-points.json' with { type: 'json' }
@@ -137,6 +138,19 @@ export const roomName = (area: number, room: number): string | undefined =>
 // one; inns save through the innkeeper instead and have none
 export const savePoint = (area: number, room: number): number[] | undefined =>
   (savePoints as Record<string, number[]>)[roomKey(area, room)]
+
+// Where a room's first door puts you (extract script entrances()): a spot to stand in 210 rooms
+export const entrance = (area: number, room: number): number[] | undefined =>
+  (entrances as Record<string, number[]>)[roomKey(area, room)]
+
+// Where moving to a room puts the player: its save point, else its entrance. 223 of the 255 rooms; the rest are the
+// world map and story scenes, where the position is left alone
+export const roomPosition = (area: number, room: number) => {
+  const point = savePoint(area, room)
+  if (point) return { kind: 'save point', at: point } as const
+  const door = entrance(area, room)
+  return door && ({ kind: 'entrance', at: door } as const)
+}
 
 // Every room on the disc, by area then room, with its name where it has one
 export const ROOMS = Object.entries(maps as Record<string, number[]>).flatMap(([a, rooms]) =>
