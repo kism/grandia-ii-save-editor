@@ -20,6 +20,8 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   await page.locator('#file').setInputFiles(upload('GRANDIA2_000.VMS', save))
   await expect(page.locator('#status')).toHaveText('Loaded GRANDIA2_000.VMS')
   await expect(page.getByText('Play Time (13:26:04)')).toBeVisible()
+  // The fixture's story progress, 0x9A4C: a point set in New Valmar that the guide doesn't describe
+  await expect(page.locator('#story')).toHaveText(/^A scene at .+ \(9A4C\)$/)
 
   const gold = page.getByLabel('Gold', { exact: true })
   await expect(gold).toHaveValue('68')

@@ -33,6 +33,7 @@ import {
   roomName,
   roomPosition,
   SKILLS,
+  storyPoint,
   storyProgress,
   updateCrc,
   write,
@@ -566,6 +567,17 @@ form.querySelector('fieldset[data-group="Skill Books"]')?.append(
   }),
 )
 
+// Story progress, read only: the last story point reached, named by the guide where it can be, and the room that
+// sets it. Only ever what the player has already seen, so no spoiler
+const storyOutput = byId<HTMLOutputElement>('story')
+const showStory = (progress: number) => {
+  const point = storyPoint(progress)
+  const room = point?.rooms[0]
+  const where = room ? placeName(...room) : 'no room'
+  const text = !point ? 'Before the story' : `${point.exact ? '' : 'After: '}${point.event ?? 'A scene'} at ${where}`
+  storyOutput.value = `${text} (${progress.toString(16).toUpperCase().padStart(4, '0')})`
+}
+
 // Spoiler protection: a character's window shows once the story has reached them (one Roan at a time), unless
 // unticked. A window holding an invalid value shows anyway, so the browser can point at what blocks the download
 refresh.push(() => {
@@ -615,6 +627,7 @@ async function open(file: File) {
     })
     nameInput.defaultValue = nameInput.value = readName(view)
     met = metCharacters(storyProgress(view))
+    showStory(storyProgress(view))
     for (const r of refresh) r()
     downloadButton.classList.remove('changed')
     original = { ...opened, name: file.name }

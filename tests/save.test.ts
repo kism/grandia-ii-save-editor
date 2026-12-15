@@ -23,6 +23,7 @@ import {
   roomName,
   roomPosition,
   savePoint,
+  storyPoint,
   storyProgress,
   swapWords,
   updateCrc,
@@ -140,6 +141,23 @@ describe('save', () => {
     // Roan says goodbye to become king
     expect(metCharacters(0x62d4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Mareg', 'King Roan'])
     expect(metCharacters(0x9ac4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Tio', 'Mareg', 'King Roan'])
+  })
+
+  it('names story points from the map scripts that set them, and the guide', () => {
+    expect(storyPoint(0x3200)).toEqual({
+      at: 0x3200,
+      rooms: [
+        [0x20, 0x00],
+        [0x20, 0x10],
+      ],
+      event: 'Elena joined the party',
+      exact: true,
+    })
+    // Between two points: the last one reached; before a new game's first (10000), none
+    expect(storyPoint(0x3201)).toMatchObject({ at: 0x3200, exact: false })
+    expect(storyPoint(9999)).toBeUndefined()
+    // Every character's join point is one the scripts set
+    for (const at of [0x3200, 0x3520, 0x35e8, 0x3d54, 0x62d4, 0x6338]) expect(storyPoint(at)?.exact).toBe(true)
   })
 
   it('knows which rooms exist from the map files on the disc, and names every area the guide does', () => {

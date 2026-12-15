@@ -61,6 +61,12 @@ First Playwright run: `pnpm exec playwright install chromium`.
   character windows show, from the guide's join points. Only one Roan: King Roan's window replaces Roan's from Roan's
   goodbye (0x62D4). "Hide spoilers" (`#hide-spoilers`, on by default) turns it off; a window
   holding an invalid value shows anyway. The test fixture sits late in the story so every window shows.
+- Story progress is that one counter: map scripts set script variable 8 with `09 08 00 <u16>` and test it as ranges
+  (`09 08 a0 <from> 09 08 c0 <to>`, from <= it < to). `src/story.json` (`storyPoint` in `save.ts`, extract script
+  `story_points()`) lists the 388 values set (10000 a new game to 41800), each with the rooms that set it (nearly
+  always one) and, for 144, the guide's "Plot Events" description (read from `dump/othersteam.txt` if present).
+  Metadata's read-only Story row shows the last point reached and its room. Every real save sits on one, and every
+  `JOINS` value is one.
 - HP, MP and SP: `FIELDS` lists the value before its "Max", and `main.ts` puts the "Max" input on the value's row as
   "HP value / max", each input with its own `aria-label`.
 - `MIN_SIZE` covers everything the editor reads, up to story progress at 0xEBC.

@@ -6,6 +6,7 @@ import maps from './maps.json' with { type: 'json' }
 import roomNames from './room-names.json' with { type: 'json' }
 import savePoints from './save-points.json' with { type: 'json' }
 import skillTable from './skills.json' with { type: 'json' }
+import storyTable from './story.json' with { type: 'json' }
 
 // Offsets from Retro-Game-Save-Documentation/dreamcast/grandia-ii, and Cofeiini's Steam guide "Dissecting Grandia 2
 // save data for editing" (character stats, Hard Mode, every item). All integers are little endian.
@@ -244,6 +245,18 @@ export const ROOMS = Object.entries(maps as Record<string, number[]>).flatMap(([
 // history: King Roan's is the one that can come back.
 // ponytail: King Roan's own return isn't in the guide, so he shows from Roan's goodbye; find it if that spoils much
 export const storyProgress = (view: DataView) => view.getUint16(0xebc, false)
+// The story is that one counter: every value the map scripts set it to (story.json, 388 of them), with the rooms that
+// set it (area, room) and the guide's description where it has one. storyPoint is the last one reached: `exact` when
+// the save sits on it, as every real save does
+const STORY = storyTable.map(({ at, rooms, event }: { at: number; rooms: string[]; event?: string }) => ({
+  at,
+  rooms: rooms.map((key) => [Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)] as const),
+  event,
+}))
+export const storyPoint = (progress: number) => {
+  const point = STORY.findLast((p) => p.at <= progress)
+  return point && { ...point, exact: point.at === progress }
+}
 const JOINS: Record<string, number> = {
   Ryudo: 0,
   Elena: 0x3200,

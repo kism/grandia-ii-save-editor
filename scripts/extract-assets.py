@@ -359,6 +359,28 @@ def room_names(pc: Path) -> dict[str, str]:
     return out
 
 
+STORY = re.compile(rb'\x09\x08\x00(..)', re.S)  # map script op: story progress (script variable 8) = u16
+GUIDE = Path(__file__).parent.parent / 'dump' / 'othersteam.txt'  # Cofeiini's Steam guide, gitignored
+
+
+def story_points(pc: Path) -> list[dict]:
+    """Every story point, for src/story.json: the story is one counter (save 0xEBC, big endian), script variable 8,
+    which map scripts set with 09 08 00 <u16> and test as ranges (09 08 a0 <from> 09 08 c0 <to>: from <= it < to). Each
+    value with the rooms whose scripts set it (nearly always one), and the description Cofeiini's guide gives for some
+    of them ("Plot Events"), if dump/othersteam.txt is there."""
+    rooms: dict[int, set[str]] = {}
+    for mdt in sorted((pc / 'data' / 'afs' / 'map').glob('*/*.mdt')):
+        if re.fullmatch(r'[0-9A-F]{4}', mdt.stem.upper()):
+            for m in STORY.finditer(mdt.read_bytes()):
+                rooms.setdefault(struct.unpack('<H', m.group(1))[0], set()).add(mdt.stem.upper())
+    events = {}
+    if GUIDE.exists():
+        text = GUIDE.read_text()
+        section = text[text.index('Data - Plot Events\n') : text.index('Data - Party Members\n')]
+        events = {int(a + b, 16): e for a, b, e in re.findall(r'^    ([0-9A-F]{2}) ([0-9A-F]{2}) = (.*)$', section, re.M)}
+    return [{'at': v, 'rooms': sorted(rooms[v])} | ({'event': events[v]} if v in events else {}) for v in sorted(rooms)]
+
+
 PLACED = 19  # map script header slot (count, offset) of its placed objects: 32 bytes each, u16 id, u16 kind, x y z
 SAVE_POINT = 6  # the placed-object kind of a save point
 
@@ -452,3 +474,5 @@ if __name__ == '__main__':
             (out.parent.parent / 'src' / 'save-points.json').write_text(json.dumps(points) + '\n')
             doors = entrances(Path(sys.argv[2]))
             (out.parent.parent / 'src' / 'entrances.json').write_text(json.dumps(doors) + '\n')
+            story = story_points(Path(sys.argv[2]))
+            (out.parent.parent / 'src' / 'story.json').write_text(json.dumps(story, indent=1) + '\n')

@@ -50,7 +50,15 @@
   map scripts (slot 19 placed objects next to the save point's kind 6?) to get every chest with its room and contents.
   Bit order: check whether the guide's "bit 1" is the low bit against a save before and after opening one chest.
 
-Left out on purpose: plot events, party members and boss flags (the guide says they soft-lock or crash), the name at
+- [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
+- [ ] Story progress picker: let it move only between those 388 points, behind a warning like Edit location's. Going
+  back a little to replay a scene is probably fine; skipping ahead misses what the scenes give (party members at
+  0xFB4, items, boss flags), which is how the guide's soft-locks happen. Try in game first.
+- [ ] Spoiler joins from the scripts: `JOINS` comes from the guide; the scripts that set each join point could
+  confirm it, and find when King Roan rejoins (see "Check in the game" above).
+- [ ] Describe the other 244 story points: the text the script shows around each `09 08 00` write might name it.
+
+Left out on purpose: plot events (edited), party members and boss flags (the guide says they soft-lock or crash), the name at
 +0x00 (unused).
 
 ## Known shortcuts (`ponytail:` comments)
