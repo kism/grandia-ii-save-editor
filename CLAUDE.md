@@ -67,7 +67,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
 - `src/items.json`: the game's item table (name, description, type byte, keyed by save offset), ripped from
   `/WINDOW/XLS_DATA.AFS` entry 7 by `scripts/extract-assets.py` `items()`: 80-byte records, each item's count at
   0xAB4 + its record number. `tests/items.test.ts` holds `FIELDS` to it: one field per item, the game's names (except
-  the two debug items), and each group matching the type byte. `main.ts` shows each description as the row's tooltip.
+  the two debug items), and each group matching the type byte. `main.ts` shows each description as the row's tooltip,
+  and its menu icon (`icon`, the record's byte 62) as a `.item-icon` cell of `public/ui/items.png`: the top left of
+  `/WINDOW/F_WINTEX.AFS` entry 10 (palette entry 0), 26px cells, 9 to a row.
 - Location: area (0xEB9) and room (0xEB8), in a window shown only while "Edit location" (`#edit-location`) is
   ticked, with a warning, since the player position isn't moved with them. Unticking puts both back as loaded, so the
   hidden window can't hold a change, and only a changed room is checked (an unlisted room a save loads in is fine).

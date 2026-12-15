@@ -3,7 +3,7 @@ import items from '../src/items.json'
 import { FIELDS } from '../src/save'
 
 // src/items.json is the game's item table, ripped from the disc by scripts/extract-assets.py
-const table = items as Record<string, { name: string; description: string; type: number }>
+const table = items as Record<string, { name: string; description: string; type: number; icon: number }>
 const ITEM_GROUPS = [
   'Consumables',
   'Weapons',
@@ -42,5 +42,10 @@ describe('items, against the game disc', () => {
 
   it('puts each item in the group its type says', () => {
     for (const f of itemFields) expect(TYPES[f.group], `${f.name} (${f.group})`).toContain(table[key(f.offset)].type)
+  })
+
+  it("has a menu icon on public/ui/items.png's 9 x 6 cells for every item", () => {
+    for (const f of itemFields) expect(table[key(f.offset)].icon, f.name).toBeGreaterThan(0)
+    for (const f of itemFields) expect(table[key(f.offset)].icon, f.name).toBeLessThan(9 * 6)
   })
 })

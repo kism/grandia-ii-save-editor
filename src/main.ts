@@ -110,11 +110,18 @@ const inputs = FIELDS.map((f, i) => {
   }
   const label = document.createElement('label')
   lastLabel = label
-  // The game's own item description (items.json) as a tooltip
-  const item = (items as Record<string, { description: string }>)[`0x${f.offset.toString(16)}`]
+  // The game's own item description (items.json) as a tooltip, and its menu icon: cell `icon` of /ui/items.png
+  const item = (items as Record<string, { description: string; icon: number }>)[`0x${f.offset.toString(16)}`]
   if (item) label.title = item.description
   const text = document.createTextNode(f.name)
   label.append(text, input)
+  if (item?.icon) {
+    const icon = Object.assign(document.createElement('span'), { className: 'item-icon' })
+    icon.ariaHidden = 'true'
+    icon.style.setProperty('--icon-x', String(item.icon % 9))
+    icon.style.setProperty('--icon-y', String(Math.floor(item.icon / 9)))
+    label.prepend(icon)
+  }
   group.append(label)
   if (f.frames) {
     const show = () => {

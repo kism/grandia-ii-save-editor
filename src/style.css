@@ -116,6 +116,21 @@ fieldset label {
 }
 
 /* Extra items (main.ts): display: flex above would show them through the hidden attribute */
+/* An item's menu icon (main.ts), from the game's 9-wide sheet of 26px cells; the name then sits next to it and the
+   input is pushed right */
+.item-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-right: -0.5em;
+  background: url("/ui/items.png") calc(var(--icon-x) * -26px) calc(var(--icon-y) * -26px);
+  image-rendering: pixelated;
+}
+
+fieldset label:has(.item-icon) {
+  justify-content: flex-start;
+}
+
 fieldset label[hidden] {
   display: none;
 }
@@ -214,6 +229,11 @@ form button.changed {
   height: 1em;
   margin: 0;
   accent-color: #f8d850;
+}
+
+/* After the checkbox rule, whose margin: 0 it overrides: a row with an icon pushes its input or checkbox right */
+fieldset label .item-icon ~ input {
+  margin-left: auto;
 }
 
 /* Swaps this sheet for boring.css (main.ts), styled like the download button */

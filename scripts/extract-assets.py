@@ -262,11 +262,13 @@ FACES = {'ryudo': (0, 0), 'elena': (0, 2), 'millenia': (0, 4), 'roan': (0, 6), '
 ITEM_TABLE = 7  # /WINDOW/XLS_DATA.AFS entry holding the item table
 ITEM_SAVE = 0xAB4  # save offset of the table's record 0: each item's count sits at ITEM_SAVE + its record number
 ITEM_LAST = 0xDD2  # the table's last item; other data follows
+ITEM_ICONS = 10  # /WINDOW/F_WINTEX.AFS entry whose top left holds the menu's item icons: 26px cells, 9 to a row
 
 
 def items(disc: Disc) -> dict[str, dict]:
     """The item table: 80-byte records of an 18-byte right-aligned name, a 40-byte description ('|' is a line break),
-    6 bytes whose first is the item type, then price and ids. Keyed by save offset, for src/items.json."""
+    6 bytes: the item type, then icon numbers (the last the item's own, see ITEM_ICONS), then price and ids. Keyed by
+    save offset, for src/items.json."""
     table = afs(disc.file('/WINDOW/XLS_DATA.AFS'))[ITEM_TABLE]
     out = {}
     for offset in range(ITEM_SAVE + 1, ITEM_LAST + 1):
@@ -274,7 +276,7 @@ def items(disc: Disc) -> dict[str, dict]:
         text = lambda b: b.replace(b'\0', b' ').decode('latin1').strip()
         name, desc = text(r[:18]), re.sub(r'\s*\|\s*', ' ', text(r[18:58]))
         if name.isascii() and name.isprintable() and name:  # skips the one junk record (0xAC2)
-            out[f'0x{offset:x}'] = {'name': name, 'description': desc, 'type': r[58]}
+            out[f'0x{offset:x}'] = {'name': name, 'description': desc, 'type': r[58], 'icon': r[62]}
     return out
 
 
@@ -317,6 +319,7 @@ def assets(disc: Disc, out: Path) -> None:
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
     frame(tex(2, palette(win[1]))).save(out / 'frame.png')
     tex(6).save(out / 'window.png')  # slate stone window fill
+    tex(ITEM_ICONS, palette(win[0])).crop((0, 0, 26 * 9, 26 * 6)).save(out / 'items.png')
     faces = afs(disc.file('/WINDOW/F_FACE_G.AFS'))
     for name, (k, n) in FACES.items():
         e = faces[k]
