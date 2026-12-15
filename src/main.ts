@@ -529,8 +529,11 @@ const choiceSelect = (
   select.addEventListener('change', () => onChange(select.value))
   return select
 }
-const showSlotsDialog = (title: string, rows: HTMLElement[]) => {
+// Narrow for an egg's or a book's (short names, one level each: style.css .narrow); full width for moves and equipped
+// skills, whose lists run longer
+const showSlotsDialog = (title: string, rows: HTMLElement[], narrow = false) => {
   byId('slots-title').textContent = title
+  slotsDialog.classList.toggle('narrow', narrow)
   slotsList.replaceChildren(...rows)
   slotsDialog.showModal()
   slotsList.scrollTop = 0
@@ -571,6 +574,7 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
       levelBox.addEventListener('input', () => setInput(level, levelBox.value))
       return slotRow(select, 'Lv', levelBox)
     }),
+    kind !== 'moves',
   )
 }
 // A character's six equipped skills: each a book slot and which of the book's skills, picked together from every
@@ -683,7 +687,8 @@ const rowButton = (group: string, item: string, text: string, onClick: () => voi
   button.textContent = text
   button.ariaLabel = `${item} ${text.toLowerCase()}`
   button.addEventListener('click', onClick)
-  input.before(button)
+  // Before the input's - and + wrapper, not inside it
+  ;(input.closest('.spin') ?? input).before(button)
 }
 for (const [i, egg] of EGGS.entries())
   rowButton('Eggs', `${egg} Egg`, 'Magic', () =>

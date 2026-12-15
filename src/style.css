@@ -378,6 +378,11 @@ input[hidden] ~ .spin-step {
   display: none;
 }
 
+/* A book or egg showing as a checkbox: nothing left in the wrapper, so no gap for it either */
+.spin:has(> input[hidden]) {
+  display: none;
+}
+
 .spin input[readonly] {
   padding-right: 2px;
 }
@@ -688,6 +693,11 @@ dialog.picker * {
 #slots-list {
   height: auto;
   max-height: 60vh;
+}
+
+/* An egg's magic or a book's skills (main.ts showSlotsDialog): half the usual picker width */
+#slots-dialog.narrow {
+  width: min(22rem, 92vw);
 }
 
 .slot-row {
