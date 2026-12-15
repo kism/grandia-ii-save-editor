@@ -78,8 +78,11 @@ form button.changed {
   color: #fff;
 }
 
-.option {
+.options {
   grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5em 1em;
 }
 
 #css-toggle {

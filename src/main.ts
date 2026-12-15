@@ -68,6 +68,9 @@ const downloadButton = form.querySelector('button') as HTMLButtonElement
 // Per-field UI that follows the input's value. Setting .value from code fires no event, so open() and the game limits
 // checkbox run these after they do
 const refresh: (() => void)[] = []
+// Each option's detail is its label's tooltip; on the checkbox too, so screen readers say it
+for (const option of document.querySelectorAll<HTMLLabelElement>('.option'))
+  if (option.control) option.control.title = option.title
 const gameLimits = byId<HTMLInputElement>('game-limits')
 const allItems = byId<HTMLInputElement>('all-items')
 const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')

@@ -21,19 +21,21 @@
       </label>
       <p id="status" role="status"></p>
       <form id="editor" hidden>
-        <label class="option"
-          ><input type="checkbox" id="game-limits" checked /> Game limits: one of each book and egg, stats within the
-          game's caps</label
-        >
-        <label class="option"
-          ><input type="checkbox" id="all-items" /> Show every item, not just the useful ones</label
-        >
-        <label class="option"
-          ><input type="checkbox" id="hide-spoilers" checked /> Hide characters you haven't met yet (spoilers)</label
-        >
-        <label class="option"
-          ><input type="checkbox" id="edit-location" /> Edit location (dangerous: can leave the game stuck)</label
-        >
+        <!-- Short names; the detail is each one's tooltip. Their own grid puts them in a row when there is room -->
+        <div class="options">
+          <label class="option" title="One of each book and egg, stats within the game's caps"
+            ><input type="checkbox" id="game-limits" checked /> Game limits</label
+          >
+          <label class="option" title="Show every item, not just the useful ones"
+            ><input type="checkbox" id="all-items" /> Show every item</label
+          >
+          <label class="option" title="Hide characters you haven't met yet"
+            ><input type="checkbox" id="hide-spoilers" checked /> Hide spoilers</label
+          >
+          <label class="option" title="Dangerous: can leave the game stuck"
+            ><input type="checkbox" id="edit-location" /> Edit location</label
+          >
+        </div>
         <button type="submit">Download edited save</button>
         <fieldset data-group="Metadata">
           <legend>Metadata</legend>

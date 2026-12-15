@@ -217,8 +217,14 @@ form button.changed {
 }
 
 /* The game limits and show every item checkboxes (main.ts), each on its own row above the download button */
-.option {
+.options {
   grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5em 1em;
+}
+
+.option {
   display: flex;
   align-items: center;
   gap: 0.5em;

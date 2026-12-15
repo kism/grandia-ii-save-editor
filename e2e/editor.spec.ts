@@ -48,6 +48,7 @@ test('with game limits on, eggs are have-it-or-not checkboxes; off, they are num
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   const limits = page.getByLabel(/Game limits/)
+  await expect(limits).toHaveAccessibleDescription(/one of each book and egg/i)
   const eggBox = page.getByRole('checkbox', { name: 'Holy Egg' })
   const eggNumber = page.getByRole('spinbutton', { name: 'Holy Egg' })
   const download = async () => {
@@ -282,11 +283,11 @@ test('hides characters the story has not reached, unless spoilers are allowed', 
   await expect(window('Ryudo')).toBeVisible()
   await expect(window('Elena')).toBeVisible()
   for (const name of ['Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']) await expect(window(name)).toBeHidden()
-  await page.getByLabel(/Hide characters/).uncheck()
+  await page.getByLabel(/Hide spoilers/).uncheck()
   for (const name of ['Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']) await expect(window(name)).toBeVisible()
 
   // Late in the story, Roan's window gives way to King Roan's
-  await page.getByLabel(/Hide characters/).check()
+  await page.getByLabel(/Hide spoilers/).check()
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   await expect(window('King Roan')).toBeVisible()
   await expect(window('Roan')).toBeHidden()

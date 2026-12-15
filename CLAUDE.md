@@ -59,7 +59,7 @@ First Playwright run: `pnpm exec playwright install chromium`.
   are level 1 with 12 remaining for that reason.
 - Spoilers: `storyProgress` (big-endian u16 at 0xEBC, only goes up) and `metCharacters` in `save.ts` decide which
   character windows show, from the guide's join points. Only one Roan: King Roan's window replaces Roan's from Roan's
-  goodbye (0x62D4). "Hide characters you haven't met yet" (`#hide-spoilers`, on by default) turns it off; a window
+  goodbye (0x62D4). "Hide spoilers" (`#hide-spoilers`, on by default) turns it off; a window
   holding an invalid value shows anyway. The test fixture sits late in the story so every window shows.
 - HP, MP and SP: `FIELDS` lists the value before its "Max", and `main.ts` puts the "Max" input on the value's row as
   "HP value / max", each input with its own `aria-label`.
