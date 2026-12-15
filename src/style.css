@@ -555,7 +555,8 @@ dialog.picker * {
   }
 }
 
-.picker-list button,
+/* Not the - and + in a slot's level box (.spin-step), which keep their own look */
+.picker-list button:not(.spin-step),
 .picker-close {
   font: inherit;
   color: inherit;
@@ -567,7 +568,7 @@ dialog.picker * {
 }
 
 /* The game's selection bar: green fading to blue, opaque */
-.picker-list button:hover,
+.picker-list button:not(.spin-step):hover,
 .picker-list button:focus-visible {
   background: linear-gradient(#1b7e3f, #1b5c80);
 }
@@ -742,6 +743,10 @@ dialog.picker * {
 
 #slots-list input {
   width: calc(1ch + 2em);
+}
+
+#slots-list .spin input {
+  width: calc(1ch + 0.5em);
 }
 
 .equip-open .item-icon:first-of-type {
