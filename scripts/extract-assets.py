@@ -320,6 +320,10 @@ def assets(disc: Disc, out: Path) -> None:
     frame(tex(2, palette(win[1]))).save(out / 'frame.png')
     tex(6).save(out / 'window.png')  # slate stone window fill
     tex(ITEM_ICONS, palette(win[0])).crop((0, 0, 26 * 9, 26 * 6)).save(out / 'items.png')
+    # The yellow arrows the menus put on a list's top and bottom edge while it has more above or below
+    menu = tex(9, palette(win[0]))
+    menu.crop((217, 70, 248, 100)).save(out / 'arrow-up.png')
+    menu.crop((149, 103, 180, 133)).save(out / 'arrow-down.png')
     faces = afs(disc.file('/WINDOW/F_FACE_G.AFS'))
     for name, (k, n) in FACES.items():
         e = faces[k]

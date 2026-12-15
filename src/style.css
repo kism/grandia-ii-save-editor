@@ -308,8 +308,42 @@ html.bitmap-text * {
   display: flex;
   flex-direction: column;
   height: 60vh;
-  margin: 0.5em 0;
+  /* Room for the arrows straddling its edges */
+  margin: 1em 0;
   overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* The game's "more above / more below" arrows (main.ts showArrows), centred on the list's top and bottom edges */
+.scroll-arrows {
+  position: relative;
+}
+
+.scroll-arrows::before,
+.scroll-arrows::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  width: 31px;
+  height: 30px;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.scroll-arrows::before {
+  top: -15px;
+  background: url("/ui/arrow-up.png");
+}
+
+.scroll-arrows::after {
+  bottom: -15px;
+  background: url("/ui/arrow-down.png");
+}
+
+.scroll-arrows.more-above::before,
+.scroll-arrows.more-below::after {
+  visibility: visible;
 }
 
 #location-list button,

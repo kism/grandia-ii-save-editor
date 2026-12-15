@@ -81,7 +81,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
   "Search locations" (`#location-open`) opens `#location-dialog`, a modal `<dialog>` (the browser centres it, Esc
   and a backdrop click close it) with a search box over a button per room in `ROOMS`: "NAME, Area name, area 32
   room 16 (0x20 0x10)", since many rooms share a name. Every word typed must match; Enter picks the first. Picking sets
-  Area and Room through their input events. An open modal sits above the bitmap-text canvas, so `bitmapText.ts` skips
+  Area and Room through their input events. Like the game's lists it has no scrollbar: `showArrows` sets `more-above`/`more-below` on
+  its `.scroll-arrows` wrapper, which shows the menu's yellow arrows (`public/ui/arrow-up.png`/`arrow-down.png`, from
+  F_WINTEX entry 9) on its top and bottom edges. An open modal sits above the bitmap-text canvas, so `bitmapText.ts` skips
   anything inside a `<dialog>` and the dialog shows its own WOFF text (`style.css`).
 - Input widths: `main.ts` sets `--digits` on each number input from its field's `max` (2 for items, 10 for u32), and
   both sheets size `fieldset input` from it. The save point name fills the row instead. `AREAS` in `save.ts` names the guide's areas;

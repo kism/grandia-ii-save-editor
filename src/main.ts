@@ -225,11 +225,20 @@ const roomButtons = ROOMS.map((r) => {
   })
   return { ...r, button }
 })
-byId('location-list').append(...roomButtons.map((r) => r.button))
+const locationList = byId('location-list')
+locationList.append(...roomButtons.map((r) => r.button))
+// The game's lists have no scrollbar: a yellow arrow on the top or bottom edge says there is more that way (style.css)
+const showArrows = () => {
+  const { scrollTop, clientHeight, scrollHeight } = locationList
+  locationList.parentElement?.classList.toggle('more-above', scrollTop > 0)
+  locationList.parentElement?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
+}
+locationList.addEventListener('scroll', showArrows)
 const filterRooms = () => {
   const words = locationSearch.value.toLowerCase().split(/\s+/).filter(Boolean)
   for (const { button } of roomButtons)
     button.hidden = !words.every((w) => button.textContent?.toLowerCase().includes(w))
+  showArrows()
 }
 locationSearch.addEventListener('input', filterRooms)
 locationSearch.addEventListener('keydown', (e) => {
@@ -243,6 +252,7 @@ byId('location-open').addEventListener('click', () => {
   for (const r of roomButtons)
     r.button.ariaCurrent = r.area === area.valueAsNumber && r.room === room.valueAsNumber ? 'true' : null
   locationDialog.showModal()
+  showArrows() // only measurable once shown
   locationSearch.focus()
 })
 byId('location-close').addEventListener('click', () => locationDialog.close())
