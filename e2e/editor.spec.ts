@@ -312,6 +312,8 @@ test("a skill book's skills, and a character's equipped skills from them", async
     'Intelligence Lv 3 (Book of Wizards)',
     'Intelligence Lv 1 (Book of Learning)',
   ])
+  // and only as many slots as Ryudo's Skill Slots (1 in the fixture): the game ignores the rest
+  await expect(skills.getByLabel('Skill 2', { exact: true })).toHaveCount(0)
   await skills.getByLabel('Skill 1', { exact: true }).selectOption('Intelligence Lv 3 (Book of Wizards)')
   await page.keyboard.press('Escape')
   const event = page.waitForEvent('download')

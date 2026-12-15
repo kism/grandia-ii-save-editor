@@ -528,8 +528,11 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
   )
 }
 // A character's six equipped skills: each a book slot and which of the book's skills, picked together from every
-// book's skills (with game limits, only those learned: level 1 or more). Read when opened, so book edits show
+// book's skills (with game limits, only those learned: level 1 or more). Read when opened, so book edits show.
+// With game limits, only the first Skill Slots slots: the game ignores the rest (neither shows nor uses them, but keeps
+// them when it saves). A later slot holding a skill still shows, so it can be emptied
 const openSkills = (c: string) => {
+  const slots = inputFor(c, 'Skill Slots').valueAsNumber
   const choices: [string, string, string][] = [['0:0', 'None', '']]
   BOOKS.forEach((book, i) => {
     for (let j = 0; j < 6; j++) {
@@ -544,16 +547,17 @@ const openSkills = (c: string) => {
     Array.from({ length: 6 }, (_, j) => {
       const book = inputFor(c, `Skill ${j + 1} Book`)
       const which = inputFor(c, `Skill ${j + 1}`)
+      const unused = j >= slots
+      if (unused && !dangerous.checked && !book.valueAsNumber) return []
       // An empty slot's "which" byte may be anything
       const current = book.valueAsNumber ? `${book.value}:${which.value}` : '0:0'
-      return slotRow(
-        choiceSelect(`Skill ${j + 1}`, [...choices], current, (v) => {
-          const [b, s] = v.split(':')
-          setInput(book, b)
-          setInput(which, s)
-        }),
-      )
-    }),
+      const select = choiceSelect(`Skill ${j + 1}`, [...choices], current, (v) => {
+        const [b, s] = v.split(':')
+        setInput(book, b)
+        setInput(which, s)
+      })
+      return [unused ? slotRow(select, ' unused: past Skill Slots') : slotRow(select)]
+    }).flat(),
   )
 }
 const pickerButton = (text: string, onClick: () => void) => {

@@ -136,7 +136,7 @@ questions about the data, and things to try in game, are in TODO.md.
 
 `tests/fixture.ts` builds saves from scratch (`vms()`, `dci()`, `emptyVmu()`) for Vitest and Playwright: late in the
 story (every character shows), in Carbo Village room 0x10, characters at level 1 with 12 exp remaining (so the exp
-check passes), ability slots as a new game. Playwright loads it outside Vite, which is why `save.ts` imports JSON
+check passes) and one skill slot, ability slots as a new game. Playwright loads it outside Vite, which is why `save.ts` imports JSON
 `with { type: 'json' }`.
 
 ## Conventions

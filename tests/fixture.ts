@@ -17,10 +17,11 @@ export function vms(edit?: (view: DataView) => void): Uint8Array<ArrayBuffer> {
   view.setUint8(0xeb8, 0x10)
   // Story progress past everyone joining (big endian), so every character's window shows; Roan's is then King Roan's
   view.setUint16(0xebc, 0x9a4c, false)
-  // Every character at level 1 with no exp, 12 to the next level, as the game's exp table has it
+  // Every character at level 1 with no exp, 12 to the next level, as the game's exp table has it, and one skill slot
   for (let i = 0; i < 7; i++) {
     view.setUint8(0x308 + i * 0x6c + 0x12, 1)
     view.setUint32(0x308 + i * 0x6c + 0x18, 12, true)
+    view.setUint8(0x308 + i * 0x6c + 0x4c, 1)
   }
   // Every move, Mana Egg spell and skill book slot as a new game has them
   for (const [kind, [at, size]] of Object.entries(ABILITY_BLOCKS))
