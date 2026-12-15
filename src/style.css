@@ -464,7 +464,8 @@ dialog.picker * {
   margin-top: 0.5em;
 }
 
-.equip-open .item-icon {
+.equip-open .item-icon,
+.picker-open .item-icon {
   margin-right: 0;
 }
 
