@@ -286,6 +286,11 @@ form button.changed {
   background: #1a7f37;
 }
 
+/* Any button pointed at: the game's selection bar (the pickers' and the file button's own rules do the same) */
+button:not(:disabled):hover {
+  background: linear-gradient(#1b7e3f, #1b5c80);
+}
+
 #reset:disabled {
   opacity: 0.5;
   cursor: default;
@@ -426,10 +431,6 @@ fieldset label .row-open ~ .spin {
   color: #f8d850;
   border: 3px solid #f8d850;
   cursor: pointer;
-}
-
-.corner-buttons button:hover {
-  background: #303880;
 }
 
 /* 256px along both ways is where the bricked tile (128 wide, rows 128 tall and half a tile along) next lines up
@@ -773,7 +774,7 @@ dialog.picker * {
 }
 
 #file::file-selector-button:hover {
-  background: #303880;
+  background: linear-gradient(#1b7e3f, #1b5c80);
 }
 
 #local-saves button {
@@ -787,5 +788,5 @@ dialog.picker * {
 
 #local-saves button:hover,
 #local-saves button:focus-visible {
-  background: #202860;
+  background: linear-gradient(#1b7e3f, #1b5c80);
 }
