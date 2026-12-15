@@ -1,19 +1,35 @@
+import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
+import boringCss from './boring.css?inline'
 import { DCI_HEADER, FIELDS, isDci, load, read, readName, swapWords, write, writeName } from './save'
 
-// Canvas text renderer (bitmapText.ts), on by default. The top-right checkbox switches it, and ?text=woff keeps it off
-const bitmapToggle = document.getElementById('bitmap-toggle') as HTMLInputElement
-const toggleBitmapText = async () => {
+// The top-right button swaps the game theme (style.css, with bitmapText.ts drawing its font) for the pre-theme
+// boring.css, kept in ?css=boring.
+// ponytail: a ?css=boring load paints the game theme for a moment first; two public/ sheets toggled by disabled
+// would avoid that
+const cssToggle = document.getElementById('css-toggle') as HTMLButtonElement
+const boringStyle = Object.assign(document.createElement('style'), { textContent: boringCss })
+function applyCss(boring: boolean) {
+  cssToggle.setAttribute('aria-pressed', String(boring))
+  cssToggle.textContent = boring ? 'Switch back to fun CSS' : 'Switch to boring CSS'
   const url = new URL(location.href)
-  if (bitmapToggle.checked) url.searchParams.delete('text')
-  else url.searchParams.set('text', 'woff')
+  if (boring) url.searchParams.set('css', 'boring')
+  else url.searchParams.delete('css')
   history.replaceState(null, '', url)
-  const overlay = await import('./bitmapText')
-  if (bitmapToggle.checked) await overlay.start()
-  else overlay.stop()
+  // The game sheet is a <link> once built, Vite's <style> in dev
+  for (const el of document.querySelectorAll<HTMLLinkElement | HTMLStyleElement>(
+    'link[rel=stylesheet], style[data-vite-dev-id]',
+  ))
+    if (el.sheet) el.sheet.disabled = boring
+  if (boring) {
+    document.head.append(boringStyle)
+    stopBitmapText()
+  } else {
+    boringStyle.remove()
+    startBitmapText()
+  }
 }
-bitmapToggle.checked = new URLSearchParams(location.search).get('text') !== 'woff'
-if (bitmapToggle.checked) toggleBitmapText()
-bitmapToggle.addEventListener('change', toggleBitmapText)
+applyCss(new URLSearchParams(location.search).get('css') === 'boring')
+cssToggle.addEventListener('click', () => applyCss(cssToggle.getAttribute('aria-pressed') !== 'true'))
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const form = byId<HTMLFormElement>('editor')

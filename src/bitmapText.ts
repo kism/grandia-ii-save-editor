@@ -3,7 +3,7 @@
 // matching WOFF, made invisible with -webkit-text-fill-color, so selection, copy, find, screen readers and the caret
 // still work; each character is drawn where the browser laid out that invisible character.
 // Ported from subnet-calculator's src/bitmapText.ts, minus its Motif stipple and per-size atlases, plus text-shadow.
-// Opt-in with ?text=bitmap (main.ts).
+// Always on with the game theme; main.ts stops it for boring.css.
 
 interface Metrics {
   ascent: number

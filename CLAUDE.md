@@ -40,12 +40,14 @@ First Playwright run: `pnpm exec playwright install chromium`.
   `main.ts` on each character's "current" exp row.
   `style.css` turns off macOS text smoothing at whole device-pixel ratios (as subnet-calculator does), which
   otherwise thickens and blurs the pixel glyphs.
-- The top-right "Bitmap text fix" checkbox (on by default, `?text=woff` for off, `main.ts`) runs `src/bitmapText.ts`
-  `start()`/`stop()` (ported from ../subnet-calculator, minus stipple): a full-viewport canvas draws every glyph from
-  `public/ui/Grandia24.png/.json` over see-through WOFF text. Baselines round to a whole CSS pixel first, as Chrome
-  does, so at 1x/2x it is pixel-identical to the WOFF; at fractional ratios (1.25x) it stays crisp where the WOFF blurs.
-  Text shadow comes from `--text-shadow`, because the real `text-shadow` is off in that mode. The file input's
-  shadow-DOM text can't be drawn, so it stays on the WOFF.
+- `src/bitmapText.ts` (ported from ../subnet-calculator, minus stipple) always draws the game font: a full-viewport
+  canvas draws every glyph from `public/ui/Grandia24.png/.json` over see-through WOFF text. Baselines round to a whole
+  CSS pixel first, as Chrome does, so at 1x/2x it is pixel-identical to the WOFF; at fractional ratios (1.25x) it stays
+  crisp where the WOFF blurs. Text shadow comes from `--text-shadow`, because the real `text-shadow` is off in that
+  mode. The file input's shadow-DOM text can't be drawn, so it stays on the WOFF.
+- The top-right "Switch to boring CSS" / "Switch back to fun CSS" button (`?css=boring`, `main.ts` `applyCss`,
+  `aria-pressed`) disables the page's own stylesheets, adds `src/boring.css` (the plain pre-theme sheet) and stops the
+  bitmap text.
 - Item caps: 99 (more crashes the game when selling); books and eggs 1.
 - The Dreamcast VMS header CRC (0x46) is deliberately not recomputed. It has not been tested on hardware or an
   emulator yet (TODO in README).

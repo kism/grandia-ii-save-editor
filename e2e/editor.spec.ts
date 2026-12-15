@@ -65,26 +65,28 @@ test('opens a .dci and downloads it as a .dci', async ({ page }) => {
 
 test('bitmap text is on by default: text drawn on a canvas over see-through real text', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByLabel('Bitmap text fix')).toBeChecked()
   await expect(page.locator('html')).toHaveClass(/bitmap-text/)
   await expect(page.locator('canvas#bitmap-text')).toBeAttached()
   // The real heading text is still there for selection and screen readers, just not painted
   await expect(page.locator('h1')).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
 })
 
-test('the top-right checkbox switches bitmap text off and on and keeps it in the URL', async ({ page }) => {
+test('the top-right button swaps to the boring stylesheet and back, kept in the URL', async ({ page }) => {
   await page.goto('/')
-  const toggle = page.getByLabel('Bitmap text fix')
-  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
-  await toggle.uncheck()
+  const h1 = page.locator('h1')
+  await expect(h1).toHaveCSS('font-family', /Grandia/)
+  await page.getByRole('button', { name: 'Switch to boring CSS' }).click()
+  await expect(h1).not.toHaveCSS('font-family', /Grandia/)
   await expect(page.locator('html')).not.toHaveClass(/bitmap-text/)
   await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
-  await expect(page).toHaveURL(/[?&]text=woff/)
-  await toggle.check()
+  await expect(page).toHaveURL(/[?&]css=boring/)
+  await page.getByRole('button', { name: 'Switch back to fun CSS' }).click()
+  await expect(h1).toHaveCSS('font-family', /Grandia/)
   await expect(page.locator('html')).toHaveClass(/bitmap-text/)
-  await expect(page).not.toHaveURL(/text=/)
-  // The URL keeps it off at load too
-  await page.goto('/?text=woff')
-  await expect(page.getByLabel('Bitmap text fix')).not.toBeChecked()
+  await expect(page).not.toHaveURL(/css=/)
+  // The URL starts it boring too
+  await page.goto('/?css=boring')
+  await expect(page.getByRole('button', { name: 'Switch back to fun CSS' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(h1).not.toHaveCSS('font-family', /Grandia/)
   await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
 })
