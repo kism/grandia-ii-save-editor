@@ -49,7 +49,9 @@ First Playwright run: `pnpm exec playwright install chromium`.
   Known deviation: Tio's current exp is 0x4CC, not the documented 0x3CC (characters are 0x6C apart).
 - `public/ui/` is ripped from the game disc by `scripts/extract-assets.py` (uv, run by hand, not in CI). The font is
   24px pixel squares, so keep text sizes at multiples of 24px. Portraits hang off `label[data-face]`, set in
-  `main.ts` on each character's "current" exp row.
+  `main.ts` on each character's "current" exp row. The script also writes `public/favicon.png` (Ryudo's 32px save
+  icon from `/WINDOW/SAVEICON.AFS`) and `public/icon-512.png` (the same, upscaled, for the manifest). Once a save
+  loads, `main.ts` swaps the tab icon for the save's own header icon (`save.ts` `icon()`), and back on a bad file.
   `style.css` turns off macOS text smoothing at whole device-pixel ratios (as subnet-calculator does), which
   otherwise thickens and blurs the pixel glyphs.
 - `src/bitmapText.ts` (ported from ../subnet-calculator, minus stipple) always draws the game font: a full-viewport

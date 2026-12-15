@@ -4,6 +4,7 @@ import {
   crcMatches,
   FIELDS,
   formatFrames,
+  icon,
   isDci,
   load,
   MIN_SIZE,
@@ -102,6 +103,23 @@ describe('save', () => {
     }
     expect(xmodem(new TextEncoder().encode('123456789'))).toBe(0x31c3)
     expect(crc(check)).toBe(xmodem(check))
+  })
+
+  it('decodes the header icon: ARGB4444 palette at 0x60, 4bpp pixels at 0x80, high nibble on the left', () => {
+    const view = load(
+      vms((v) => {
+        v.setUint16(0x60 + 2 * 1, 0xf00f, true) // entry 1: opaque blue
+        v.setUint16(0x60 + 2 * 2, 0x8f80, true) // entry 2: half-transparent orange
+        v.setUint8(0x80, 0x12) // pixels 0 and 1
+        v.setUint8(0x80 + 16 + 15, 0x01) // row 1, pixels 30 and 31
+      }),
+    )
+    const rgba = icon(view)
+    const px = (x: number, y: number) => [...rgba.subarray((y * 32 + x) * 4, (y * 32 + x) * 4 + 4)]
+    expect(px(0, 0)).toEqual([0, 0, 255, 255])
+    expect(px(1, 0)).toEqual([255, 136, 0, 136])
+    expect(px(30, 1)).toEqual([0, 0, 0, 0])
+    expect(px(31, 1)).toEqual([0, 0, 255, 255])
   })
 
   it('shows play time frames as h:mm:ss', () => {

@@ -1,7 +1,7 @@
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
-import { crcMatches, FIELDS, formatFrames, load, read, readName, updateCrc, write, writeName } from './save'
+import { crcMatches, FIELDS, formatFrames, icon, load, read, readName, updateCrc, write, writeName } from './save'
 
 // The top-right button swaps the game theme (style.css, with bitmapText.ts drawing its font) for the pre-theme
 // boring.css, kept in ?css=boring.
@@ -74,6 +74,19 @@ const inputs = FIELDS.map((f) => {
   return input
 })
 
+// The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
+const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement
+const siteIcon = favicon.href
+function showIcon(view?: DataView) {
+  if (!view) {
+    favicon.href = siteIcon
+    return
+  }
+  const canvas = Object.assign(document.createElement('canvas'), { width: 32, height: 32 })
+  canvas.getContext('2d')?.putImageData(new ImageData(icon(view), 32), 0, 0)
+  favicon.href = canvas.toDataURL()
+}
+
 // The opened file's VMS, and how to pack the edit back into the same kind of file (file.ts)
 let original: (Opened & { name: string }) | undefined
 
@@ -89,11 +102,13 @@ async function open(file: File) {
     for (const show of frameLabels) show()
     downloadButton.classList.remove('changed')
     original = { ...opened, name: file.name }
+    showIcon(view)
     form.hidden = false
     status.textContent = `Loaded ${opened.source ?? file.name}`
     if (!crcMatches(view))
       status.textContent += `. Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it`
   } catch (e) {
+    showIcon()
     form.hidden = true
     status.textContent = e instanceof Error ? e.message : String(e)
   }

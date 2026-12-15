@@ -245,6 +245,15 @@ def font(glyphs: bytes, codes: bytes, out: Path) -> None:
     (out / 'Grandia24.json').write_text(json.dumps(meta, separators=(',', ':')))
 
 
+def save_icon(entry: bytes) -> Image.Image:
+    """A VMS-style icon as /WINDOW/SAVEICON.AFS stores it: 16 ARGB4444 palette entries, then 32x32 at 4bpp, the high
+    nibble being the left pixel. The game copies one into each save's header (save.ts icon() reads that copy)."""
+    pal = [color(2, v) for v in struct.unpack_from('<16H', entry)]
+    img = Image.new('RGBA', (32, 32))
+    img.putdata([pal[b >> 4 if i % 2 == 0 else b & 15] for b in entry[32:544] for i in range(2)])
+    return img
+
+
 FACES = {'ryudo': (0, 0), 'elena': (0, 2), 'millenia': (0, 4), 'roan': (0, 6), 'tio': (3, 34), 'mareg': (0, 10)}
 
 
@@ -259,6 +268,10 @@ def assets(disc: Disc, out: Path) -> None:
         pvr(e[chunks(e, b'PVRT')[n] :], None).crop((0, 0, 96, 96)).save(out / f'face-{name}.png')
     title = afs(disc.file('/WINDOW/TITLE_DATA.AFS'))
     font(title[0], title[1], out)
+    # Ryudo's save icon: native 32px for browser tabs, 512px with hard pixel edges for the web app manifest
+    ryudo = save_icon(afs(disc.file('/WINDOW/SAVEICON.AFS'))[0])
+    ryudo.save(out.parent / 'favicon.png')
+    ryudo.resize((512, 512), Image.NEAREST).save(out.parent / 'icon-512.png')
 
 
 if __name__ == '__main__':

@@ -44,6 +44,16 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   expect(out.readUInt16LE(0x46)).toBe(crc(out))
 })
 
+test("the tab shows the loaded save's icon, and the site's again after a bad file", async ({ page }) => {
+  await page.goto('/')
+  const favicon = page.locator('link[rel=icon]')
+  const site = await favicon.getAttribute('href')
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await expect(favicon).toHaveAttribute('href', /^data:image\/png;base64,/)
+  await page.locator('#file').setInputFiles(upload('x.bin', new Uint8Array(10)))
+  await expect(favicon).toHaveAttribute('href', new RegExp(`${site}$`))
+})
+
 test('says what is wrong with a file that is not a Grandia II save', async ({ page }) => {
   await page.goto('/')
   const status = page.locator('#status')

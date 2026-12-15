@@ -223,3 +223,15 @@ export function formatFrames(frames: number) {
   const s = Math.floor(frames / 60)
   return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
+
+// The save's icon from its VMS header, as 32x32 RGBA for an ImageData: 16 ARGB4444 palette entries at 0x60, then
+// 32x32 at 4bpp from 0x80, the high nibble being the left pixel. The game picks one of its character icons per save
+export function icon(view: DataView): Uint8ClampedArray<ArrayBuffer> {
+  const rgba = new Uint8ClampedArray(32 * 32 * 4)
+  for (let i = 0; i < 32 * 32; i++) {
+    const byte = view.getUint8(0x80 + (i >> 1))
+    const c = view.getUint16(0x60 + 2 * (i % 2 ? byte & 15 : byte >> 4), true)
+    rgba.set([((c >> 8) & 15) * 17, ((c >> 4) & 15) * 17, (c & 15) * 17, (c >> 12) * 17], i * 4)
+  }
+  return rgba
+}

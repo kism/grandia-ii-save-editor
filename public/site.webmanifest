@@ -1,6 +1,6 @@
 {
   "name": "grandia-ii-save-editor",
   "short_name": "grandia-ii-save-editor",
-  "icons": [{ "src": "/favicon.png", "sizes": "512x512", "type": "image/png" }],
+  "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }],
   "display": "standalone"
 }
