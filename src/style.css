@@ -128,10 +128,6 @@ form:not([hidden]) {
   image-rendering: pixelated;
 }
 
-#download.local-save {
-  justify-self: start;
-}
-
 #issues-list {
   grid-column: 1 / -1;
   max-height: 12em;

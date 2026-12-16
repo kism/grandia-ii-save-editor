@@ -21,6 +21,7 @@ pnpm build               # scripts/build.sh: tsc, then vite build into dist/
 pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves dist/, so build first
 pnpm e2e -g 'Equipment'  # a single e2e test by name
 scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
+node scripts/watch-save.ts <save>  # copy each new version of a save into gitignored save-history/ while playing
 ```
 
 First Playwright run: `pnpm exec playwright install chromium`.
@@ -69,7 +70,9 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
   `input`), so follow-on logic and change tracking see it.
 - Every input's `defaultValue` is the loaded value. `showChanges` marks differing rows `label.changed` and their
   fieldset `.changed`, lights Download and enables Reset all. Edits not yet downloaded make leaving the page or opening
-  another file ask first. Download and Reset sit in a sticky `.toolbar`.
+  another file ask first. Download and Reset sit in a sticky `.toolbar`, with Changes (n), a dialog listing each
+  edited field as loaded -> now with a per-row Reset, and Issues (n), a list of every `:invalid` field that focuses
+  it on click (the browser's own bubble shows only the first, maybe off screen). Both are rebuilt by `showChanges`.
 - Values set through a picker (`slot`, `picker`) have hidden number rows that are still what's read and written; a row
   reappears only if its value is invalid, so the browser's validation can point at it.
 - Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows

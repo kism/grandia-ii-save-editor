@@ -2,21 +2,26 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, extname, resolve } from 'node:path'
 import { openFile } from '../src/file.ts'
 import { load, readName } from '../src/save.ts'
+import { stamp } from './saves-dir.ts'
 
 const POLL_MS = 250
 const STABLE_MS = 1000
 
-const stamp = (date = new Date()) => {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}T${p(date.getHours())}-${p(date.getMinutes())}-${p(date.getSeconds())}-${String(date.getMilliseconds()).padStart(3, '0')}`
-}
-
 const hasCode = (error: unknown, code: string) => error instanceof Error && 'code' in error && error.code === code
 
-const saveName = (bytes: Buffer) =>
-  readName(load(openFile(new Uint8Array(bytes)).vms))
-    .replace(/[^A-Za-z0-9_-]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'unnamed'
+// A file the editor can't read (another game's save, a VMU without one) is still kept, just not named
+const saveName = (bytes: Buffer) => {
+  try {
+    return (
+      readName(load(openFile(new Uint8Array(bytes)).vms))
+        .replace(/[^A-Za-z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'unnamed'
+    )
+  } catch (error) {
+    console.warn(`Can't read the save's name: ${error instanceof Error ? error.message : String(error)}`)
+    return 'unreadable'
+  }
+}
 
 const nextSequence = (savePath: string, historyDir: string) => {
   if (!existsSync(historyDir)) return 1

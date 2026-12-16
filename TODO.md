@@ -6,7 +6,6 @@
 - [x] List changes
 - [ ] Consistent buttons
 
-
 ## Check in the game
 
 - [ ] Edited saves load on a real Dreamcast or an emulator (the README TODO), not only the PC version.

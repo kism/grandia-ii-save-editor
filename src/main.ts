@@ -835,7 +835,6 @@ async function open(file: File, local?: true) {
     showChanges()
     original = { ...opened, name: file.name, local }
     downloadButton.textContent = local ? 'Save to the SAVES folder' : 'Download edited save'
-    downloadButton.classList.toggle('local-save', local === true)
     showIcon(view)
     form.hidden = false
     status.textContent = `Loaded ${opened.source ?? file.name}`
@@ -872,12 +871,10 @@ function showChanges() {
   resetButton.disabled = changed.size === 0
   changesButton.hidden = changedInputs.length === 0
   changesButton.textContent = `Changes (${changedInputs.length})`
-  if (!changedInputs.length) {
-    if (changesDialog.open) changesDialog.close()
-  }
+  if (!changedInputs.length && changesDialog.open) changesDialog.close()
   if (changesDialog.open) {
     changesList.replaceChildren(
-      ...changedInputs.map((input) => {
+      ...changedInputs.map((input, i) => {
         const label = fieldName(input)
         const value = document.createElement('span')
         value.className = 'change-value'
@@ -888,7 +885,13 @@ function showChanges() {
           textContent: 'Reset',
         })
         button.ariaLabel = `Reset ${label}`
-        button.addEventListener('click', () => setInput(input, input.defaultValue))
+        // The list is rebuilt, so focus goes to the row that took this one's place (or Close)
+        button.addEventListener('click', () => {
+          setInput(input, input.defaultValue)
+          ;(
+            changesList.querySelectorAll('button')[i] ?? changesDialog.querySelector<HTMLElement>('.picker-close')
+          )?.focus()
+        })
         const item = Object.assign(document.createElement('li'), { className: 'change-entry' })
         item.append(value, button)
         return item
@@ -935,12 +938,7 @@ issuesButton.addEventListener('click', () => {
 })
 changesButton.addEventListener('click', () => {
   changesDialog.showModal()
-  changesButton.ariaExpanded = 'true'
   showChanges()
-  showChangesArrows()
-})
-changesDialog.addEventListener('close', () => {
-  changesButton.ariaExpanded = 'false'
 })
 // Edits not downloaded yet: leaving the page or opening another file asks first
 let unsaved = false
