@@ -288,6 +288,12 @@ fieldset.changed > legend {
   display: none;
 }
 
+/* The game theme's digit sprites (main.ts digitSprites, the HP slash's): the number shows as plain text here */
+.digits,
+.slash i {
+  display: none;
+}
+
 /* A title's tooltip (tooltip.ts), placed by script rather than centred as a popover would be */
 #tooltip {
   position: fixed;

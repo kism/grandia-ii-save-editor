@@ -17,6 +17,12 @@
   --button-fill: #202860;
 }
 
+/* Selected text on black: the browser's pale highlight is lost against the stone and the see-through text, where
+   bitmapText.ts draws selected glyphs yellow and the digit sprites stay grey */
+::selection {
+  background: #000;
+}
+
 /* reduce-motion keeps these defaults and only stills the page (below) */
 html[data-look="backgrounds"] {
   --button-border: transparent;
@@ -56,7 +62,7 @@ body {
   background: #4d4c8c url("/ui/window.png") fixed;
   image-rendering: pixelated;
   animation: page-drift 8s steps(256) infinite paused;
-  color: #fff;
+  color: #b8b8b8;
 }
 
 main {
@@ -173,7 +179,7 @@ legend {
   border-bottom: 12px solid transparent;
   border-image: url("/ui/tube.png") 0 0 12 / 0 0 12px repeat;
   /* White, as the game's window titles */
-  color: #fff;
+  color: #b8b8b8;
 }
 
 fieldset label {
@@ -225,17 +231,75 @@ fieldset input {
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
   background: #0008;
-  color: #fff;
+  color: #b8b8b8;
   border: 2px solid #8890c0;
   --text-shadow: none;
   text-shadow: none;
+}
+
+/* A whole number as the game's menus show one (main.ts digitSprites): bare, in its tall grey digits, with no box unless
+   focused or invalid (:where keeps this under :invalid). An item count is a digit wider for its x */
+fieldset :where(.spin) > input {
+  padding-left: 4px;
+  background: none;
+  border-color: transparent;
+  color: #cecece;
+}
+
+fieldset :where(.spin) > input[data-prefix] {
+  width: calc((var(--digits, 8) + 1) * 1ch + 0.75em);
+}
+
+fieldset :where(.spin) > input:focus {
+  border-color: #8890c0;
+}
+
+/* The sprites show instead of its text; the caret and selection still show, right-aligned with them as the game's
+   numbers are. The text is a monospace font held to 12px a character (font-size-adjust's ch-width), as each sprite
+   is, so the selection and caret land on the sprites: the game font's digits vary in width, and a number input
+   can't say which characters are selected to mark the sprites themselves */
+input[data-digits] {
+  text-align: right;
+  -webkit-text-fill-color: transparent;
+  font-family: monospace;
+  font-size-adjust: ch-width 0.5;
+}
+
+/* Over the input's text: where it ends, before the - and + (2px border and .spin input's padding in), centred on its
+   23px cells */
+.digits {
+  position: absolute;
+  right: calc(2px + 1.5em + 4px);
+  top: calc(50% - 12px);
+  display: flex;
+  pointer-events: none;
+}
+
+.digits i,
+.slash i {
+  width: 12px;
+  height: 23px;
+  background: url("/ui/digits.png") calc(var(--cell) * -12px) 0;
+}
+
+/* HP's "value / max" (main.ts), its slash centred between the two */
+.pair {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* That slash: the digits' in place of the text, which stays for copying at size 0 (so bitmapText.ts draws nothing for
+   it) */
+.slash {
+  display: inline-flex;
+  font-size: 0;
 }
 
 fieldset input:invalid {
   border-color: #f04040;
 }
 
-/* Remaining Exp while game limits work it out (main.ts) */
+/* Remaining EXP while game limits work it out (main.ts) */
 fieldset input[readonly] {
   border-color: transparent;
 }
@@ -315,7 +379,7 @@ form button,
 .change-reset {
   padding: 0.25em;
   background: var(--button-fill);
-  color: #fff;
+  color: #b8b8b8;
   border: 3px solid var(--button-border);
   cursor: pointer;
 }
@@ -416,8 +480,8 @@ fieldset label:hover,
   max-width: none;
   min-width: 0;
   flex-shrink: 1;
-  /* Room for the two buttons, on top of fieldset input's width (inputs size their content box) */
-  padding-right: 1.5em;
+  /* Room for the two buttons and a gap before them, on top of fieldset input's width (inputs size their content box) */
+  padding-right: calc(1.5em + 4px);
   appearance: textfield;
 }
 
@@ -461,19 +525,21 @@ fieldset label:hover,
   background: linear-gradient(#1b7e3f, #1b5c80);
 }
 
-/* Not while the input can't be stepped: Remaining Exp worked out from Exp, or a book or egg showing as a checkbox */
+/* Not while the input can't be stepped: Remaining EXP worked out from EXP, or a book or egg showing as a checkbox */
 input[readonly] ~ .spin-step,
 input[hidden] ~ .spin-step {
   display: none;
 }
 
+/* Remaining EXP while worked out (no buttons): the same padding as the rest, so its text stays under its digits and
+   they line up with the numbers above, taken out of its width so the row still fits beside the label */
+.spin input[readonly] {
+  width: calc(var(--digits, 8) * 1ch + 0.75em - 1.5em - 2px);
+}
+
 /* A book or egg showing as a checkbox: nothing left in the wrapper, so no gap for it either */
 .spin:has(> input[hidden]) {
   display: none;
-}
-
-.spin input[readonly] {
-  padding-right: 2px;
 }
 
 /* After the checkbox rule, whose margin: 0 it overrides: a row with an icon pushes its input or checkbox right */
@@ -567,7 +633,7 @@ html.bitmap-text * {
   /* Over the dark backdrop, not the page: opaque, in the colours the see-through windows come out as */
   background: linear-gradient(#262668, #2a4a6a) padding-box;
   width: min(44rem, 92vw);
-  color: #fff;
+  color: #b8b8b8;
   -webkit-text-fill-color: currentcolor;
 }
 
@@ -588,7 +654,7 @@ dialog.picker * {
   max-width: min(24em, 90vw);
   margin: 0;
   background: linear-gradient(#262668, #2a4a6a) padding-box;
-  color: #fff;
+  color: #b8b8b8;
   -webkit-text-fill-color: currentcolor;
   text-shadow: var(--text-shadow);
   pointer-events: none;
@@ -599,7 +665,7 @@ dialog.picker * {
   width: 100%;
   font: inherit;
   background: #0008;
-  color: #fff;
+  color: #b8b8b8;
   border: 2px solid #8890c0;
   text-shadow: none;
 }
@@ -720,7 +786,7 @@ dialog.picker * {
   border-bottom: 12px solid transparent;
   border-image: url("/ui/tube.png") 0 0 12 / 0 0 12px repeat;
   font: inherit;
-  color: #fff;
+  color: #b8b8b8;
 }
 
 /* Equipment: the six slots, picked one at a time, over the list of what can go in it */
@@ -822,7 +888,7 @@ dialog.picker * {
 #slots-list select,
 #slots-list input {
   font: inherit;
-  color: #fff;
+  color: #b8b8b8;
   background: #0008;
   border: 2px solid #8890c0;
   text-shadow: none;
@@ -847,8 +913,16 @@ dialog.picker * {
   width: calc(1ch + 2em);
 }
 
+/* A slot's level: a bare number in the game's digits, as in the windows (fieldset :where(.spin) > input) */
 #slots-list .spin input {
   width: calc(1ch + 0.5em);
+  padding-left: 4px;
+  background: none;
+  border-color: transparent;
+}
+
+#slots-list .spin input:focus {
+  border-color: #8890c0;
 }
 
 .equip-open .item-icon:first-of-type {
@@ -869,7 +943,7 @@ dialog.picker * {
   margin-right: 0.5em;
   padding: 0.25em;
   background: var(--button-fill);
-  color: #fff;
+  color: #b8b8b8;
   border: 3px solid var(--button-border);
   cursor: pointer;
 }

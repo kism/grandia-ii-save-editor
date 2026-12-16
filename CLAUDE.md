@@ -80,14 +80,14 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
   (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
   hidden rows in Eggs and Books, where each row has its picker button.
 - "Max" in each window sets everything there to the game's limit (always `gameMax`, even with Game rules off) through
-  `setInput`, so the level/Exp link and change marks follow. Only fields with a `gameMax` count, so the item windows
+  `setInput`, so the level/EXP link and change marks follow. Only fields with a `gameMax` count, so the item windows
   have none; it skips equipment, equipped skills and empty ability slots.
 - "Allow dangerous edits" (`#dangerous`, off by default) shows the Location and Story window (area, room, X/Y/Z,
   story) and unlocks "Game rules" (`#game-rules`). Unticking it puts those six back as loaded, so the hidden window
   can't hold a change, and ticks and locks Game rules again.
 - "Game rules" ticked means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again). Books
   and eggs 1, level 99, HP 9999, stats 999, skill slots 6, gold 9,999,999, coins 99,999, item counts 99 always (more crashes the game when selling).
-  A field whose limit is 1 becomes a checkbox over its hidden number input. Level, Exp and Remaining Exp move together
+  A field whose limit is 1 becomes a checkbox over its hidden number input. Level, EXP and Remaining EXP move together
   (`LEVEL_EXP`, the disc's table), and pickers offer only what the game allows.
 - "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
   shows (King Roan replaces him from his goodbye). "Show every item" shows the `extra` (non hand-picked) items. Both
@@ -132,6 +132,10 @@ questions about the data, and things to try in game, are in TODO.md.
   - modal dialogs sit above the canvas and show their own text, so it skips them;
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
     canvas draws the text underneath over it.
+  - whole numbers aren't font text at all: `digitSprites` (`main.ts`) puts the game's tall grey digits
+    (`public/ui/digits.png`, cells in `DIGIT_CELLS` order) over each spin input's see-through text, item counts as
+    "x99"; it hooks the input's `value` setter, so values set from code redraw too. `bitmapText.ts` skips
+    `[data-digits]` inputs.
   - tooltips (`tooltip.ts`): any `title` shows in `#tooltip`, a game window that is a popover (top layer, so over
     the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
     title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.

@@ -107,7 +107,7 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
     // Every character's level, exp and remaining exp agree with the disc's exp table
     for (const c of CHARACTERS) {
       const get = (name: string) => read(view, FIELDS.find((f) => f.group === c && f.name === name) as Field)
-      expect(expAgrees(get('Level'), get('Exp'), get('Remaining Exp')), c).toBe(true)
+      expect(expAgrees(get('Level'), get('EXP'), get('Remaining EXP')), c).toBe(true)
       // and everything equipped is empty or something the game lets that character equip in that slot
       for (const f of FIELDS.filter((f) => f.group === c && f.slot)) {
         const record = read(view, f)

@@ -315,6 +315,58 @@ test('bitmap text is on by default: text drawn on a canvas over see-through real
   await expect(page.locator('h1')).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
 })
 
+test('numbers show in the game\'s digit sprites, item counts as "x99", each cut cleanly from its 12px cell', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('#file').setInputFiles(
+    upload(
+      'G.VMS',
+      vms((v) => v.setUint32(0x2c0, 305, true)),
+    ),
+  )
+  // Each sprite's cell in /ui/digits.png: x, then each digit's (digit + 1)
+  const cells = (input: ReturnType<Page['getByLabel']>) =>
+    input
+      .locator('xpath=..')
+      .locator('.digits i')
+      .evaluateAll((is) => is.map((i) => Number((i as HTMLElement).style.getPropertyValue('--cell'))))
+  // Loaded: Gold as is
+  const gold = page.getByLabel('Gold', { exact: true })
+  expect(await cells(gold)).toEqual([4, 1, 6])
+  // Typed: an item count, led by the x
+  const elixir = page.getByLabel('Miracle Elixir')
+  await elixir.fill('19')
+  expect(await cells(elixir)).toEqual([0, 2, 10])
+  // Not a whole number yet: no sprites, the text shows
+  await elixir.fill('')
+  expect(await cells(elixir)).toEqual([])
+  await expect(elixir).not.toHaveAttribute('data-digits')
+  // Set from code, with no event: Remaining EXP worked out from a new level
+  const ryudo = page.locator('fieldset[data-group="Ryudo"]')
+  await ryudo.getByLabel('Level', { exact: true }).fill('2')
+  const remaining = ryudo.getByLabel('Remaining EXP')
+  expect(await cells(remaining)).toEqual([...(await remaining.inputValue())].map((d) => Number(d) + 1))
+
+  // The strip itself: every glyph inside its own cell, column 0 clear, so no neighbour's edge shows beside it
+  const edges = await page.evaluate(async () => {
+    const img = new Image()
+    img.src = '/ui/digits.png'
+    await img.decode()
+    const ctx = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext(
+      '2d',
+    ) as CanvasRenderingContext2D
+    ctx.drawImage(img, 0, 0)
+    const { data } = ctx.getImageData(0, 0, img.width, img.height)
+    const lit = (x: number) => [...Array(img.height).keys()].some((y) => data[(y * img.width + x) * 4 + 3])
+    return [...Array(img.width / 12).keys()].map((c) => {
+      const cols = [...Array(12).keys()].filter((x) => lit(c * 12 + x))
+      return [img.width, cols[0] > 0, cols.length > 0]
+    })
+  })
+  expect(edges).toEqual(Array(14).fill([168, true, true]))
+})
+
 test('Boring CSS in the Look menu swaps to the boring stylesheet and back, kept in the URL', async ({ page }) => {
   await page.goto('/')
   const h1 = page.locator('h1')
@@ -496,14 +548,14 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   const ryudo = page.locator('fieldset[data-group="Ryudo"]')
   const level = ryudo.getByLabel('Level', { exact: true })
-  const exp = ryudo.getByLabel('Exp', { exact: true })
-  const remaining = ryudo.getByLabel('Remaining Exp')
+  const exp = ryudo.getByLabel('EXP', { exact: true })
+  const remaining = ryudo.getByLabel('Remaining EXP')
   await expect(remaining).toHaveJSProperty('readOnly', true)
-  // Exp leads the level
+  // EXP leads the level
   await exp.fill('129977')
   await expect(level).toHaveValue('57')
   await expect(remaining).toHaveValue('2504')
-  // A level moves Exp to its start
+  // A level moves EXP to its start
   await level.fill('58')
   await expect(exp).toHaveValue('132481')
   await expect(remaining).toHaveValue('13943')
@@ -513,7 +565,7 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   await expect(remaining).toHaveJSProperty('readOnly', false)
   await remaining.fill('5')
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
-  // Back on, the mismatch shows on Exp and blocks the download until Exp or Level is edited
+  // Back on, the mismatch shows on EXP and blocks the download until EXP or Level is edited
   await page.getByLabel('Game rules').check()
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
   await level.fill('58')
@@ -693,8 +745,8 @@ test('Max puts a window at the game limits, through the same checks as typing', 
   await expect(ryudo.getByLabel('Level', { exact: true })).toHaveValue('99')
   await expect(ryudo.getByLabel('Max HP')).toHaveValue('9999')
   await expect(ryudo.getByLabel('Strength')).toHaveValue('999')
-  // Exp follows the level, as typing it would
-  await expect(ryudo.getByLabel('Remaining Exp')).toHaveValue('0')
+  // EXP follows the level, as typing it would
+  await expect(ryudo.getByLabel('Remaining EXP')).toHaveValue('0')
   await expect(ryudo).toHaveClass(/changed/)
   // Eggs: every egg owned, and each egg's spells at Lv 5, from the egg's own row
   const eggs = page.locator('fieldset[data-group="Eggs"]')

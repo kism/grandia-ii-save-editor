@@ -131,7 +131,10 @@ function drawTextNodes(): void {
 // Input values aren't text nodes: lay them out from the content box, vertically centred like the browser does
 function drawInputs(): void {
   const n = (s: string) => parseFloat(s) || 0
-  for (const el of document.querySelectorAll<HTMLInputElement>('input:not([type=file], [type=checkbox])')) {
+  // Not numbers showing the game's digits (main.ts digitSprites), whose own text is see-through
+  for (const el of document.querySelectorAll<HTMLInputElement>(
+    'input:not([type=file], [type=checkbox], [data-digits])',
+  )) {
     const text = el.value || el.placeholder
     const r = el.getBoundingClientRect()
     if (!text || !r.width || el.closest('dialog') || covered(el, r)) continue

@@ -462,6 +462,21 @@ def assets(disc: Disc, out: Path) -> None:
     menu = tex(9, palette(win[0]))
     menu.crop((217, 70, 248, 100)).save(out / 'arrow-up.png')
     menu.crop((149, 103, 180, 133)).save(out / 'arrow-down.png')
+    # The tall grey digits the menus draw numbers in ("x99", "9999/9999"), 12px cells 23px tall: the item menu's small x
+    # (from the row above, sat on their baseline), then 0 to 9, + - and /. The rows just above and below each crop must
+    # be empty, or it cuts a glyph
+    def glyphs(box: tuple[int, int, int, int]) -> Image.Image:
+        x0, y0, x1, y1 = box
+        for y in (y0 - 1, y1):
+            assert not any(menu.getpixel((x, y))[3] for x in range(x0, x1)), f'{box} cuts a glyph at row {y}'
+        return menu.crop(box)
+
+    digits = Image.new('RGBA', (12 * 14, 23))
+    digits.paste(glyphs((77, 207, 89, 222)), (0, 8))
+    digits.paste(glyphs((89, 225, 233, 248)), (12, 0))
+    # The slash touches the minus: a column in, as the others sit
+    digits.paste(glyphs((233, 225, 244, 248)), (12 * 13 + 1, 0))
+    digits.save(out / 'digits.png')
     # The characters' names as the menus draw them: 24px rows in CHARACTERS order (Ryudo to Mareg), beside the battle
     # tactics' words
     tex(8, palette(win[0])).crop((128, 0, 224, 144)).save(out / 'names.png')

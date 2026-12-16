@@ -97,7 +97,7 @@ describe('save', () => {
       return f
     }
     // The repo docs' typo: Tio's exp is 4CC, not 3CC
-    expect(tio('Exp').offset).toBe(0x4cc)
+    expect(tio('EXP').offset).toBe(0x4cc)
     expect(tio('Level').offset).toBe(0x4ca)
     write(view, tio('Max HP'), 9999)
     expect(view.getUint16(0x4d4, true)).toBe(9999)

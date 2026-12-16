@@ -70,8 +70,8 @@ const character = (group: string, i: number): Field[] => {
   })
   return [
     f('Level', 0x12, 'u8', 99),
-    f('Exp', 0x14, 'u32'),
-    f('Remaining Exp', 0x18, 'u32'),
+    f('EXP', 0x14, 'u32'),
+    f('Remaining EXP', 0x18, 'u32'),
     // Current before max: main.ts puts each "Max" input on the row before it, as "HP value / max". The max is before
     // skills: the game adds equipped skills (Life Up +800 HP at level 5) when it loads, so current can be above it
     f('HP', 0x1e, 'u16', 9999),
@@ -173,7 +173,7 @@ export const LEVEL_EXP = [
 ]
 // The level a total exp reaches, 1 to 99
 export const levelFor = (exp: number) => Math.max(1, LEVEL_EXP.filter((start) => start <= exp).length)
-// What the game stores as Remaining Exp: to the next level, 0 at 99
+// What the game stores as Remaining EXP: to the next level, 0 at 99
 export const remainingExp = (exp: number) => Math.max(0, (LEVEL_EXP[levelFor(exp)] ?? exp) - exp)
 // A character's level, exp and remaining exp agree with each other, as the game keeps them
 export const expAgrees = (level: number, exp: number, remaining: number) =>

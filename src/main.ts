@@ -141,6 +141,14 @@ const gameRules = byId<HTMLInputElement>('game-rules')
 const allItems = byId<HTMLInputElement>('all-items')
 const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')
 
+// One cell of /ui/digits.png, the game's tall grey digits, in DIGIT_CELLS order (digitSprites, style.css .digits i)
+const DIGIT_CELLS = 'x0123456789+-/'
+const digitCell = (cell: number) => {
+  const i = document.createElement('i')
+  i.style.setProperty('--cell', String(cell))
+  return i
+}
+
 // An item's menu icon: cell `icon` of /ui/items.png (style.css .item-icon)
 const itemIcon = (icon: number) => {
   const span = Object.assign(document.createElement('span'), { className: 'item-icon' })
@@ -240,7 +248,10 @@ const inputs = FIELDS.map((f, i) => {
     value.replaceWith(pair)
     value.setAttribute('aria-label', FIELDS[i - 1].name)
     input.setAttribute('aria-label', f.name)
-    pair.append(value, ' / ', input)
+    // The slash as the status screen draws it, in the digits' grey (style.css .slash)
+    const slash = Object.assign(document.createElement('span'), { className: 'slash' })
+    slash.append(' / ', digitCell(DIGIT_CELLS.indexOf('/')))
+    pair.append(value, slash, input)
     const stat = f.name.slice(4)
     lastLabel.title = `${stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so ${stat} can be higher`
     return input
@@ -249,7 +260,11 @@ const inputs = FIELDS.map((f, i) => {
   lastLabel = label
   // The game's own item description (items.json) as a tooltip, and its menu icon: cell `icon` of /ui/items.png
   const item = ITEMS[`0x${f.offset.toString(16)}`]
-  if (item) label.title = item.description
+  if (item) {
+    label.title = item.description
+    // Its count as the item menu shows it, "x99" (digitSprites)
+    input.dataset.prefix = 'x'
+  }
   const text = document.createTextNode(f.name)
   label.append(text, input)
   if (item?.icon) label.prepend(itemIcon(item.icon))
@@ -299,9 +314,36 @@ const inputs = FIELDS.map((f, i) => {
   return input
 })
 
+// Whole numbers as the game's menus draw them, right-aligned in its tall grey digits (digitCell), item counts led by
+// its x ("x99"). Sprites in the page over the input's see-through text, so they scroll with it rather than being drawn
+// on bitmapText.ts's canvas. data-digits marks an input showing them (style.css); anything else (being typed: "", "-",
+// "1e") shows as text. Values set from code fire no event, so the input's own value setter redraws them too
+const digitSprites = (input: HTMLInputElement) => {
+  const sprites = Object.assign(document.createElement('span'), { className: 'digits' })
+  sprites.ariaHidden = 'true'
+  const show = () => {
+    const text = /^\d+$/.test(input.value) ? (input.dataset.prefix ?? '') + input.value : ''
+    input.toggleAttribute('data-digits', text !== '')
+    if (sprites.dataset.shown === text) return
+    sprites.dataset.shown = text
+    sprites.replaceChildren(...[...text].map((c) => digitCell(DIGIT_CELLS.indexOf(c))))
+  }
+  const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as PropertyDescriptor
+  Object.defineProperty(input, 'value', {
+    get: () => own.get?.call(input),
+    set: (v: string) => {
+      own.set?.call(input, v)
+      show()
+    },
+  })
+  input.addEventListener('input', show)
+  show()
+  return sprites
+}
+
 // The game font's - and + beside each whole-number input, in place of the browser's spin buttons (style.css hides
 // those and draws these, as CSS content so the label's text stays just the name; boring.css hides these instead).
-// Stepped as if typed, so limits, the Exp link and change marks follow. Out of the tab order and hidden from screen
+// Stepped as if typed, so limits, the EXP link and change marks follow. Out of the tab order and hidden from screen
 // readers: the input itself is still a spin button, arrow keys included. Also the pickers' level boxes (openSlots)
 const spinButtons = (input: HTMLInputElement) => {
   const spin = Object.assign(document.createElement('span'), { className: 'spin' })
@@ -321,24 +363,24 @@ const spinButtons = (input: HTMLInputElement) => {
     return button
   }
   input.replaceWith(spin)
-  spin.append(input, step(-1), step(1))
+  spin.append(input, digitSprites(input), step(-1), step(1))
   return spin
 }
 for (const [i, input] of inputs.entries()) if (FIELDS[i].type !== 'f32') spinButtons(input)
 
-// With game limits on, each character's level, Exp and Remaining Exp stay in step (save.ts LEVEL_EXP), as the game
-// keeps them. Typing Exp moves the level to match; typing a level moves Exp to that level's start. Remaining Exp is
-// worked out from Exp, so it's read only. A save that loads out of step shows Exp as invalid until one is edited
+// With game limits on, each character's level, EXP and Remaining EXP stay in step (save.ts LEVEL_EXP), as the game
+// keeps them. Typing EXP moves the level to match; typing a level moves EXP to that level's start. Remaining EXP is
+// worked out from EXP, so it's read only. A save that loads out of step shows EXP as invalid until one is edited
 const inputFor = (group: string, name: string) => inputs[FIELDS.findIndex((f) => f.group === group && f.name === name)]
 for (const c of CHARACTERS) {
   const level = inputFor(c, 'Level')
-  const exp = inputFor(c, 'Exp')
-  const remaining = inputFor(c, 'Remaining Exp')
+  const exp = inputFor(c, 'EXP')
+  const remaining = inputFor(c, 'Remaining EXP')
   const check = () => {
     remaining.readOnly = gameRules.checked
     const agrees = expAgrees(level.valueAsNumber, exp.valueAsNumber, remaining.valueAsNumber)
     exp.setCustomValidity(
-      gameRules.checked && !agrees ? `Doesn't fit level ${level.value} and Remaining Exp: change Exp or Level` : '',
+      gameRules.checked && !agrees ? `Doesn't fit level ${level.value} and Remaining EXP: change EXP or Level` : '',
     )
   }
   const set = (n: number) => {
@@ -355,7 +397,7 @@ for (const c of CHARACTERS) {
   level.addEventListener('input', () => {
     const n = level.valueAsNumber
     if (gameRules.checked && Number.isInteger(n) && n >= 1 && n <= LEVEL_EXP.length) {
-      // Keep Exp if it's already within the level
+      // Keep EXP if it's already within the level
       if (levelFor(exp.valueAsNumber) !== n) set(LEVEL_EXP[n - 1])
       else remaining.value = String(remainingExp(exp.valueAsNumber))
     }
@@ -677,9 +719,9 @@ const pickerButton = (text: string, onClick: () => void) => {
   return button
 }
 // "Max": everything in a window at the game's limit, whether or not Game rules is ticked: gold and coins, books and
-// eggs owned, a character's level (Exp follows), stats and skill slots, and the level of every move, spell and skill a
+// eggs owned, a character's level (EXP follows), stats and skill slots, and the level of every move, spell and skill a
 // slot holds. Equipment, equipped skills and item counts (no Max in the item windows) are left alone. Set as if typed,
-// so the change marks, Reset all and the level/Exp link all follow
+// so the change marks, Reset all and the level/EXP link all follow
 const maxButton = (group: string) => {
   const targets = FIELDS.flatMap((f, i) => {
     if (windowOf(f) !== group || f.slot || f.picker === 'equipped') return []
