@@ -2,8 +2,10 @@
 
 ## Kieran
 
-- Thematic tooltips
-- List changes
+- [ ] Thematic tooltips
+- [x] List changes
+- [ ] Consistent buttons
+
 
 ## Check in the game
 
