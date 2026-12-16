@@ -164,8 +164,8 @@ fieldset.changed > legend {
   padding: 0.25em 0.5em;
 }
 
-/* The game theme's background drift: nothing to drift here */
-#drift-toggle {
+/* The game theme's accessibility mode: nothing moves here, and buttons keep their borders */
+#accessible-toggle {
   display: none;
 }
 

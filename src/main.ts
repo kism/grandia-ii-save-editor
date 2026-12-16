@@ -66,20 +66,20 @@ function applyCss(boring: boolean) {
   }
 }
 applyCss(new URLSearchParams(location.search).get('css') === 'boring')
-// Under it, the game's drifting window background (style.css html.drift): on unless the system asks for less motion,
+// Under it, accessibility mode (style.css html.accessible): the drifting window background and the pickers' bobbing
+// scroll arrows hold still, and buttons get a border (the game draws none). On if the system asks for less motion,
 // and remembered
-const driftToggle = document.getElementById('drift-toggle') as HTMLButtonElement
-function applyDrift(on: boolean) {
-  driftToggle.setAttribute('aria-pressed', String(on))
-  driftToggle.textContent = on ? 'Stop background' : 'Move background'
-  document.documentElement.classList.toggle('drift', on)
+const accessibleToggle = document.getElementById('accessible-toggle') as HTMLButtonElement
+function applyAccessible(on: boolean) {
+  accessibleToggle.setAttribute('aria-pressed', String(on))
+  document.documentElement.classList.toggle('accessible', on)
 }
-const savedDrift = localStorage.getItem('drift')
-applyDrift(savedDrift ? savedDrift === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches)
-driftToggle.addEventListener('click', () => {
-  const on = driftToggle.getAttribute('aria-pressed') !== 'true'
-  localStorage.setItem('drift', on ? 'on' : 'off')
-  applyDrift(on)
+const savedAccessible = localStorage.getItem('accessible')
+applyAccessible(savedAccessible ? savedAccessible === 'on' : matchMedia('(prefers-reduced-motion: reduce)').matches)
+accessibleToggle.addEventListener('click', () => {
+  const on = accessibleToggle.getAttribute('aria-pressed') !== 'true'
+  localStorage.setItem('accessible', on ? 'on' : 'off')
+  applyAccessible(on)
 })
 cssToggle.addEventListener('click', () => applyCss(cssToggle.getAttribute('aria-pressed') !== 'true'))
 

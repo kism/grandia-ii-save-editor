@@ -191,6 +191,25 @@ test('changes show on their row and window, Reset puts them back, and unsaved on
   await expect(page.getByRole('button', { name: /^Changes/ })).toBeHidden()
 })
 
+test('accessibility mode stills the background and outlines buttons, and is remembered', async ({ page }) => {
+  await page.goto('/')
+  const toggle = page.getByRole('button', { name: 'Accessibility mode' })
+  const html = page.locator('html')
+  const border = () => toggle.evaluate((e) => getComputedStyle(e).borderTopColor)
+  const drift = () => page.locator('body').evaluate((e) => getComputedStyle(e).animationPlayState)
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  expect(await border()).toBe('rgba(0, 0, 0, 0)')
+  expect(await drift()).toBe('running')
+  await toggle.click()
+  await expect(html).toHaveClass(/accessible/)
+  expect(await border()).toBe('rgb(248, 216, 80)')
+  expect(await drift()).toBe('paused')
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await toggle.click()
+  await expect(html).not.toHaveClass(/accessible/)
+})
+
 test("the tab shows the loaded save's icon, and the site's again after a bad file", async ({ page }) => {
   await page.goto('/')
   const favicon = page.locator('link[rel=icon]')

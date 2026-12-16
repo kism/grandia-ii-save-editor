@@ -11,6 +11,13 @@
     24px / 1.25 Grandia,
     system-ui,
     sans-serif;
+  /* Buttons have no border, as in the game, until accessibility mode (main.ts) outlines them. Always 3px, see-through
+     when off, so turning it on moves nothing */
+  --button-border: transparent;
+}
+
+html.accessible {
+  --button-border: #f8d850;
 }
 
 /* The glyphs are pixel squares, so macOS's text smoothing (which thickens glyphs and softens their edges) only blurs
@@ -35,7 +42,7 @@ textarea {
 }
 
 /* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
-   game's is (fixed), drifting up and left while html.drift (main.ts) */
+   game's is (fixed), drifting up and left unless html.accessible (main.ts) */
 body {
   margin: 0;
   background: #4d4c8c url("/ui/window.png") fixed;
@@ -289,11 +296,16 @@ legend[data-face="mareg"] {
   background-image: url("/ui/face-mareg.png");
 }
 
-form button {
+/* Every action button: the game's dark fill, and its selection bar when pointed at or focused (below). List rows
+   (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
+form button,
+.corner-buttons button,
+.picker-close,
+.change-reset {
   padding: 0.25em;
   background: #202860;
   color: #fff;
-  border: 3px solid #f8d850;
+  border: 3px solid var(--button-border);
   cursor: pointer;
 }
 
@@ -304,6 +316,8 @@ form button.changed {
 button.issue-entry {
   width: 100%;
   text-align: left;
+  background: none;
+  border: 0;
 }
 
 .change-entry {
@@ -328,7 +342,8 @@ button.change-reset {
 }
 
 /* Any button pointed at: the game's selection bar (the pickers' and the file button's own rules do the same) */
-button:not(:disabled):hover {
+button:not(:disabled):hover,
+button:not(:disabled):focus-visible {
   background: linear-gradient(#1b7e3f, #1b5c80);
 }
 
@@ -453,7 +468,7 @@ fieldset label .row-open ~ .spin {
   margin-left: 0;
 }
 
-/* Swapping this sheet for boring.css, and the background drift (main.ts): one under the other at the top of the page,
+/* Swapping this sheet for boring.css, and accessibility mode (main.ts): one under the other at the top of the page,
    scrolling away with it, styled like the download button */
 #corner-buttons {
   position: absolute;
@@ -466,12 +481,9 @@ fieldset label .row-open ~ .spin {
   gap: 0.25em;
 }
 
-.corner-buttons button {
-  padding: 0 0.5em;
-  background: #202860;
+/* Accessibility mode on: yellow, as the game marks what is chosen */
+#accessible-toggle[aria-pressed="true"] {
   color: #f8d850;
-  border: 3px solid #f8d850;
-  cursor: pointer;
 }
 
 /* 256px along both ways is where the bricked tile (128 wide, rows 128 tall and half a tile along) next lines up
@@ -482,7 +494,7 @@ fieldset label .row-open ~ .spin {
   }
 }
 
-html.drift body {
+html:not(.accessible) body {
   animation-play-state: running;
 }
 
@@ -584,11 +596,9 @@ dialog.picker * {
 }
 
 /* They bob outward and back, as in the game. ponytail: distance eyeballed, speed matched by eye */
-@media (prefers-reduced-motion: no-preference) {
-  .picker::before,
-  .picker::after {
-    animation: scroll-arrow-bob 0.4s linear infinite alternate;
-  }
+html:not(.accessible) .picker::before,
+html:not(.accessible) .picker::after {
+  animation: scroll-arrow-bob 0.4s linear infinite alternate;
 }
 
 @keyframes scroll-arrow-bob {
@@ -598,8 +608,7 @@ dialog.picker * {
 }
 
 /* Not the - and + in a slot's level box (.spin-step), which keep their own look */
-.picker-list button:not(.spin-step),
-.picker-close {
+.picker-list button:not(.spin-step, .change-reset) {
   font: inherit;
   color: inherit;
   text-align: left;
@@ -645,11 +654,6 @@ dialog.picker * {
 .picker-list button[aria-current="true"],
 #equip-slots button[aria-pressed="true"] {
   color: #f8d850;
-}
-
-.picker-close {
-  border: 3px solid #f8d850;
-  background: #202860;
 }
 
 .picker h2 {
@@ -807,10 +811,10 @@ dialog.picker * {
 #file::file-selector-button {
   font: inherit;
   margin-right: 0.5em;
-  padding: 0 0.5em;
+  padding: 0.25em;
   background: #202860;
   color: #fff;
-  border: 3px solid #f8d850;
+  border: 3px solid var(--button-border);
   cursor: pointer;
 }
 

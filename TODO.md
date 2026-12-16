@@ -4,7 +4,7 @@
 
 - [ ] Thematic tooltips
 - [x] List changes
-- [ ] Consistent buttons
+- [x] Consistent buttons
 
 ## Check in the game
 
