@@ -40,19 +40,35 @@ import {
   writeName,
 } from './save'
 
-// Top right, the accessibility slider, from the game's own look to the plainest (style.css html[data-look]):
-// - faithful: buttons are bare words, as the game draws them; the window background drifts and the pickers' scroll
-//   arrows bob (unless the system asks for less motion)
-// - backgrounds: buttons get the game's dark fill, and the same motion
-// - borders (the default): filled and outlined in yellow, and nothing moves
-// - boring: the pre-theme boring.css instead of the game theme and bitmapText.ts's font, kept in ?css=boring
-// Remembered; ?css=boring starts it boring.
+// Top right, the Look menu: a picker window of looks, from the game's own to the plainest (style.css html[data-look]).
+// Picking one applies it at once, so the page shows it behind the window. The window background drifts and the
+// pickers' scroll arrows bob in all but reduce-motion (and not if the system asks for less motion); boring swaps the
+// game theme and bitmapText.ts's font for the pre-theme boring.css, kept in ?css=boring. Remembered; ?css=boring
+// starts it boring.
 // ponytail: a boring load paints the game theme for a moment first; two public/ sheets toggled by disabled would
 // avoid that
-const LOOKS = ['faithful', 'backgrounds', 'borders', 'boring']
-const LOOK_NAMES = ['Faithful', 'Buttons with backgrounds', 'Buttons with borders', 'Boring CSS']
-const lookSlider = document.getElementById('look-slider') as HTMLInputElement
-const lookName = document.getElementById('look-name') as HTMLOutputElement
+const LOOKS = [
+  { id: 'faithful', name: 'Faithful', note: 'Buttons are bare words, as the game draws them' },
+  { id: 'backgrounds', name: 'Buttons with backgrounds', note: "The game's dark fill behind each button" },
+  { id: 'borders', name: 'Buttons with borders', note: 'Filled and outlined in yellow' },
+  { id: 'reduce-motion', name: 'Reduce motion', note: 'Outlined, and the background holds still' },
+  { id: 'boring', name: 'Boring CSS', note: 'A plain page in the system font' },
+]
+const lookDialog = document.getElementById('look-dialog') as HTMLDialogElement
+const lookRadios = LOOKS.map(({ id, name, note }, i) => {
+  const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'look', value: id })
+  radio.addEventListener('change', () => {
+    localStorage.setItem('look', id)
+    applyLook(i)
+  })
+  const text = document.createElement('span')
+  text.append(name, Object.assign(document.createElement('small'), { textContent: note }))
+  const label = Object.assign(document.createElement('label'), { className: 'option' })
+  label.append(radio, text)
+  document.getElementById('look-list')?.append(label)
+  return radio
+})
+document.getElementById('look')?.addEventListener('click', () => lookDialog.showModal())
 const boringStyle = Object.assign(document.createElement('style'), { textContent: boringCss })
 let boring: boolean | undefined
 function applyCss(on: boolean) {
@@ -76,23 +92,19 @@ function applyCss(on: boolean) {
   }
 }
 function applyLook(i: number) {
-  lookSlider.value = String(i)
-  lookSlider.ariaValueText = lookName.value = LOOK_NAMES[i]
-  document.documentElement.dataset.look = LOOKS[i]
-  applyCss(LOOKS[i] === 'boring')
+  lookRadios[i].checked = true
+  document.documentElement.dataset.look = LOOKS[i].id
+  applyCss(LOOKS[i].id === 'boring')
 }
-const savedLook = LOOKS.indexOf(localStorage.getItem('look') ?? '')
+const lookIndex = (id: string | null) => LOOKS.findIndex((look) => look.id === id)
+const savedLook = lookIndex(localStorage.getItem('look'))
 applyLook(
   new URLSearchParams(location.search).get('css') === 'boring'
-    ? LOOKS.indexOf('boring')
+    ? lookIndex('boring')
     : savedLook >= 0
       ? savedLook
-      : LOOKS.indexOf('borders'),
+      : lookIndex('borders'),
 )
-lookSlider.addEventListener('input', () => {
-  localStorage.setItem('look', LOOKS[lookSlider.valueAsNumber])
-  applyLook(lookSlider.valueAsNumber)
-})
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const form = byId<HTMLFormElement>('editor')

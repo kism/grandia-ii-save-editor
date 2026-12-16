@@ -135,12 +135,13 @@ questions about the data, and things to try in game, are in TODO.md.
   - tooltips (`tooltip.ts`): any `title` shows in `#tooltip`, a game window that is a popover (top layer, so over
     the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
     title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.
-- The accessibility slider (top right, `html[data-look]`, remembered) runs from the game's look to the plainest:
+- The Look menu (top-right button, a picker of radio rows; `html[data-look]`, remembered) runs from the game's look
+  to the plainest:
   `faithful` (buttons are bare words, as the game draws them), `backgrounds` (the game's dark fill), `borders` (fill
-  and a 3px yellow border; the default) and `boring`. Action buttons share one rule over `--button-fill` and
+  and a 3px yellow border; the default), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over `--button-fill` and
   `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
   game's green-to-blue selection bar on hover and keyboard focus. The background drift and the pickers' bobbing
-  arrows run only in the first two, and not under `prefers-reduced-motion`.
+  arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
 - `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text. Any new layout
   needs a rule in both sheets.
 

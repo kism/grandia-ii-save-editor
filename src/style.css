@@ -11,12 +11,13 @@
     24px / 1.25 Grandia,
     system-ui,
     sans-serif;
-  /* Buttons as the accessibility slider (main.ts html[data-look]) has them: by default filled and outlined. The border
-     is always 3px, see-through when off, so moving the slider moves nothing */
+  /* Buttons as the Look menu (main.ts html[data-look]) has them: by default filled and outlined. The border is
+     always 3px, see-through when off, so changing look moves nothing */
   --button-border: #f8d850;
   --button-fill: #202860;
 }
 
+/* reduce-motion keeps these defaults and only stills the page (below) */
 html[data-look="backgrounds"] {
   --button-border: transparent;
 }
@@ -49,7 +50,7 @@ textarea {
 }
 
 /* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
-   game's is (fixed), drifting up and left in the slider's two most game-like looks (main.ts) */
+   game's is (fixed), drifting up and left in every look but reduce-motion (main.ts) */
 body {
   margin: 0;
   background: #4d4c8c url("/ui/window.png") fixed;
@@ -309,6 +310,7 @@ legend[data-face="mareg"] {
 /* Every action button: the game's dark fill, and its selection bar when pointed at or focused (below). List rows
    (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
 form button,
+#look,
 .picker-close,
 .change-reset {
   padding: 0.25em;
@@ -486,27 +488,39 @@ fieldset label .row-open ~ .spin {
   margin-left: 0;
 }
 
-/* The accessibility slider (main.ts): at the top of the page, scrolling away with it */
+/* The Look menu's button (main.ts): at the top of the page, scrolling away with it */
 #look {
   position: absolute;
   top: 0.5em;
   right: 0.75em;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+}
+
+/* The Look menu's window (main.ts): one row per look, its note under its name, the one in use in yellow as the
+   game marks what is chosen */
+#look-dialog {
+  width: min(28rem, 92vw);
+}
+
+#look-list {
+  display: grid;
   gap: 0.25em;
+  margin-bottom: 0.5em;
 }
 
-#look p {
-  margin: 0;
+#look-list small {
+  display: block;
+  font: inherit;
+  color: #b8c0e8;
 }
 
-#look-slider {
-  width: 12em;
-  margin: 0;
-  accent-color: #f8d850;
-  cursor: pointer;
+/* A long note would otherwise squeeze the radio */
+#look-list input {
+  flex: none;
+}
+
+#look-list .option:has(:checked) {
+  color: #f8d850;
 }
 
 /* 256px along both ways is where the bricked tile (128 wide, rows 128 tall and half a tile along) next lines up
@@ -518,7 +532,7 @@ fieldset label .row-open ~ .spin {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:is([data-look="faithful"], [data-look="backgrounds"]) body {
+  html:not([data-look="reduce-motion"]) body {
     animation-play-state: running;
   }
 }
@@ -637,8 +651,8 @@ dialog.picker * {
 
 /* They bob outward and back, as in the game. ponytail: distance eyeballed, speed matched by eye */
 @media (prefers-reduced-motion: no-preference) {
-  html:is([data-look="faithful"], [data-look="backgrounds"]) .picker::before,
-  html:is([data-look="faithful"], [data-look="backgrounds"]) .picker::after {
+  html:not([data-look="reduce-motion"]) .picker::before,
+  html:not([data-look="reduce-motion"]) .picker::after {
     animation: scroll-arrow-bob 0.4s linear infinite alternate;
   }
 }

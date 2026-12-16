@@ -191,12 +191,16 @@ test('changes show on their row and window, Reset puts them back, and unsaved on
   await expect(page.getByRole('button', { name: /^Changes/ })).toBeHidden()
 })
 
-test('the accessibility slider: borders by default, then fill only, then bare words and motion, remembered', async ({
-  page,
-}) => {
+// The Look menu's choice by name (its label goes on with a note), opening the menu if it isn't
+const pickLook = async (page: Page, name: string) => {
+  const menu = page.getByRole('dialog', { name: 'Look' })
+  if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Look' }).click()
+  await menu.getByRole('radio', { name: new RegExp(`^${name}`) }).check()
+}
+
+test('the Look menu: borders by default, then still, fill only, or bare words, remembered', async ({ page }) => {
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
-  const slider = page.getByRole('slider', { name: 'Accessibility' })
   const html = page.locator('html')
   const download = page.getByRole('button', { name: 'Download edited save' })
   const look = () =>
@@ -207,18 +211,23 @@ test('the accessibility slider: borders by default, then fill only, then bare wo
   const yellow = 'rgb(248, 216, 80)'
   const fill = 'rgb(32, 40, 96)'
   const none = 'rgba(0, 0, 0, 0)'
-  await expect(slider).toHaveAttribute('aria-valuetext', 'Buttons with borders')
   await expect(html).toHaveAttribute('data-look', 'borders')
+  expect(await look()).toEqual([yellow, fill, 'running'])
+  await page.getByRole('button', { name: 'Look' }).click()
+  await expect(page.getByRole('radio', { name: /^Buttons with borders/ })).toBeChecked()
+  await pickLook(page, 'Reduce motion')
   expect(await look()).toEqual([yellow, fill, 'paused'])
-  await slider.fill('1')
-  await expect(page.locator('#look-name')).toHaveText('Buttons with backgrounds')
+  await pickLook(page, 'Buttons with backgrounds')
   expect(await look()).toEqual([none, fill, 'running'])
-  await slider.fill('0')
+  await pickLook(page, 'Faithful')
   await expect(html).toHaveAttribute('data-look', 'faithful')
   expect(await look()).toEqual([none, none, 'running'])
+  await page.getByRole('dialog', { name: 'Look' }).getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('dialog', { name: 'Look' })).toBeHidden()
   await page.reload()
-  await expect(slider).toHaveValue('0')
   await expect(html).toHaveAttribute('data-look', 'faithful')
+  await page.getByRole('button', { name: 'Look' }).click()
+  await expect(page.getByRole('radio', { name: /^Faithful/ })).toBeChecked()
 })
 
 test("the tab shows the loaded save's icon, and the site's again after a bad file", async ({ page }) => {
@@ -306,24 +315,22 @@ test('bitmap text is on by default: text drawn on a canvas over see-through real
   await expect(page.locator('h1')).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
 })
 
-test("the slider's last stop swaps to the boring stylesheet and back, kept in the URL", async ({ page }) => {
+test('Boring CSS in the Look menu swaps to the boring stylesheet and back, kept in the URL', async ({ page }) => {
   await page.goto('/')
   const h1 = page.locator('h1')
-  const slider = page.getByRole('slider', { name: 'Accessibility' })
   await expect(h1).toHaveCSS('font-family', /Grandia/)
-  await slider.fill('3')
-  await expect(slider).toHaveAttribute('aria-valuetext', 'Boring CSS')
+  await pickLook(page, 'Boring CSS')
   await expect(h1).not.toHaveCSS('font-family', /Grandia/)
   await expect(page.locator('html')).not.toHaveClass(/bitmap-text/)
   await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
   await expect(page).toHaveURL(/[?&]css=boring/)
-  await slider.fill('2')
+  await pickLook(page, 'Buttons with borders')
   await expect(h1).toHaveCSS('font-family', /Grandia/)
   await expect(page.locator('html')).toHaveClass(/bitmap-text/)
   await expect(page).not.toHaveURL(/css=/)
   // The URL starts it boring too
   await page.goto('/?css=boring')
-  await expect(slider).toHaveValue('3')
+  await expect(page.locator('html')).toHaveAttribute('data-look', 'boring')
   await expect(h1).not.toHaveCSS('font-family', /Grandia/)
   await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
 })

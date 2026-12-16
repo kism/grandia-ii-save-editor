@@ -1,4 +1,4 @@
-/* The plain stylesheet from before the game theme: the accessibility slider's last stop (main.ts) */
+/* The plain stylesheet from before the game theme: the Look menu's last choice (main.ts) */
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;
@@ -159,16 +159,28 @@ fieldset.changed > legend {
   gap: 0.5em 1em;
 }
 
-/* The accessibility slider (main.ts): at the top of the page, scrolling away with it */
+/* The Look menu's button (main.ts): at the top of the page, scrolling away with it */
 #look {
   position: absolute;
   top: 0.5em;
   right: 1em;
-  text-align: right;
 }
 
-#look p {
-  margin: 0 0 0.25em;
+#look-list {
+  display: grid;
+  gap: 0.5em;
+  margin-bottom: 1em;
+}
+
+#look-list label {
+  display: flex;
+  align-items: start;
+  gap: 0.5em;
+}
+
+#look-list small {
+  display: block;
+  color: #555;
 }
 
 .picker {

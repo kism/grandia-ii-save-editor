@@ -12,17 +12,7 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <div id="look">
-      <p><label for="look-slider">Accessibility</label>: <output id="look-name" for="look-slider"></output></p>
-      <input
-        id="look-slider"
-        type="range"
-        min="0"
-        max="3"
-        step="1"
-        title="Left is the game's own look, buttons as bare words on a moving background; right is plainer and stiller: buttons filled, then outlined, then the boring stylesheet"
-      />
-    </div>
+    <button type="button" id="look" aria-haspopup="dialog">Look</button>
     <main>
       <h1>Grandia II save editor</h1>
       <label id="drop" class="window">
@@ -84,6 +74,11 @@
         </fieldset>
       </form>
     </main>
+    <dialog id="look-dialog" class="window picker" aria-labelledby="look-title">
+      <h2 id="look-title">Look</h2>
+      <div id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
+      <button type="button" class="picker-close">Close</button>
+    </dialog>
     <dialog id="changes-dialog" class="window picker" aria-labelledby="changes-title">
       <h2 id="changes-title">Pending changes</h2>
       <ul id="changes-list" class="picker-list"></ul>
