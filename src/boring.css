@@ -273,3 +273,16 @@ fieldset.changed > legend {
 .spin-step {
   display: none;
 }
+
+/* A title's tooltip (tooltip.ts), placed by script rather than centred as a popover would be */
+#tooltip {
+  position: fixed;
+  inset: auto;
+  max-width: min(24em, 90vw);
+  margin: 0;
+  padding: 0.25em 0.5em;
+  border: 1px solid #888;
+  background: #fff;
+  color: #000;
+  pointer-events: none;
+}

@@ -2,7 +2,7 @@
 
 ## Kieran
 
-- [ ] Thematic tooltips
+- [x] Thematic tooltips
 - [x] List changes
 - [x] Consistent buttons
 

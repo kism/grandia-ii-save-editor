@@ -104,8 +104,8 @@ function drawTextNodes(): void {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent ?? ''
     const parent = node.parentElement
-    // A modal <dialog> sits above this canvas and shows its own text (style.css)
-    if (!text.trim() || !parent || parent.closest('script, style, dialog')) continue
+    // A modal <dialog> or a popover (the tooltip) sits above this canvas and shows its own text (style.css)
+    if (!text.trim() || !parent || parent.closest('script, style, dialog, [popover]')) continue
     const style = getComputedStyle(parent)
     if (style.visibility !== 'visible' || !usesAtlas(style) || !fontLoaded(style)) continue
     const scale = parseFloat(style.fontSize) / SIZE

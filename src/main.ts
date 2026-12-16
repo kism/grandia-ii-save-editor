@@ -1,6 +1,7 @@
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
+import './tooltip'
 import {
   ABILITIES,
   AREAS,

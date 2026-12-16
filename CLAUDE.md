@@ -132,6 +132,9 @@ questions about the data, and things to try in game, are in TODO.md.
   - modal dialogs sit above the canvas and show their own text, so it skips them;
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
     canvas draws the text underneath over it.
+  - tooltips (`tooltip.ts`): any `title` shows in `#tooltip`, a game window that is a popover (top layer, so over
+    the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
+    title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.
 - Buttons, as in the game, have no border: action buttons share one rule (the game's dark fill), list rows have no
   fill, and both show the game's green-to-blue selection bar on hover and keyboard focus. "Accessibility mode"
   (`html.accessible`, remembered, on by default under `prefers-reduced-motion`) stops the background drift and the

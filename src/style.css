@@ -540,6 +540,21 @@ dialog.picker * {
   text-shadow: var(--text-shadow);
 }
 
+/* A title's tooltip (tooltip.ts): a small game window by what it describes. A popover, so like the pickers it sits
+   above the bitmap text canvas and shows its own text, over an opaque fill. The browser centres a popover; tooltip.ts
+   places it instead */
+#tooltip {
+  position: fixed;
+  inset: auto;
+  max-width: min(24em, 90vw);
+  margin: 0;
+  background: linear-gradient(#262668, #2a4a6a) padding-box;
+  color: #fff;
+  -webkit-text-fill-color: currentcolor;
+  text-shadow: var(--text-shadow);
+  pointer-events: none;
+}
+
 .picker input[type="search"] {
   box-sizing: border-box;
   width: 100%;

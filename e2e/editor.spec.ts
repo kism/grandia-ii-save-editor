@@ -432,6 +432,22 @@ test('character stats, Hard Mode and the items behind "Show every item"', async 
     'title',
     '+150 ATK  Cuts SP consumption by 15%',
   )
+  // ...shown in a game window instead of the browser's box: the title steps aside while it shows, and comes back
+  const granasaber = page.locator('label', { hasText: 'Granasaber' })
+  const tooltip = page.getByRole('tooltip')
+  await granasaber.hover()
+  await expect(tooltip).toHaveText('+150 ATK  Cuts SP consumption by 15%')
+  await expect(granasaber).not.toHaveAttribute('title')
+  await expect(granasaber).toHaveAttribute('aria-describedby', 'tooltip')
+  await page.mouse.move(0, 0)
+  await expect(tooltip).toBeHidden()
+  await expect(granasaber).toHaveAttribute('title', '+150 ATK  Cuts SP consumption by 15%')
+  // and on keyboard focus, at once
+  await page.getByLabel(/Show every item/).focus()
+  await page.keyboard.press('Tab')
+  await expect(tooltip).toHaveText("Hide characters you haven't met yet")
+  await page.keyboard.press('Escape')
+  await expect(tooltip).toBeHidden()
   await expect(page.getByLabel('Icefang Sword')).toBeHidden()
   await expect(page.getByLabel('Thor Sword')).toBeVisible()
   await page.getByLabel(/Show every item/).check()
