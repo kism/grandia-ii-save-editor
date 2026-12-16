@@ -250,7 +250,12 @@ fieldset :where(.spin) > input[data-prefix] {
   width: calc((var(--digits, 8) + 1) * 1ch + 0.75em);
 }
 
-fieldset :where(.spin) > input:focus {
+/* A clicked text box has no focus box (main.ts html[data-keys]): only the row pointed at is lit */
+html:not([data-keys]) input:focus {
+  outline: none;
+}
+
+html[data-keys] fieldset :where(.spin) > input:focus {
   border-color: #8890c0;
 }
 
@@ -926,7 +931,7 @@ dialog.picker * {
   border-color: transparent;
 }
 
-#slots-list .spin input:focus {
+html[data-keys] #slots-list .spin input:focus {
   border-color: #8890c0;
 }
 

@@ -91,6 +91,12 @@ function applyCss(on: boolean) {
     startBitmapText()
   }
 }
+// A text box is :focus-visible however it was focused, so html[data-keys] tells Tab from a click: a clicked box shows
+// no focus box, only the bar on the row pointed at; one reached from the keyboard keeps it (style.css)
+addEventListener('pointerdown', () => delete document.documentElement.dataset.keys)
+addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') document.documentElement.dataset.keys = ''
+})
 function applyLook(i: number) {
   lookRadios[i].checked = true
   document.documentElement.dataset.look = LOOKS[i].id
