@@ -11,13 +11,20 @@
     24px / 1.25 Grandia,
     system-ui,
     sans-serif;
-  /* Buttons have no border, as in the game, until accessibility mode (main.ts) outlines them. Always 3px, see-through
-     when off, so turning it on moves nothing */
+  /* Buttons as the accessibility slider (main.ts html[data-look]) has them: by default filled and outlined. The border
+     is always 3px, see-through when off, so moving the slider moves nothing */
+  --button-border: #f8d850;
+  --button-fill: #202860;
+}
+
+html[data-look="backgrounds"] {
   --button-border: transparent;
 }
 
-html.accessible {
-  --button-border: #f8d850;
+/* As the game draws them: bare words, with the selection bar when pointed at */
+html[data-look="faithful"] {
+  --button-border: transparent;
+  --button-fill: transparent;
 }
 
 /* The glyphs are pixel squares, so macOS's text smoothing (which thickens glyphs and softens their edges) only blurs
@@ -42,7 +49,7 @@ textarea {
 }
 
 /* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
-   game's is (fixed), drifting up and left unless html.accessible (main.ts) */
+   game's is (fixed), drifting up and left in the slider's two most game-like looks (main.ts) */
 body {
   margin: 0;
   background: #4d4c8c url("/ui/window.png") fixed;
@@ -302,11 +309,10 @@ legend[data-face="mareg"] {
 /* Every action button: the game's dark fill, and its selection bar when pointed at or focused (below). List rows
    (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
 form button,
-.corner-buttons button,
 .picker-close,
 .change-reset {
   padding: 0.25em;
-  background: #202860;
+  background: var(--button-fill);
   color: #fff;
   border: 3px solid var(--button-border);
   cursor: pointer;
@@ -347,7 +353,8 @@ button.change-reset {
 /* Any button pointed at: the game's selection bar (the pickers' and the file button's own rules do the same) */
 button:not(:disabled):hover,
 button:not(:disabled):focus-visible {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  /* Over the border too: sized to the padding box, it would repeat into the see-through border as a green strip */
+  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
 }
 
 #reset:disabled {
@@ -479,9 +486,8 @@ fieldset label .row-open ~ .spin {
   margin-left: 0;
 }
 
-/* Swapping this sheet for boring.css, and accessibility mode (main.ts): one under the other at the top of the page,
-   scrolling away with it, styled like the download button */
-#corner-buttons {
+/* The accessibility slider (main.ts): at the top of the page, scrolling away with it */
+#look {
   position: absolute;
   top: 0.5em;
   right: 0.75em;
@@ -492,9 +498,15 @@ fieldset label .row-open ~ .spin {
   gap: 0.25em;
 }
 
-/* Accessibility mode on: yellow, as the game marks what is chosen */
-#accessible-toggle[aria-pressed="true"] {
-  color: #f8d850;
+#look p {
+  margin: 0;
+}
+
+#look-slider {
+  width: 12em;
+  margin: 0;
+  accent-color: #f8d850;
+  cursor: pointer;
 }
 
 /* 256px along both ways is where the bricked tile (128 wide, rows 128 tall and half a tile along) next lines up
@@ -505,8 +517,10 @@ fieldset label .row-open ~ .spin {
   }
 }
 
-html:not(.accessible) body {
-  animation-play-state: running;
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-look="faithful"], [data-look="backgrounds"]) body {
+    animation-play-state: running;
+  }
 }
 
 /* bitmapText.ts draws every glyph on #bitmap-text and adds .bitmap-text once its atlas loads; the real
@@ -622,9 +636,11 @@ dialog.picker * {
 }
 
 /* They bob outward and back, as in the game. ponytail: distance eyeballed, speed matched by eye */
-html:not(.accessible) .picker::before,
-html:not(.accessible) .picker::after {
-  animation: scroll-arrow-bob 0.4s linear infinite alternate;
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-look="faithful"], [data-look="backgrounds"]) .picker::before,
+  html:is([data-look="faithful"], [data-look="backgrounds"]) .picker::after {
+    animation: scroll-arrow-bob 0.4s linear infinite alternate;
+  }
 }
 
 @keyframes scroll-arrow-bob {
@@ -838,14 +854,14 @@ html:not(.accessible) .picker::after {
   font: inherit;
   margin-right: 0.5em;
   padding: 0.25em;
-  background: #202860;
+  background: var(--button-fill);
   color: #fff;
   border: 3px solid var(--button-border);
   cursor: pointer;
 }
 
 #file::file-selector-button:hover {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
 }
 
 #local-saves button {

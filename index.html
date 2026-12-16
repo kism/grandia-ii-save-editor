@@ -12,9 +12,16 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <div id="corner-buttons" class="corner-buttons">
-      <button type="button" id="css-toggle" aria-pressed="false">Switch to boring CSS</button>
-      <button type="button" id="accessible-toggle" aria-pressed="false" title="Stops the moving background and scroll arrows, and outlines buttons">Accessibility mode</button>
+    <div id="look">
+      <p><label for="look-slider">Accessibility</label>: <output id="look-name" for="look-slider"></output></p>
+      <input
+        id="look-slider"
+        type="range"
+        min="0"
+        max="3"
+        step="1"
+        title="Left is the game's own look, buttons as bare words on a moving background; right is plainer and stiller: buttons filled, then outlined, then the boring stylesheet"
+      />
     </div>
     <main>
       <h1>Grandia II save editor</h1>

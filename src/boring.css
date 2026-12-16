@@ -1,4 +1,4 @@
-/* The plain stylesheet from before the game theme, behind the "Switch to boring CSS" checkbox (main.ts) */
+/* The plain stylesheet from before the game theme: the accessibility slider's last stop (main.ts) */
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;
@@ -159,20 +159,16 @@ fieldset.changed > legend {
   gap: 0.5em 1em;
 }
 
-#corner-buttons {
-  /* At the top of the page, scrolling away with it */
+/* The accessibility slider (main.ts): at the top of the page, scrolling away with it */
+#look {
   position: absolute;
   top: 0.5em;
   right: 1em;
+  text-align: right;
 }
 
-#css-toggle {
-  padding: 0.25em 0.5em;
-}
-
-/* The game theme's accessibility mode: nothing moves here, and buttons keep their borders */
-#accessible-toggle {
-  display: none;
+#look p {
+  margin: 0 0 0.25em;
 }
 
 .picker {

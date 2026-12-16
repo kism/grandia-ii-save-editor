@@ -40,25 +40,34 @@ import {
   writeName,
 } from './save'
 
-// The top-right button swaps the game theme (style.css, with bitmapText.ts drawing its font) for the pre-theme
-// boring.css, kept in ?css=boring.
-// ponytail: a ?css=boring load paints the game theme for a moment first; two public/ sheets toggled by disabled
-// would avoid that
-const cssToggle = document.getElementById('css-toggle') as HTMLButtonElement
+// Top right, the accessibility slider, from the game's own look to the plainest (style.css html[data-look]):
+// - faithful: buttons are bare words, as the game draws them; the window background drifts and the pickers' scroll
+//   arrows bob (unless the system asks for less motion)
+// - backgrounds: buttons get the game's dark fill, and the same motion
+// - borders (the default): filled and outlined in yellow, and nothing moves
+// - boring: the pre-theme boring.css instead of the game theme and bitmapText.ts's font, kept in ?css=boring
+// Remembered; ?css=boring starts it boring.
+// ponytail: a boring load paints the game theme for a moment first; two public/ sheets toggled by disabled would
+// avoid that
+const LOOKS = ['faithful', 'backgrounds', 'borders', 'boring']
+const LOOK_NAMES = ['Faithful', 'Buttons with backgrounds', 'Buttons with borders', 'Boring CSS']
+const lookSlider = document.getElementById('look-slider') as HTMLInputElement
+const lookName = document.getElementById('look-name') as HTMLOutputElement
 const boringStyle = Object.assign(document.createElement('style'), { textContent: boringCss })
-function applyCss(boring: boolean) {
-  cssToggle.setAttribute('aria-pressed', String(boring))
-  cssToggle.textContent = boring ? 'Switch back to fun CSS' : 'Switch to boring CSS'
+let boring: boolean | undefined
+function applyCss(on: boolean) {
+  if (on === boring) return
+  boring = on
   const url = new URL(location.href)
-  if (boring) url.searchParams.set('css', 'boring')
+  if (on) url.searchParams.set('css', 'boring')
   else url.searchParams.delete('css')
   history.replaceState(null, '', url)
   // The game sheet is a <link> once built, Vite's <style> in dev
   for (const el of document.querySelectorAll<HTMLLinkElement | HTMLStyleElement>(
     'link[rel=stylesheet], style[data-vite-dev-id]',
   ))
-    if (el.sheet) el.sheet.disabled = boring
-  if (boring) {
+    if (el.sheet) el.sheet.disabled = on
+  if (on) {
     document.head.append(boringStyle)
     stopBitmapText()
   } else {
@@ -66,23 +75,24 @@ function applyCss(boring: boolean) {
     startBitmapText()
   }
 }
-applyCss(new URLSearchParams(location.search).get('css') === 'boring')
-// Under it, accessibility mode (style.css html.accessible): the drifting window background and the pickers' bobbing
-// scroll arrows hold still, and buttons get a border (the game draws none). On if the system asks for less motion,
-// and remembered
-const accessibleToggle = document.getElementById('accessible-toggle') as HTMLButtonElement
-function applyAccessible(on: boolean) {
-  accessibleToggle.setAttribute('aria-pressed', String(on))
-  document.documentElement.classList.toggle('accessible', on)
+function applyLook(i: number) {
+  lookSlider.value = String(i)
+  lookSlider.ariaValueText = lookName.value = LOOK_NAMES[i]
+  document.documentElement.dataset.look = LOOKS[i]
+  applyCss(LOOKS[i] === 'boring')
 }
-const savedAccessible = localStorage.getItem('accessible')
-applyAccessible(savedAccessible ? savedAccessible === 'on' : matchMedia('(prefers-reduced-motion: reduce)').matches)
-accessibleToggle.addEventListener('click', () => {
-  const on = accessibleToggle.getAttribute('aria-pressed') !== 'true'
-  localStorage.setItem('accessible', on ? 'on' : 'off')
-  applyAccessible(on)
+const savedLook = LOOKS.indexOf(localStorage.getItem('look') ?? '')
+applyLook(
+  new URLSearchParams(location.search).get('css') === 'boring'
+    ? LOOKS.indexOf('boring')
+    : savedLook >= 0
+      ? savedLook
+      : LOOKS.indexOf('borders'),
+)
+lookSlider.addEventListener('input', () => {
+  localStorage.setItem('look', LOOKS[lookSlider.valueAsNumber])
+  applyLook(lookSlider.valueAsNumber)
 })
-cssToggle.addEventListener('click', () => applyCss(cssToggle.getAttribute('aria-pressed') !== 'true'))
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const form = byId<HTMLFormElement>('editor')
