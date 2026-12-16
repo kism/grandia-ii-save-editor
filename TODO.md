@@ -77,12 +77,12 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 - [ ] Masonry layout: windows no longer stretch, but a grid row is still as tall as its tallest window, so the page
   stays long (about 5,100px with a late save, 5,800 before the egg and book windows merged). CSS columns would pack them but flow top to bottom (characters down
   one column); wait for `grid-lanes`/masonry, or order the windows by hand.
-- [ ] A problems list by Download: the browser shows one bubble for the first invalid field, which may be off screen.
-  List them all ("Ryudo Exp, Holy Egg count") as links.
+- [x] Problems list by Download: lists every invalid field and links to it, so the browser's first validation bubble
+  needn't be off screen.
 - [ ] Section headings or jump links (Characters, Items, Abilities).
 - [ ] Tooltips carry real information (options, item descriptions) but don't show on touch screens: a visible note
   under the options, and item descriptions on tap.
-- [ ] Per-row reset (Reset all exists).
+- [x] Per-row reset: the Changes dialog has a reset button for each edited field (Reset all remains available).
 - [ ] 320px wide screens still overflow by about 38px (360 and up fit), and at 390 a character's HP/MP/SP value and
   max wrap onto two lines.
 
