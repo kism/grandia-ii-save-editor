@@ -174,7 +174,10 @@ fieldset label {
   justify-content: space-between;
   align-items: center;
   gap: 1em;
-  margin: 2px 0;
+  /* Out past the text into the window's padding, so the selection bar (below) reaches a little beyond it, as the
+     game's does; the padding puts the text back where it was */
+  margin: 2px -0.25em;
+  padding: 0 0.25em;
 }
 
 #story-row {
@@ -372,7 +375,15 @@ fieldset.changed > legend {
   display: flex;
   align-items: center;
   gap: 0.5em;
+  margin: 0 -0.25em;
+  padding: 0 0.25em;
   cursor: pointer;
+}
+
+/* Any row or option pointed at: the game's selection bar, as on buttons and picker rows */
+fieldset label:hover,
+.option:hover {
+  background: linear-gradient(#1b7e3f, #1b5c80);
 }
 
 .option input {

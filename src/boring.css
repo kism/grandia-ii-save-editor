@@ -104,6 +104,12 @@ fieldset label[hidden] {
   display: none;
 }
 
+/* Any row or option pointed at */
+fieldset label:hover,
+.option:hover {
+  background: #eef;
+}
+
 form button {
   padding: 0.5em;
 }
