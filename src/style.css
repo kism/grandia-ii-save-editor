@@ -265,6 +265,11 @@ input[data-digits] {
   font-size-adjust: ch-width 0.5;
 }
 
+/* Firefox paints selected text in ::selection's colour, fill or not, which would show the monospace over the sprites */
+input[data-digits]::selection {
+  color: transparent;
+}
+
 /* Over the input's text: where it ends, before the - and + (2px border and .spin input's padding in), centred on its
    23px cells */
 .digits {
