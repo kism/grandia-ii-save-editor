@@ -85,6 +85,14 @@ the Download button becomes "Save to the SAVES folder" and writes the edit back 
 what the file held to `<name>.<local time>.bak` (`GRANDIA2_000.VMS.2026-12-15T17-32-05.bak`), so each version is
 kept. This is the dev server only (`scripts/saves-dir.ts`): the build and the deployed site don't have it.
 
+## Recording save changes during a playthrough
+
+From the repository root, run `node scripts/watch-save.ts <active-save-path>`. It watches that file and writes each
+changed version, after its contents stay stable for one second, to `save-history/` with a filename like
+`GRANDIA2_002_000010_Carbo-Inn-10_<timestamp>.VMS`. It keeps the original filename, in-game save-point name, and a
+zero-padded sequence number. The starting save is only used as a baseline; it is not copied. Stop the watcher with
+Ctrl-C.
+
 ## Testing saves in Flycast (RetroArch)
 
 Flycast keeps the whole VMU as one 128 KB image. The editor opens and downloads that image directly (it edits the
