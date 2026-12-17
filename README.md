@@ -24,7 +24,7 @@ A browser-only save editor for Grandia II, PC Anniversary Edition and Dreamcast:
 
 ## How it was made
 
-- Save offsets came from [Retro-Game-Save-Documentation](https://github.com/kism/Retro-Game-Save-Documentation/tree/main/dreamcast/grandia-ii) and Cofeiini's Steam guide "Dissecting Grandia 2 save data for editing".
+- Save offsets came from [Retro-Game-Save-Documentation](https://github.com/kism/Retro-Game-Save-Documentation/tree/main/dreamcast/grandia-ii) (also [my Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=565784557)) and Cofeiini's Steam guide, [Dissecting Grandia 2 save data for editing](https://steamcommunity.com/sharedfiles/filedetails/?id=1965181214).
 - `scripts/extract-assets.py` rips the item, magic, skill and starting-ability tables, the window art, the icons and the font from the Dreamcast disc.
 - The same script reads the PC version's map scripts for room names, save points, entrances and the 388 story points.
 - It also takes each language's item, magic, skill, room and area names from the PC version's text files.
