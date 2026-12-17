@@ -276,7 +276,9 @@ def font(bits: dict[str, Rows], base: int, out: Path, woff: str, atlas_name: str
         cmap[ord(ch)] = name
         outlines[name] = pen.glyph()
         advance = size if fixed else max(ink) - dx + 2 if ink else size // 3
-        metrics[name] = (advance * px, px if ink else 0)
+        # The left side bearing must be where the ink starts (1px when trimmed): FreeType places outlines by it, so a
+        # wrong one shifts the WOFF's glyphs off the atlas's, which shows as a twitch while scrolling swaps them
+        metrics[name] = (advance * px, (min(ink) - dx) * px if ink else 0)
         ys = [y for y, row in enumerate(rows) if any(row)]
         if ink:
             x0, x1, y0, y1 = min(ink), max(ink) + 1, ys[0], ys[-1] + 1
