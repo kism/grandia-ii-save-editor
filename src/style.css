@@ -23,6 +23,11 @@
   background: #000;
 }
 
+/* A block caret, in the game's yellow so the digit or letter under it still shows (Chrome; Firefox keeps its line) */
+input {
+  caret-shape: block;
+}
+
 /* As the game draws them: bare words, with the selection bar when pointed at */
 html[data-look="faithful"] {
   --button-border: transparent;
@@ -235,12 +240,17 @@ fieldset input {
 }
 
 /* A whole number as the game's menus show one (main.ts digitSprites): bare, in its tall grey digits, with no box unless
-   focused or invalid (:where keeps this under :invalid). An item count is a digit wider for its x */
+   invalid (:where keeps this under :invalid) or focused, where the button's navy fill shows how wide the value can
+   go. An item count is a digit wider for its x */
 fieldset :where(.spin) > input {
   padding-left: 4px;
   background: none;
   border-color: transparent;
   color: #cecece;
+}
+
+fieldset :where(.spin) > input:focus {
+  background: #202860;
 }
 
 fieldset :where(.spin) > input[data-prefix] {
@@ -662,7 +672,7 @@ fieldset label .row-open ~ .spin {
 
 html.bitmap-text body {
   -webkit-text-fill-color: transparent;
-  caret-color: #fff;
+  caret-color: #f8d850;
 }
 
 html.bitmap-text * {
@@ -992,6 +1002,10 @@ fieldset:has(> legend[data-face]) > .window-actions {
   padding-left: 4px;
   background: none;
   border-color: transparent;
+}
+
+#slots-list .spin input:focus {
+  background: #202860;
 }
 
 html[data-keys] #slots-list .spin input:focus {

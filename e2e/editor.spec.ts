@@ -336,6 +336,8 @@ test('numbers show in the game\'s digit sprites, item counts as "x99", each cut 
   const elixir = page.getByLabel('Miracle Elixir')
   await elixir.fill('19')
   expect(await cells(elixir)).toEqual([0, 2, 10])
+  await elixir.fill('5')
+  expect(await cells(elixir)).toEqual([0, 6])
   // Not a whole number yet: no sprites, the text shows
   await elixir.fill('')
   expect(await cells(elixir)).toEqual([])

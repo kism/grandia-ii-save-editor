@@ -879,7 +879,8 @@ refresh.push(() => {
 const applyRules = () => {
   FIELDS.forEach((f, i) => {
     inputs[i].max = String(limit(f, gameRules.checked))
-    if (f.type !== 'f32') inputs[i].style.setProperty('--digits', String(inputs[i].max.length))
+    if (f.type === 'f32') return
+    inputs[i].style.setProperty('--digits', String(inputs[i].max.length))
   })
   refreshAll()
   showIssues()
