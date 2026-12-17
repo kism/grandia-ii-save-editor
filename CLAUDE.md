@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Browser-only Grandia II save editor (PC Anniversary Edition and Dreamcast): the user drops a save in, edits it, and
 downloads the patched file. No framework, no backend: Vite builds static assets and the Cloudflare Vite plugin turns
-them into an assets-only Worker (no `main` or `assets` in `wrangler.jsonc`).
+them into an assets-only Worker, configured in `cloudflare.config.ts` (the `cf` CLI's; no Wrangler).
 
 ## Commands
 
@@ -17,8 +17,8 @@ pnpm lint                # biome check (pnpm format to fix)
 pnpm typecheck           # tsc (Vite doesn't typecheck)
 pnpm test                # vitest, tests/**/*.test.ts in Node
 pnpm test -t 'gold'      # a single test by name
-pnpm build               # scripts/build.sh: tsc, then vite build into dist/
-pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves dist/, so build first
+pnpm build               # scripts/build.sh: tsc, then vite build into .cloudflare/output/
+pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves the last build, so build first
 pnpm e2e -g 'Equipment'  # a single e2e test by name
 scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
 node scripts/watch-save.ts <save>  # copy each new version of a save into gitignored save-history/ while playing
@@ -184,5 +184,5 @@ check passes) and one skill slot, ability slots as a new game. Playwright loads 
   `t()` too, from `src/i18n/<lang>.json`; numbered field names share a key (`{name} {n} Level`). The language is
   `?lang=`, else the Language menu's choice, else the browser's; changing it reloads the page. A Japanese page loads
   a second atlas and WOFF (`unicode-range`) and shows character names as text, not the drawn English ones.
-- Custom domains live only in `wrangler.jsonc` `routes` (deploys replace any added in the dashboard). Deploying and
-  testing saves in Flycast/RetroArch are in README_dev.md.
+- Custom domains live only in `cloudflare.config.ts` `worker.domains` (deploys replace any added in the dashboard).
+  Deploying and testing saves in Flycast/RetroArch are in README_dev.md.
