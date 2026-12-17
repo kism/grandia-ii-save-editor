@@ -8,11 +8,10 @@ const ja: Record<string, string> = {
   Language: '言語',
   Look: '見た目',
   Info: '情報',
-  "Made with Claude Opus 5.5, from my saves: a Dreamcast memory card, and cloud saves from a PC playthrough in 2015. I'm playing the Anniversary Edition again now and going through every save it writes.":
-    'Claude Opus 5.5で作りました。元にしたのは自分のセーブデータです：ドリームキャストのメモリーカードと、2015年にPCでプレイしたときのクラウドセーブ。今はアニバーサリーエディションをもう一度プレイして、書かれるセーブをすべて調べています。',
+  'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
+    'Claude Opus 5.5で作りました。ドリームキャストのセーブと、2015年にPCでプレイしたときのクラウドセーブでテストしています。今はアニバーサリーエディションをもう一度プレイして、セーブするたびにそのコピーを取っています。',
   'My Steam guide': '自分のSteamガイド',
   "Cofeiini's Steam guide": 'CofeiiniさんのSteamガイド',
-  'Source code (GitHub)': 'ソースコード（GitHub）',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
     'アイテム・魔法・スキルの名前と説明、部屋とエリアの名前は、PC版のゲームの文章そのままです。それ以外はClaudeが訳したもので、まだネイティブのチェックを受けていません。ストーリーの出来事は英語のままです。',
   'Drop a save file here (<code>.VMS</code>, <code>.dci</code> or a VMU image like <code>vmu_save_A1.bin</code>) or click to choose one':
