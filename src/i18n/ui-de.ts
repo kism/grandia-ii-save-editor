@@ -12,6 +12,8 @@ const de: Record<string, string> = {
   'My Steam guide': 'Mein Steam-Guide',
   "Cofeiini's Steam guide": 'Cofeiinis Steam-Guide',
   'Source code (GitHub)': 'Quellcode (GitHub)',
+  "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
+    'Namen und Beschreibungen von Gegenständen, Magie und Fertigkeiten sowie die Namen von Räumen und Gebieten sind der Text des Spiels aus der PC-Version. Alles andere hat Claude übersetzt, noch ohne Prüfung durch Muttersprachler. Die Ereignisse der Geschichte bleiben auf Englisch.',
   'Drop a save file here (<code>.VMS</code>, <code>.dci</code> or a VMU image like <code>vmu_save_A1.bin</code>) or click to choose one':
     'Spielstand hier ablegen (<code>.VMS</code>, <code>.dci</code> oder ein VMU-Abbild wie <code>vmu_save_A1.bin</code>) oder klicken, um einen zu wählen',
   "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>). The file never leaves your browser: it's edited here and Download hands back the edited copy.":
