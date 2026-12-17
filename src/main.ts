@@ -363,7 +363,7 @@ const digitSprites = (input: HTMLInputElement) => {
 
 // The game font's - and + beside each whole-number input, in place of the browser's spin buttons (style.css hides
 // those and draws these, as CSS content so the label's text stays just the name; boring.css hides these instead).
-// Stepped as if typed, so limits, the EXP link and change marks follow. Out of the tab order and hidden from screen
+// Stepped as if typed, so limits, the EXP link and change marks follow; held, they repeat. Out of the tab order and hidden from screen
 // readers: the input itself is still a spin button, arrow keys included. Also the pickers' level boxes (openSlots)
 const spinButtons = (input: HTMLInputElement) => {
   const spin = Object.assign(document.createElement('span'), { className: 'spin' })
@@ -374,12 +374,29 @@ const spinButtons = (input: HTMLInputElement) => {
       tabIndex: -1,
     })
     button.ariaHidden = 'true'
-    button.addEventListener('click', () => {
+    const once = () => {
       if (input.readOnly) return
       if (by > 0) input.stepUp()
       else input.stepDown()
       setInput(input, input.value)
+    }
+    // Held: one step at once, then after a pause repeating, a little faster each time. Captured, so it stops on
+    // release wherever the pointer is
+    let timer: ReturnType<typeof setTimeout> | undefined
+    button.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return
+      button.setPointerCapture(e.pointerId)
+      once()
+      let delay = 120
+      const repeat = () => {
+        once()
+        delay = Math.max(30, delay * 0.9)
+        timer = setTimeout(repeat, delay)
+      }
+      timer = setTimeout(repeat, 400)
     })
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      button.addEventListener(type, () => clearTimeout(timer))
     return button
   }
   input.replaceWith(spin)

@@ -52,6 +52,14 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   await expect(button).toHaveClass(/changed/)
   await steps.locator('.spin-step.down').click()
   await expect(gold).toHaveValue('68')
+  // Held, + repeats until released
+  await steps.locator('.spin-step.up').hover()
+  await page.mouse.down()
+  await expect.poll(async () => Number(await gold.inputValue())).toBeGreaterThan(75)
+  await page.mouse.up()
+  const held = await gold.inputValue()
+  await page.waitForTimeout(300)
+  await expect(gold).toHaveValue(held)
   await gold.fill('100000')
 
   const download = page.waitForEvent('download')
