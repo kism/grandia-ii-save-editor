@@ -1,0 +1,346 @@
+/* The plain stylesheet from before the game theme: the Look menu's last choice (main.ts) */
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+}
+
+/* Form controls don't inherit the page font by default */
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #000;
+}
+
+main {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 1em;
+}
+
+#drop {
+  display: block;
+  padding: 2em;
+  border: 2px dashed #888;
+  text-align: center;
+  cursor: pointer;
+}
+
+#drop.dragging {
+  border-color: #1a7f37;
+  border-style: solid;
+  background: #e6f4ea;
+}
+
+/* `SAVES=<dir> pnpm dev` only: that folder's saves, one row each */
+#local-saves:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.25em;
+  margin-top: 1em;
+}
+
+/* Six saves, then it scrolls (main.ts) */
+#local-saves-list {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.25em;
+  max-height: 12em;
+  overflow-y: auto;
+}
+
+/* The game theme's spinner while a save is read: here, nothing until its name shows */
+#local-saves .loading {
+  display: none;
+}
+
+form:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: 1em;
+  align-items: start;
+}
+
+.toolbar {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 1em;
+  padding: 0.5em 0;
+  background: #fff;
+}
+
+#issues-list {
+  grid-column: 1 / -1;
+  max-height: 12em;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25em 0.5em;
+  list-style: none;
+  border-top: 1px solid #888;
+}
+
+#changes-list {
+  padding: 0;
+  list-style: none;
+}
+
+fieldset label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin: 0.25em 0;
+}
+
+fieldset input {
+  width: calc(var(--digits, 8) * 1ch + 1.5em);
+}
+
+#name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+fieldset input[type="checkbox"] {
+  width: auto;
+}
+
+fieldset label[hidden] {
+  display: none;
+}
+
+/* Any row or option pointed at */
+fieldset label:hover:not(:has(.spin:hover, button:hover)),
+.option:hover {
+  background: #eef;
+}
+
+form button {
+  padding: 0.5em;
+}
+
+form button.changed {
+  background: #1a7f37;
+  border-color: #1a7f37;
+  color: #fff;
+}
+
+button.issue-entry {
+  width: 100%;
+  text-align: left;
+}
+
+.change-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.change-entry + .change-entry {
+  margin-top: 0.125em;
+}
+
+.change-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+button.change-reset {
+  flex: none;
+  padding-block: 0.125em;
+}
+
+fieldset label.changed,
+fieldset.changed > legend {
+  color: #1a7f37;
+  font-weight: bold;
+}
+
+.options {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5em 1em;
+}
+
+/* The Language and Look menus' buttons (main.ts): at the top of the page, scrolling away with it */
+#corner {
+  position: absolute;
+  top: 0.5em;
+  right: 1em;
+  display: flex;
+  gap: 0.5em;
+}
+
+/* The game theme's icons on them (main.ts) */
+#corner .item-icon {
+  display: none;
+}
+
+:is(#look-list, #language-list) {
+  display: grid;
+  gap: 0.5em;
+  margin-bottom: 1em;
+}
+
+:is(#look-list, #language-list) label {
+  display: flex;
+  align-items: start;
+  gap: 0.5em;
+}
+
+#look-list small {
+  display: block;
+  color: #555;
+}
+
+.picker {
+  width: min(40rem, 92vw);
+}
+
+.picker input[type="search"] {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.picker-list {
+  display: flex;
+  flex-direction: column;
+  height: 60vh;
+  margin: 0.5em 0;
+  overflow-y: auto;
+}
+
+.picker-list button {
+  text-align: left;
+}
+
+#location-list button.save-point::before,
+.position-icon.save-point::before {
+  content: "💾 ";
+}
+
+#location-list button.entrance::before,
+.position-icon.entrance::before {
+  content: "🚪 ";
+}
+
+.picker-list button[aria-current="true"],
+#equip-slots button[aria-pressed="true"] {
+  font-weight: bold;
+}
+
+#equip-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+#equip-slots button {
+  text-align: left;
+}
+
+#equip-list {
+  height: 45vh;
+}
+
+#slots-list {
+  height: auto;
+  max-height: 60vh;
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.slot-row select {
+  flex: 1;
+}
+
+.picker-open {
+  display: block;
+  margin-top: 0.5em;
+}
+
+/* A window's Reset and Max! (main.ts), at the right under its title */
+.window-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5em;
+}
+
+.window-actions .picker-open {
+  margin-top: 0;
+}
+
+/* .picker-open's display would show Reset while hidden */
+.window-actions .picker-open[hidden] {
+  display: none;
+}
+
+/* A character's Moves and Skills, under Equipment: one row, wrapping where the window is too narrow */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 0.5em;
+}
+
+.button-row .equip-open,
+.button-row .picker-open {
+  flex: 1 1 auto;
+  width: auto;
+  margin-top: 0;
+}
+
+/* An egg's Magic and a book's Skills, on its row between the name and the checkbox */
+.row-open {
+  margin-left: auto;
+}
+
+#equip-list small {
+  margin-left: 0.5em;
+  color: #555;
+}
+
+#file {
+  display: block;
+  max-width: 100%;
+  margin: 1em auto 0;
+}
+
+/* The game theme's - and + beside number inputs (main.ts): the browser's own spin buttons do here */
+.spin-step {
+  display: none;
+}
+
+/* The game theme's digit sprites (main.ts digitSprites, the HP slash's): the number shows as plain text here */
+.digits,
+.slash i {
+  display: none;
+}
+
+/* A title's tooltip (tooltip.ts), placed by script rather than centred as a popover would be */
+#tooltip {
+  position: fixed;
+  inset: auto;
+  max-width: min(24em, 90vw);
+  margin: 0;
+  padding: 0.25em 0.5em;
+  border: 1px solid #888;
+  background: #fff;
+  color: #000;
+  pointer-events: none;
+}

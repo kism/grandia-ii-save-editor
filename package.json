@@ -1,0 +1,29 @@
+{
+  "name": "grandia-ii-save-editor",
+  "private": true,
+  "license": "SGI-B-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "./scripts/build.sh",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.reporter=text --coverage.reporter=lcovonly",
+    "e2e": "playwright test",
+    "lint": "biome check",
+    "format": "biome check --write"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@cloudflare/vite-plugin": "^1.72.2",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.174.0"
+  }
+}

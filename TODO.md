@@ -1,0 +1,90 @@
+# TODO
+
+## Kieran
+
+- Screenshots in repo for comparison, get bit-perfect screenshots from retroarch
+- HP, MP, SP, Coins using in-game graphics
+
+## Check in the game
+
+- [ ] Edited saves load on a real Dreamcast or an emulator (the README TODO), not only the PC version.
+- [x] Play Time rate: 30 frames a second, as Cofeiini's guide says (a PC save shown as 18:52:05 holds 2037750).
+- [x] Max HP vs HP: the labels are right; Max HP (+0x1C) is the max before skills. The game adds equipped skills on
+      load (Garlan Inn PC save: Ryudo 2098 / 1298 with Life Up 5 shows 2098/2098; Elena 2015 / 1263 shows 2015/2063). Max
+      sets both to 9999 and the game shows 9999/9999 even with Life Up, so it caps there.
+- [x] Golden Potion and Indigo Potion: the game's item table settles it (0xB41 Indigo, 0xB4B Golden).
+- [ ] King Roan: the guide has no story point for his return, so his window replaces Roan's from Roan's goodbye
+      (0x62D4). Note the story progress (big-endian u16 at 0xEBC) of a save just after King Roan rejoins and use it in
+      `save.ts` `JOINS`. Also: whether Tio or Mareg leave for good at some point, so they could hide again.
+- [x] PC saves: the load menu shows a renamed save point, so it reads the name from the data, not the header's copies
+      at 0x12 and 0x70 (which `writeName` leaves alone).
+
+## Fields from Cofeiini's guide (Steam, "Dissecting Grandia 2 save data for editing", in `dump/othersteam.txt`)
+
+- [x] Per-character stats, level and skill slots (with the game's caps unless "Allow dangerous edits").
+- [x] Hard Mode as a checkbox.
+- [x] Every item, the ones past the hand-picked set behind "Show every item".
+- [x] Special moves and Mana Egg magic by name, with levels (names from XLS_DATA entry 4).
+- [x] Skill books by name (XLS_DATA entry 6) and each character's six equipped skills.
+- [x] Equipped skills past "Skill Slots": the game neither shows nor uses them but keeps them when saving (Ryudo, 2
+      slots, Intelligence in slot 5). With game limits the picker offers only the first Skill Slots (plus a filled later one, to empty).
+- [x] Equipped skills twice: the same skill can be equipped from different books, but each book's skill goes to one
+      slot of one character. With game rules the Skills picker disables one held elsewhere and says whose it is.
+- [x] Ability slots are fixed by the game (XLS_DATA entries 2, 3, 5 = a new game's eggs, moves, books); only levels
+      change, so with game limits only levels are editable. A slot's third byte is the unlock requirement ("BookLvl" 15
+      for each book's last skill in `dump/gamefaqs/10151.txt`; 6-50 for egg spells), the fourth game data too.
+- [ ] Unlock rule: is a book's last skill (BookLvl 15) learnable once the book's other skill levels add up to 15? The
+      PC save fits that; with game limits, a level above 0 there could be checked.
+
+- [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
+- [x] Location: moving to a room puts the player on its save point (`src/save-points.json`, 52 rooms).
+- [x] Location: rooms without a save point use their first door's entrance (`src/entrances.json`, map script header
+      slot 1). 223 of 255 rooms have a position; the world map and story scenes keep the old one.
+- [x] Location: entrance positions load fine in the PC version (a few rooms tried): no exit or cutscene fires, and
+      the facing angle and camera (0x2EC, 0x2F0) didn't need setting. A room whose story trigger sits on its door could
+      still fire one.
+
+- [ ] Chest tracker: the guide's "Collected Items" sections list 375 pickups (chests and items lying about) as bits
+      from 0x1004, each named with its room ("Treasure Chest (Witt Forest Path)", 0x1004 bit 5). Show per area what the
+      save has collected and what's still out there (a checklist for completionists, and a way to re-open a missed or
+      one-time chest). Parse the guide into JSON once (third-party data: credit it), or better, find the flags in the
+      map scripts (slot 19 placed objects next to the save point's kind 6?) to get every chest with its room and contents.
+      Bit order: check whether the guide's "bit 1" is the low bit against a save before and after opening one chest.
+
+- [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
+- [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.
+- [ ] Story progress in game: going back a little to replay a scene is probably fine; skipping ahead misses what the
+      scenes give (party members at 0xFB4, items, boss flags), which is how the guide's soft-locks happen. Try both, and
+      word the warning from what happens. Spoiler protection still follows the story as loaded, not as edited.
+      Found so far: skill books and Mana Eggs can be maxed at any point with enough coins, but special moves open for
+      upgrading as the story goes, and skipping ahead doesn't open them: probably boss flags, not the story counter. Find
+      which flags (diff saves from just before and after a boss).
+- [ ] Spoiler joins from the scripts: `JOINS` comes from the guide; the scripts that set each join point could
+      confirm it, and find when King Roan rejoins (see "Check in the game" above).
+- [ ] Describe the other 244 story points: the text the script shows around each `09 08 00` write might name it.
+- [x] Story and room together: picking a story point offers its rooms in a popup (save point, else entrance).
+- [ ] Which story points each room is fine at: the map scripts test progress as ranges, so `extract-assets.py` could
+      record the ranges each room checks and the location search could mark rooms that react to the current story. Needs
+      the PC dump and the encoding of those tests; rooms with no tests stay unknown.
+
+Left out on purpose: plot events (edited), party members and boss flags (the guide says they soft-lock or crash), the name at
++0x00 (unused).
+
+## UX ideas (from the UX audit)
+
+- [ ] Masonry layout: windows no longer stretch, but a grid row is still as tall as its tallest window, so the page
+      stays long (about 5,100px with a late save, 5,800 before the egg and book windows merged). CSS columns would pack them but flow top to bottom (characters down
+      one column); wait for `grid-lanes`/masonry, or order the windows by hand.
+- [x] Problems list by Download: lists every invalid field and links to it, so the browser's first validation bubble
+      needn't be off screen.
+- [ ] Section headings or jump links (Characters, Items, Abilities).
+- [ ] Tooltips carry real information (options, item descriptions) but don't show on touch screens: a visible note
+      under the options, and item descriptions on tap.
+- [x] Per-row reset: the Changes dialog has a reset button for each edited field (Reset all remains available).
+- [ ] 320px wide screens still overflow by about 38px (360 and up fit), and at 390 a character's HP/MP/SP value and
+      max wrap onto two lines.
+
+## Known shortcuts (`ponytail:` comments)
+
+- [ ] VMU images: the first Grandia save on the card is edited; add a picker if people keep several (`file.ts`).
+- [ ] `?css=boring` paints the game theme for a moment first (`main.ts`).

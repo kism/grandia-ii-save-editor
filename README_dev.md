@@ -1,0 +1,110 @@
+# grandia-ii-save-editor: development
+
+## Setup
+
+```bash
+nvm use
+pnpm install
+```
+
+pnpm only runs dependency install scripts that are approved in `pnpm-workspace.yaml` (`allowBuilds`). If a new
+dependency needs one, `pnpm install` stops and names it, then approve it with `pnpm approve-builds <package>`.
+
+## Commands
+
+```bash
+pnpm dev                     # vite dev server
+SAVES=<dir> pnpm dev         # the same, listing that folder's saves (below)
+pnpm lint                    # biome check (pnpm format to fix)
+pnpm typecheck               # tsc
+pnpm test                    # vitest run, unit tests in tests/
+pnpm test -t 'gold'         # a single test by name
+pnpm coverage                # vitest with coverage, lcov in coverage/
+pnpm build                   # scripts/build.sh: tsc, then vite build into dist/
+pnpm preview                 # serve dist/ in workerd, as it would run deployed
+pnpm e2e                     # playwright, against pnpm preview (build first)
+```
+
+`uv run scripts/extract-assets.py "dump/Grandia II (USA)"` regenerates, from a bin/cue dump of the US Dreamcast disc,
+`public/ui/` (window frame, stone fill, portraits, icons, `grandia.woff2`), the favicons (`public/favicon.png`,
+`public/icon-512.png`), the item table (`src/items.json`), the list of maps (`src/maps.json`), magic and moves
+(`src/magic.json`), skills (`src/skills.json`) and every ability slot as a new game has it (`src/abilities.json`). Pass
+the PC version's install folder as a second argument to also write, from its map scripts, the room names
+(`src/room-names.json`), save points (`src/save-points.json`), entrances (`src/entrances.json`) and story points
+(`src/story.json`); only `data/afs/map` is needed from it. That art belongs to the game's publishers.
+It also rewrites `public/ui/Grandia24.json` unformatted and `grandia.woff2` with a new timestamp: run `pnpm format`,
+and keep those two from git if the font didn't change.
+Add `--all OUT_DIR` to dump every `/WINDOW` texture as PNG when picking new ones.
+
+`scripts/run-ci-local.sh` runs everything the workflows do, in order, and formats while it's at it.
+
+Vite doesn't typecheck, so `pnpm build` runs `tsc` first.
+
+### Tests
+
+- **Vitest** runs `tests/**/*.test.ts` in Node. Keep logic in plain functions that don't touch the DOM so it can be
+  tested here. The Cloudflare plugin is off under Vitest (see `vite.config.ts`).
+- **Playwright** runs `e2e/*.spec.ts` in Chromium against `pnpm preview` on port 4173. It starts the preview server
+  itself, or reuses one that's already running. It serves whatever is in `dist/`, so run `pnpm build` after changes.
+  The first time, install the browser with `pnpm exec playwright install chromium`.
+
+### Build-time values
+
+`scripts/build.sh` sets `VITE_SOURCE` to `<repo> @ <sha>`, which ends up in an HTML comment at the top of the page.
+`.env.development` is the fallback for `pnpm dev`.
+
+## Deploying
+
+Link the repo in the Cloudflare dashboard (Workers & Pages → Create → Import a repository) with:
+
+- Build command: `pnpm run build`
+- Deploy command: `pnpm wrangler deploy`
+- Non-production branch deploy command: `pnpm wrangler versions upload`
+
+`pnpm build` writes `dist/wrangler.json` and `.wrangler/deploy/config.json`, which point `wrangler deploy` at the built
+assets, so there's no `main` or `assets` in `wrangler.jsonc`. To check what would be uploaded without deploying:
+
+```bash
+pnpm build && pnpm wrangler deploy --dry-run
+```
+
+Production is served at <https://grandia-ii.autist.network>. Non-production branches get a Preview at
+`<branch>.grandia-ii-save-editor-preview.autist.network`, plus a per-version link at
+`<version>-autist-network-grandia-ii-save-editor.<subdomain>.workers.dev`.
+
+### Custom domain
+
+The domains are the `routes` in `wrangler.jsonc`. Deploys replace every custom domain on the Worker with that list,
+so add domains there, not in the dashboard.
+
+## Editing a folder of saves in place
+
+`SAVES=<dir> pnpm dev` (for the PC version, `SAVES="…/Grandia II Anniversary Edition/data/saves" pnpm dev`) lists
+the folder's `.VMS`, `.dci` and VMU images under the drop box, each with its save point name. Click one to open it;
+the Download button becomes "Save to the SAVES folder" and writes the edit back into that file. Every save first copies
+what the file held to `<name>.<local time>.bak` (`GRANDIA2_000.VMS.2026-12-15T17-32-05.bak`), so each version is
+kept. This is the dev server only (`scripts/saves-dir.ts`): the build and the deployed site don't have it.
+
+## Recording save changes during a playthrough
+
+From the repository root, run `node scripts/watch-save.ts <active-save-path>`. It watches that file and writes each
+changed version, after its contents stay stable for one second, to `save-history/` with a filename like
+`GRANDIA2_002_000010_Carbo-Inn-10_<timestamp>.VMS`. It keeps the original filename, in-game save-point name, and a
+zero-padded sequence number. The starting save is only used as a baseline; it is not copied. Stop the watcher with
+Ctrl-C.
+
+## Testing saves in Flycast (RetroArch)
+
+Flycast keeps the whole VMU as one 128 KB image. The editor opens and downloads that image directly (it edits the
+first `GRANDIA2*` file on it), so you can drop it in, download, and copy it back. `scripts/vmu.ts` does the same from
+the command line. Either way it only replaces a file that is already on the VMU, at the same size, so make a real save
+in the emulator first.
+
+1. In RetroArch, load the Flycast core and the Grandia II disc. Save at a save point, then close the content.
+2. Find the VMU image: `find ~/Library/Application\ Support/RetroArch -name '*A1.bin'`
+   (`system/dc/vmu_save_A1.bin` is shared; with Per-Game VMUs on it is under `saves/`).
+3. `node scripts/vmu.ts list <vmu.bin>` to see the file names, then
+   `node scripts/vmu.ts extract <vmu.bin> <NAME> save.VMS`.
+4. Open `save.VMS` (or the whole `<vmu.bin>`) in `pnpm dev`, change something easy to spot (gold), and download it.
+5. `node scripts/vmu.ts replace <vmu.bin> <NAME> <edited.VMS>` (the old image is kept as `<vmu.bin>.bak`), then load
+   the save in the game.

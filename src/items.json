@@ -1,0 +1,2775 @@
+{
+  "0xab5": {
+    "name": "Date 8/16",
+    "description": "Debug Item",
+    "type": 3,
+    "icon": 44
+  },
+  "0xab6": {
+    "name": "Debug Item",
+    "description": "Debug Item",
+    "type": 3,
+    "icon": 44
+  },
+  "0xabf": {
+    "name": "Roan's Medal",
+    "description": "A memento of Roan's mother",
+    "type": 11,
+    "icon": 3
+  },
+  "0xac0": {
+    "name": "Poff Nut",
+    "description": "A fuzzy nut  Not edible",
+    "type": 11,
+    "icon": 44
+  },
+  "0xac1": {
+    "name": "Missanga",
+    "description": "Returns SC used on Mareg's moves",
+    "type": 13,
+    "icon": 53
+  },
+  "0xae7": {
+    "name": "Adventure Book",
+    "description": "Lets you learn combat skills",
+    "type": 12,
+    "icon": 51
+  },
+  "0xae8": {
+    "name": "Book of Wizards",
+    "description": "Lets you learn wizardry skills",
+    "type": 12,
+    "icon": 51
+  },
+  "0xae9": {
+    "name": "Book of Warriors",
+    "description": "Lets you learn warrior skills",
+    "type": 12,
+    "icon": 51
+  },
+  "0xaea": {
+    "name": "Book of Priests",
+    "description": "Lets you learn priestly skills",
+    "type": 12,
+    "icon": 51
+  },
+  "0xaeb": {
+    "name": "Book of Gales",
+    "description": "Lets you learn wind-control skills",
+    "type": 12,
+    "icon": 51
+  },
+  "0xaec": {
+    "name": "Book of Swords",
+    "description": "Lets you learn swordsmanship skills",
+    "type": 12,
+    "icon": 51
+  },
+  "0xaed": {
+    "name": "Book of War",
+    "description": "Lets you learn martial art skills",
+    "type": 12,
+    "icon": 51
+  },
+  "0xaee": {
+    "name": "Book of Sages",
+    "description": "Lets you learn magical skills",
+    "type": 12,
+    "icon": 51
+  },
+  "0xaef": {
+    "name": "Book of Learning",
+    "description": "A textbook used in tutorials",
+    "type": 12,
+    "icon": 51
+  },
+  "0xaf1": {
+    "name": "Seed of Life",
+    "description": "+10 Maximum HP",
+    "type": 3,
+    "icon": 44
+  },
+  "0xaf2": {
+    "name": "Seed of Spells",
+    "description": "+10 Maximum MP",
+    "type": 3,
+    "icon": 44
+  },
+  "0xaf3": {
+    "name": "Seed of Moves",
+    "description": "+10 Maximum SP",
+    "type": 3,
+    "icon": 44
+  },
+  "0xaf4": {
+    "name": "Seed of Power",
+    "description": "+3 STR",
+    "type": 3,
+    "icon": 44
+  },
+  "0xaf5": {
+    "name": "Seed of Defense",
+    "description": "+3 VIT",
+    "type": 3,
+    "icon": 44
+  },
+  "0xaf6": {
+    "name": "Seed of Swift",
+    "description": "+3 AGI",
+    "type": 3,
+    "icon": 44
+  },
+  "0xaf7": {
+    "name": "Seed of Running",
+    "description": "+3 SPD",
+    "type": 3,
+    "icon": 44
+  },
+  "0xaf8": {
+    "name": "Seed of Magic",
+    "description": "+3 MAG",
+    "type": 3,
+    "icon": 44
+  },
+  "0xaf9": {
+    "name": "Seed of Psyche",
+    "description": "+3 MEN",
+    "type": 3,
+    "icon": 44
+  },
+  "0xafa": {
+    "name": "All-Around Seed",
+    "description": "+10 Maximum HP/Maximum MP/Maximum SP",
+    "type": 3,
+    "icon": 44
+  },
+  "0xafb": {
+    "name": "Omnipotent Seed",
+    "description": "+3 STR/VIT/AGI/SPD/MAG/MEN",
+    "type": 3,
+    "icon": 44
+  },
+  "0xafc": {
+    "name": "Lore of Moves",
+    "description": "+1000 Special Coins (SC)",
+    "type": 13,
+    "icon": 53
+  },
+  "0xafd": {
+    "name": "Lore of Magic",
+    "description": "+1000 Magic Coins (MC)",
+    "type": 13,
+    "icon": 53
+  },
+  "0xb05": {
+    "name": "Miracle Scales",
+    "description": "Carrying it doubles gold earned",
+    "type": 10,
+    "icon": 53
+  },
+  "0xb06": {
+    "name": "Soul of a Hero",
+    "description": "Carrying it doubles EXP earned",
+    "type": 10,
+    "icon": 53
+  },
+  "0xb07": {
+    "name": "Astral Miracle",
+    "description": "Carrying it doubles SC earned",
+    "type": 10,
+    "icon": 53
+  },
+  "0xb08": {
+    "name": "Ethereal Miracle",
+    "description": "Carrying it doubles MC earned",
+    "type": 10,
+    "icon": 53
+  },
+  "0xb19": {
+    "name": "Mystic Potion",
+    "description": "Restores all HP",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb1a": {
+    "name": "Scarlet Potion",
+    "description": "Restores 1600 HP",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb1b": {
+    "name": "Healing Fruit",
+    "description": "Restores 1200 HP",
+    "type": 1,
+    "icon": 42
+  },
+  "0xb1c": {
+    "name": "Holy Wound Salve",
+    "description": "Restores 800 HP",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb1d": {
+    "name": "Wound Salve",
+    "description": "Restores 400 HP",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb1e": {
+    "name": "Medicinal Herb",
+    "description": "Restores 200 HP",
+    "type": 1,
+    "icon": 43
+  },
+  "0xb23": {
+    "name": "Potion of Azure",
+    "description": "Restores 1500 HP",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb24": {
+    "name": "Healing Incense",
+    "description": "Restores 1000 HP",
+    "type": 1,
+    "icon": 43
+  },
+  "0xb25": {
+    "name": "Scroll of Alheal",
+    "description": "Restores 500 HP",
+    "type": 1,
+    "icon": 45
+  },
+  "0xb26": {
+    "name": "Healing Herb",
+    "description": "Restores 250 HP",
+    "type": 1,
+    "icon": 43
+  },
+  "0xb2d": {
+    "name": "Miracle Elixir",
+    "description": "Revives character right to COM",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb2e": {
+    "name": "Hero's Elixir",
+    "description": "Revives character +5 all levels",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb2f": {
+    "name": "Yomi's Elixir",
+    "description": "Revives a fallen character",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb30": {
+    "name": "Panacea",
+    "description": "Cures all status disorders",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb31": {
+    "name": "Purifying Herb",
+    "description": "Cures poison and paralysis",
+    "type": 1,
+    "icon": 43
+  },
+  "0xb32": {
+    "name": "Poison Antidote",
+    "description": "Cures poison",
+    "type": 1,
+    "icon": 43
+  },
+  "0xb33": {
+    "name": "Paralysis Salve",
+    "description": "Cures paralysis",
+    "type": 2,
+    "icon": 47
+  },
+  "0xb34": {
+    "name": "Torte's Reedpipe",
+    "description": "Awakens sleeping characters",
+    "type": 2,
+    "icon": 43
+  },
+  "0xb35": {
+    "name": "Eye Drops",
+    "description": "Awakens sleeping characters",
+    "type": 2,
+    "icon": 47
+  },
+  "0xb36": {
+    "name": "Smelling Salts",
+    "description": "Cures confusion",
+    "type": 2,
+    "icon": 47
+  },
+  "0xb37": {
+    "name": "Blessing Scroll",
+    "description": "Releases move/ magic blocks",
+    "type": 1,
+    "icon": 45
+  },
+  "0xb38": {
+    "name": "Move Blessing",
+    "description": "Releases move blocks",
+    "type": 1,
+    "icon": 45
+  },
+  "0xb39": {
+    "name": "Magic Blessing",
+    "description": "Releases magic blocks",
+    "type": 1,
+    "icon": 45
+  },
+  "0xb3a": {
+    "name": "Vaccine",
+    "description": "Cures plague",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb41": {
+    "name": "Indigo Potion",
+    "description": "Restores all MP",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb42": {
+    "name": "Magical Medicine",
+    "description": "Restores 100 MP",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb43": {
+    "name": "Grail Fruit",
+    "description": "Restores 50 MP",
+    "type": 1,
+    "icon": 42
+  },
+  "0xb44": {
+    "name": "Lumir Flower",
+    "description": "Restores 25 MP",
+    "type": 1,
+    "icon": 43
+  },
+  "0xb4a": {
+    "name": "Nut of Light",
+    "description": "Restores all SP  Glows faintly",
+    "type": 1,
+    "icon": 42
+  },
+  "0xb4b": {
+    "name": "Golden Potion",
+    "description": "Restores all SP",
+    "type": 1,
+    "icon": 47
+  },
+  "0xb4c": {
+    "name": "Baobab Fruit",
+    "description": "Restores 100 SP",
+    "type": 1,
+    "icon": 42
+  },
+  "0xb4d": {
+    "name": "Butter Roll",
+    "description": "Restores 50 SP",
+    "type": 1,
+    "icon": 41
+  },
+  "0xb4e": {
+    "name": "Blueberry",
+    "description": "Restores 25 SP",
+    "type": 1,
+    "icon": 42
+  },
+  "0xb55": {
+    "name": "Caterpillar Soup",
+    "description": "Restores 1000 HP Cures plague",
+    "type": 2,
+    "icon": 47
+  },
+  "0xb56": {
+    "name": "Fresh Sandwich",
+    "description": "Restores 600 HP Cures poison/para.",
+    "type": 1,
+    "icon": 41
+  },
+  "0xb57": {
+    "name": "Toad Oil",
+    "description": "Restores 300 HP   +2 DEF level",
+    "type": 2,
+    "icon": 47
+  },
+  "0xb5f": {
+    "name": "Calming Harp",
+    "description": "Restores 200 HP  Chance of breaking",
+    "type": 2,
+    "icon": 50
+  },
+  "0xb60": {
+    "name": "Mana Harp",
+    "description": "Restores 25 MP  Might break",
+    "type": 2,
+    "icon": 50
+  },
+  "0xb61": {
+    "name": "Lion Harp",
+    "description": "Restores 25 SP  Might break",
+    "type": 2,
+    "icon": 50
+  },
+  "0xb7a": {
+    "name": "Golden Nut",
+    "description": "Restores 72 HP",
+    "type": 1,
+    "icon": 44
+  },
+  "0xb7b": {
+    "name": "Golden Statue",
+    "description": "Restores 5 HP Statue of Granas",
+    "type": 2,
+    "icon": 2
+  },
+  "0xb7d": {
+    "name": "Hyper Mogay Bomb",
+    "description": "Power: 2000  Cancel effect",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb7e": {
+    "name": "Super Mogay Bomb",
+    "description": "Power: 1000  Powerful IP damage effect",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb7f": {
+    "name": "Mogay Bomb",
+    "description": "Power: 500  IP damage effect",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb80": {
+    "name": "Meteor Scroll",
+    "description": "Power: 2500  Like Meteor Strike",
+    "type": 2,
+    "icon": 45
+  },
+  "0xb81": {
+    "name": "Thor Stone",
+    "description": "Power: 1500 Lgtning-based",
+    "type": 2,
+    "icon": 46
+  },
+  "0xb82": {
+    "name": "Red Bird Stone",
+    "description": "Power: 1200  Fire-based attack",
+    "type": 2,
+    "icon": 46
+  },
+  "0xb83": {
+    "name": "Icefang Stone",
+    "description": "Power: 1200  Blizzard-based attack",
+    "type": 2,
+    "icon": 46
+  },
+  "0xb84": {
+    "name": "Electrum Stone",
+    "description": "Power: 750  Lgtning-based +Paralysys",
+    "type": 2,
+    "icon": 46
+  },
+  "0xb85": {
+    "name": "Gale Stone",
+    "description": "Power: 700  Wind-based attack",
+    "type": 2,
+    "icon": 46
+  },
+  "0xb86": {
+    "name": "Flame Stone",
+    "description": "Power: 650  Fire-based attack",
+    "type": 2,
+    "icon": 46
+  },
+  "0xb87": {
+    "name": "Quake Stone",
+    "description": "Power: 650  Earth-based attack",
+    "type": 2,
+    "icon": 46
+  },
+  "0xb88": {
+    "name": "Fireball Scroll",
+    "description": "Power: 400  Fire-based attack",
+    "type": 2,
+    "icon": 45
+  },
+  "0xb89": {
+    "name": "Whirlwind Scroll",
+    "description": "Power: 300  Wind-based attack",
+    "type": 2,
+    "icon": 45
+  },
+  "0xb8a": {
+    "name": "Serpentine",
+    "description": "Power: 1500  Bombs launched on arrows",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb8b": {
+    "name": "Spiderweb",
+    "description": "Power: 1200  -1 MOV level",
+    "type": 2,
+    "icon": 53
+  },
+  "0xb8c": {
+    "name": "Dynamite",
+    "description": "Power: 1000",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb8d": {
+    "name": "Red Goblin Toad",
+    "description": "Power: 900 Poison effect",
+    "type": 2,
+    "icon": 40
+  },
+  "0xb8e": {
+    "name": "Holy Ashes",
+    "description": "Power: 700  Good vs. undead",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb8f": {
+    "name": "Insecticide Bomb",
+    "description": "Power: 650  Fire-based  Good vs. bugs",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb90": {
+    "name": "Makibishi",
+    "description": "Power: 600  -1 MOV level",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb91": {
+    "name": "Sandman Whiskers",
+    "description": "Power: 500  -1 DEF level  Expensive",
+    "type": 2,
+    "icon": 53
+  },
+  "0xb92": {
+    "name": "Mushroom Cloud",
+    "description": "Power: 400  Fire-based",
+    "type": 2,
+    "icon": 40
+  },
+  "0xb93": {
+    "name": "Firebomb",
+    "description": "Power: 300  Fire-based attack",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb94": {
+    "name": "Hand Grenade",
+    "description": "Power: 300",
+    "type": 2,
+    "icon": 48
+  },
+  "0xb95": {
+    "name": "Goblin Toadstool",
+    "description": "Power: 250 Poison effect bomb",
+    "type": 2,
+    "icon": 40
+  },
+  "0xb96": {
+    "name": "Platinum Feather",
+    "description": "Greatly increases IP",
+    "type": 2,
+    "icon": 49
+  },
+  "0xb97": {
+    "name": "Gold Feather",
+    "description": "Greatly increases IP",
+    "type": 2,
+    "icon": 49
+  },
+  "0xb98": {
+    "name": "Silver Feather",
+    "description": "Greatly increases IP",
+    "type": 2,
+    "icon": 49
+  },
+  "0xb99": {
+    "name": "Scattering Stone",
+    "description": "Scatters bunched-up friends",
+    "type": 2,
+    "icon": 46
+  },
+  "0xb9b": {
+    "name": "Battle Manicure",
+    "description": "+5 ATK level",
+    "type": 2,
+    "icon": 53
+  },
+  "0xb9c": {
+    "name": "Face Paint",
+    "description": "+5 ACT level",
+    "type": 2,
+    "icon": 53
+  },
+  "0xb9d": {
+    "name": "Demon Ash",
+    "description": "-1 all variable levels",
+    "type": 2,
+    "icon": 53
+  },
+  "0xb9e": {
+    "name": "Muscle Mushroom",
+    "description": "+2 ATK level",
+    "type": 2,
+    "icon": 40
+  },
+  "0xb9f": {
+    "name": "Guard Mushroom",
+    "description": "+2 DEF level",
+    "type": 2,
+    "icon": 40
+  },
+  "0xba0": {
+    "name": "Speed Mushroom",
+    "description": "+2 ACT level",
+    "type": 2,
+    "icon": 40
+  },
+  "0xba1": {
+    "name": "Runner Mushroom",
+    "description": "+2 MOV level",
+    "type": 2,
+    "icon": 40
+  },
+  "0xba2": {
+    "name": "WOW! Scroll",
+    "description": "+2 ATK level",
+    "type": 2,
+    "icon": 45
+  },
+  "0xba3": {
+    "name": "Diggin' Scroll",
+    "description": "+1 DEF level",
+    "type": 2,
+    "icon": 45
+  },
+  "0xba4": {
+    "name": "Speedy Scroll",
+    "description": "+2 ACT level",
+    "type": 2,
+    "icon": 45
+  },
+  "0xba5": {
+    "name": "Runner Scroll",
+    "description": "+1 MOV level",
+    "type": 2,
+    "icon": 45
+  },
+  "0xba6": {
+    "name": "Myriad Power Nut",
+    "description": "+1 ATK level",
+    "type": 2,
+    "icon": 42
+  },
+  "0xba7": {
+    "name": "Patience Nut",
+    "description": "+1 DEF level",
+    "type": 2,
+    "icon": 42
+  },
+  "0xba8": {
+    "name": "Sympathy Nut",
+    "description": "+1 ACT level",
+    "type": 2,
+    "icon": 42
+  },
+  "0xba9": {
+    "name": "Swiftness Nut",
+    "description": "+1 MOV level",
+    "type": 2,
+    "icon": 42
+  },
+  "0xbaa": {
+    "name": "Powerless Nut",
+    "description": "-1 ATK level",
+    "type": 2,
+    "icon": 42
+  },
+  "0xbab": {
+    "name": "Weakness Nut",
+    "description": "-1 DEF level",
+    "type": 2,
+    "icon": 42
+  },
+  "0xbac": {
+    "name": "Exhaustion Nut",
+    "description": "-1 ACT level",
+    "type": 2,
+    "icon": 42
+  },
+  "0xbad": {
+    "name": "Slowpoke Nut",
+    "description": "-1 MOV level",
+    "type": 2,
+    "icon": 42
+  },
+  "0xbaf": {
+    "name": "Kuko Berry",
+    "description": "Confusion effect   causes intoxication",
+    "type": 2,
+    "icon": 44
+  },
+  "0xbb0": {
+    "name": "Sleeping Harp",
+    "description": "Sleep effect Might break",
+    "type": 2,
+    "icon": 50
+  },
+  "0xbb1": {
+    "name": "Silence Lute",
+    "description": "Magic block effect  Chance of breaking",
+    "type": 2,
+    "icon": 50
+  },
+  "0xbb2": {
+    "name": "Mermaid Harp",
+    "description": "Confusion effect  Might break",
+    "type": 2,
+    "icon": 50
+  },
+  "0xbb3": {
+    "name": "Bone Harp",
+    "description": "-2 DEF level Might break",
+    "type": 2,
+    "icon": 50
+  },
+  "0xbe1": {
+    "name": "Granasaber",
+    "description": "+150 ATK  Cuts SP consumption by 15%",
+    "type": 4,
+    "icon": 1,
+    "equip": 1
+  },
+  "0xbe2": {
+    "name": "Thor Sword",
+    "description": "+125 ATK  Lightning-based",
+    "type": 4,
+    "icon": 15,
+    "equip": 1
+  },
+  "0xbe3": {
+    "name": "Icefang Sword",
+    "description": "+122 ATK  Blizzard-based",
+    "type": 4,
+    "icon": 15,
+    "equip": 1
+  },
+  "0xbe4": {
+    "name": "Blazing Sword",
+    "description": "+120 ATK  Fire-based",
+    "type": 4,
+    "icon": 15,
+    "equip": 1
+  },
+  "0xbe5": {
+    "name": "Holy Soul Blade",
+    "description": "+112 ATK  Attack drops enemy's DEF lv",
+    "type": 4,
+    "icon": 15,
+    "equip": 1
+  },
+  "0xbe6": {
+    "name": "Maken Valborg",
+    "description": "+100 ATK  Drains HP as 10% of damage",
+    "type": 4,
+    "icon": 15,
+    "equip": 1
+  },
+  "0xbe7": {
+    "name": "Silence Sword",
+    "description": "+85 ATK  Magic block ability",
+    "type": 4,
+    "icon": 15,
+    "equip": 1
+  },
+  "0xbe8": {
+    "name": "Silver Freeze",
+    "description": "+80 ATK  Blizzard-based [Freeze!]",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbe9": {
+    "name": "Sword of Mikage",
+    "description": "+77 ATK  Prized 1st-class katana",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbea": {
+    "name": "Fine Broadsword",
+    "description": "+70 ATK  Forged by a craftsman",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbeb": {
+    "name": "Claymore",
+    "description": "+60 ATK  Huge two-handed sword",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbec": {
+    "name": "Ogre Slayer",
+    "description": "+55 ATK  Effective on humanoids",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbed": {
+    "name": "Swordfish Sword",
+    "description": "+52 ATK  Made from a swordfish",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbee": {
+    "name": "Shadowblade",
+    "description": "+44 ATK  -4 MOV  Sudden death power",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbef": {
+    "name": "Flamberge",
+    "description": "+44 ATK  Fire-based sword  [Burn!]",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbf0": {
+    "name": "Sword of Purity",
+    "description": "+40 ATK  Effective on the undead",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbf1": {
+    "name": "Samurai Blade",
+    "description": "+38 ATK  Samurai sword",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbf2": {
+    "name": "Army Saber",
+    "description": "+32 ATK  Sword used in the army",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbf3": {
+    "name": "Shamshir",
+    "description": "+26 ATK Lion's tail-shaped curved sword",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbf4": {
+    "name": "Falx",
+    "description": "+22 ATK  A scythe-shaped curved sword",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbf5": {
+    "name": "Geoblade",
+    "description": "+18 ATK  A common Geohound's sword",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbf6": {
+    "name": "Zero Broadsword",
+    "description": "+0 ATK  Powerless curved sword",
+    "type": 4,
+    "icon": 14,
+    "equip": 1
+  },
+  "0xbff": {
+    "name": "Holy Ghost Staff",
+    "description": "+138 ATK  Cuts MP consumption by 10%",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc00": {
+    "name": "Huge Flail",
+    "description": "+128 ATK  -5 MOV  An enormous flail",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc01": {
+    "name": "Guardian Staff",
+    "description": "+118 ATK  Earth-based [Diggin']",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc02": {
+    "name": "Decalogue Staff",
+    "description": "+108 ATK  Magic/move block effect",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc03": {
+    "name": "Priest's Staff",
+    "description": "+99 ATK  [Halvah]",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc04": {
+    "name": "Golden Flail",
+    "description": "+92 ATK  -5 MOV  WAY too heavy",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc05": {
+    "name": "Silver Flail",
+    "description": "+82 ATK -5 MOV",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc06": {
+    "name": "Aromatic Root",
+    "description": "+75 ATK  [Refresh]  Aromatic tree root",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc07": {
+    "name": "Buster Flail",
+    "description": "+70 ATK  -5 MOV Very destructive",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc08": {
+    "name": "Lullaby Staff",
+    "description": "+65 ATK  Sleep effect",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc09": {
+    "name": "Quarry Staff",
+    "description": "+60 ATK  Earth-based  [Tremor]",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc0a": {
+    "name": "Whirlwind Staff",
+    "description": "+60 ATK  Wind-based  [Howlslash]",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc0b": {
+    "name": "Blazing Staff",
+    "description": "+60 ATK  Fire-based  [Burnflame]",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc0c": {
+    "name": "Sister's Staff",
+    "description": "+55 ATK  [Cure]",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc0d": {
+    "name": "Oracle's Staff",
+    "description": "+50 ATK  [Cures confusion]",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc0e": {
+    "name": "Battle Rod",
+    "description": "+45 ATK  A light nimble combat staff",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc0f": {
+    "name": "Flame Staff",
+    "description": "+40 ATK  Fire-based  [Burn!]",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc10": {
+    "name": "Iron Rod",
+    "description": "+30 ATK  A heavy iron rod",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc11": {
+    "name": "Prayer Staff",
+    "description": "+22 ATK  An acolyte's staff",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc12": {
+    "name": "Dragon Wand",
+    "description": "+11 ATK  Lightning-based  [DragonZap]",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc13": {
+    "name": "Useless Staff",
+    "description": "+0 ATK  Useless",
+    "type": 4,
+    "icon": 16,
+    "equip": 2
+  },
+  "0xc1d": {
+    "name": "Black Angel Bow",
+    "description": "+135 ATK  Drains MP as 10% of damage",
+    "type": 4,
+    "icon": 17,
+    "equip": 4
+  },
+  "0xc1e": {
+    "name": "Exorcism Bow",
+    "description": "+105 ATK  Effective on the undead",
+    "type": 4,
+    "icon": 17,
+    "equip": 4
+  },
+  "0xc1f": {
+    "name": "Dread Bow",
+    "description": "+85 ATK",
+    "type": 4,
+    "icon": 17,
+    "equip": 4
+  },
+  "0xc20": {
+    "name": "Arbalest",
+    "description": "+70 ATK  A huge crossbow",
+    "type": 4,
+    "icon": 17,
+    "equip": 4
+  },
+  "0xc21": {
+    "name": "Flying Fish Bow",
+    "description": "+55 ATK Good on birds",
+    "type": 4,
+    "icon": 17,
+    "equip": 4
+  },
+  "0xc22": {
+    "name": "Burning Bow",
+    "description": "+45 ATK  Fire-based",
+    "type": 4,
+    "icon": 17,
+    "equip": 4
+  },
+  "0xc23": {
+    "name": "Crossbow",
+    "description": "+35 ATK  A powerful missile weapon",
+    "type": 4,
+    "icon": 17,
+    "equip": 4
+  },
+  "0xc24": {
+    "name": "Unstrung Bow",
+    "description": "+0 ATK  Bow with a loose bowstring",
+    "type": 4,
+    "icon": 17,
+    "equip": 4
+  },
+  "0xc3b": {
+    "name": "Brave Dirk",
+    "description": "+145 ATK  +5 SP recov. during combat",
+    "type": 4,
+    "icon": 19,
+    "equip": 64
+  },
+  "0xc3c": {
+    "name": "Dirk",
+    "description": "+140 ATK  A large dagger [WOW!]",
+    "type": 4,
+    "icon": 19,
+    "equip": 64
+  },
+  "0xc3d": {
+    "name": "Gladius",
+    "description": "+125 ATK  A royal treasure",
+    "type": 4,
+    "icon": 19,
+    "equip": 64
+  },
+  "0xc3e": {
+    "name": "Sword Breaker",
+    "description": "+110 ATK  Attack drops enemy ATK lvl.",
+    "type": 4,
+    "icon": 19,
+    "equip": 64
+  },
+  "0xc3f": {
+    "name": "Soul Eater",
+    "description": "+75 ATK  Drains HP as 10% of damage",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc40": {
+    "name": "Main Gauche",
+    "description": "+62 ATK  +10 DEF",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc41": {
+    "name": "Warp Knife",
+    "description": "+55 ATK  Warps during combat",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc42": {
+    "name": "Poisoned Knife",
+    "description": "+50 ATK  Poison effect",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc43": {
+    "name": "Flint Knife",
+    "description": "+48 ATK  Knife made of obsidian",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc44": {
+    "name": "Ice Pick",
+    "description": "+44 ATK  Blizzard effect",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc45": {
+    "name": "Hunter's Knife",
+    "description": "+36 ATK  Effective against animals",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc46": {
+    "name": "Multiple Knife",
+    "description": "+28 ATK  A multi-function knife",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc47": {
+    "name": "Dull Knife",
+    "description": "+0 ATK  Knife that cannot cut",
+    "type": 4,
+    "icon": 18,
+    "equip": 72
+  },
+  "0xc59": {
+    "name": "Phoenix Ring",
+    "description": "+142 ATK  +1 SP recovery",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc5a": {
+    "name": "Demon Shuriken",
+    "description": "+128 ATK  +5 ACT",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc5b": {
+    "name": "Wind Cutter",
+    "description": "+122 ATK  Wind-based",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc5c": {
+    "name": "Angel Circle",
+    "description": "+116 ATK  Effective on the undead",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc5d": {
+    "name": "Balor",
+    "description": "+108 ATK  -5% SP consumption",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc5e": {
+    "name": "Binding Circle",
+    "description": "+92 ATK  Lightning-based  Paralysis",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc5f": {
+    "name": "Bloody Saucer",
+    "description": "+90 ATK  Drains HP as 10% of damage",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc60": {
+    "name": "Discus",
+    "description": "+86 ATK  Effective on bugs/crustaceans",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc61": {
+    "name": "Double Moon",
+    "description": "+77 ATK  Weapon with 2 bladed discs",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc62": {
+    "name": "Moon Claw",
+    "description": "+68 ATK  Crescent-shaped blade weapon",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc63": {
+    "name": "Rusty Hoop",
+    "description": "+0 ATK  Rusty iron hoop  a child's toy",
+    "type": 4,
+    "icon": 21,
+    "equip": 16
+  },
+  "0xc77": {
+    "name": "Leo Rex Battleax",
+    "description": "+120 ATK  +3 SP recov. during combat",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc78": {
+    "name": "Rune Axe",
+    "description": "+107 ATK  Reduces IP slowing",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc79": {
+    "name": "Tundra Battleax",
+    "description": "+101 ATK  Blizzard-based  [Crackle]",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc7a": {
+    "name": "Inferno Battleax",
+    "description": "+98 ATK  Fire-based  [Burnstrike]",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc7b": {
+    "name": "Bardiche",
+    "description": "+86 ATK  Battleax with a long blade",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc7c": {
+    "name": "Earthen Axe",
+    "description": "+78 ATK  +10 DEF  Earth-based",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc7d": {
+    "name": "Halberd",
+    "description": "+68 ATK  Large  long-shafted axe",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc7e": {
+    "name": "Dragonfly Slayer",
+    "description": "+60 ATK  Effective on bugs/crustaceans",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc7f": {
+    "name": "Dragonslayer Axe",
+    "description": "+58 ATK  Effective on reptiles",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc80": {
+    "name": "Hammer Axe",
+    "description": "+52 ATK  Huge axe used by strongmen",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc81": {
+    "name": "Battleax",
+    "description": "+42 ATK  A broadax used in combat",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xc82": {
+    "name": "Powerless Axe",
+    "description": "+0 ATK Useless",
+    "type": 4,
+    "icon": 20,
+    "equip": 32
+  },
+  "0xca9": {
+    "name": "Holy Sword Armor",
+    "description": "+75 DEF  Raises power of moves",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcaa": {
+    "name": "Moonstone Armor",
+    "description": "+65 DEF  +Magic block resis.",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcab": {
+    "name": "Paladin Armor",
+    "description": "+60 DEF  Pois./ para./plag. resis.",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcac": {
+    "name": "Halo Armor",
+    "description": "+55 DEF  Level 2 lightning resis.",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcad": {
+    "name": "Dragonscale Mail",
+    "description": "+50 DEF  Made of dragon scale",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcae": {
+    "name": "Warrior Mail",
+    "description": "+45 DEF",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcaf": {
+    "name": "BlackQuartz Mail",
+    "description": "+38 DEF  Black magical armor",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcb0": {
+    "name": "Swordfish Armor",
+    "description": "+30 DEF  Swordfish scale mail",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcb1": {
+    "name": "Plate Mail",
+    "description": "+25 DEF  Full-body steel armor",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcb2": {
+    "name": "Shoulder Guards",
+    "description": "+23 DEF  Huge shoulder pads",
+    "type": 5,
+    "icon": 24,
+    "equip": 33
+  },
+  "0xcbd": {
+    "name": "Hero's Cuirass",
+    "description": "+72 DEF  Restores some HP in combat",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcbe": {
+    "name": "Reflect Mail",
+    "description": "+68 DEF  Sometimes reflects damage",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcbf": {
+    "name": "Aura Armor",
+    "description": "+64 DEF  Ups power of moves",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcc0": {
+    "name": "Dark Armor",
+    "description": "+52 DEF  +1 SP Recov. when damaged",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcc1": {
+    "name": "Flame Armor",
+    "description": "+46 DEF  Level 2 fire resistance",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcc2": {
+    "name": "Earthen Cuirass",
+    "description": "+42 DEF  Level 2 earth resis.",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcc3": {
+    "name": "Ancient Cuirass",
+    "description": "+32 DEF  Reduces IP slowing",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcc4": {
+    "name": "Shell Armor",
+    "description": "+26 DEF",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcc5": {
+    "name": "Chain Mail",
+    "description": "+20 DEF",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcc6": {
+    "name": "Leather Armor",
+    "description": "+17 DEF  Tanned leather armor",
+    "type": 5,
+    "icon": 23,
+    "equip": 121
+  },
+  "0xcc7": {
+    "name": "Valkyrie Dress",
+    "description": "+74 DEF  +5 ACT Pure white dress",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xcc8": {
+    "name": "Tenma's Dress",
+    "description": "+72 DEF  Level 2 all attack resistance",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xcc9": {
+    "name": "Resist Dress",
+    "description": "+56 DEF  Level 1 all attack resistance",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xcca": {
+    "name": "Sylph's Robe",
+    "description": "+48 DEF  Level 2 wind resistance",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xccb": {
+    "name": "Red Fur Coat",
+    "description": "+46 DEF  Level 2 blizzard resistance",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xccc": {
+    "name": "Mithril Dress",
+    "description": "+40 DEF",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xccd": {
+    "name": "Flare Dress",
+    "description": "+30 DEF  Level 2 fire resistance",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xcce": {
+    "name": "Crimson Bolero",
+    "description": "+22 DEF  Passionate red jacket",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xccf": {
+    "name": "Tight Dress",
+    "description": "+0 DEF  Nulls magic of friends & foes",
+    "type": 5,
+    "icon": 26,
+    "equip": 22
+  },
+  "0xcd1": {
+    "name": "Priestess' Robe",
+    "description": "+68 DEF  All status disorder resistance",
+    "type": 5,
+    "icon": 25,
+    "equip": 2
+  },
+  "0xcd2": {
+    "name": "Angel's Robe",
+    "description": "+62 DEF  Restores some HP in combat",
+    "type": 5,
+    "icon": 25,
+    "equip": 94
+  },
+  "0xcd3": {
+    "name": "Imperial Garb",
+    "description": "+60 DEF  Cyrum royal family toga",
+    "type": 5,
+    "icon": 25,
+    "equip": 64
+  },
+  "0xcd4": {
+    "name": "Priest's Robe",
+    "description": "+54 DEF  Pois./ para./plag. resis.",
+    "type": 5,
+    "icon": 25,
+    "equip": 94
+  },
+  "0xcd5": {
+    "name": "Purple Robe",
+    "description": "+35 DEF  Gives paralysis resistance",
+    "type": 5,
+    "icon": 25,
+    "equip": 94
+  },
+  "0xcd6": {
+    "name": "Sister's Robe",
+    "description": "+35 DEF  Poison resist.",
+    "type": 5,
+    "icon": 25,
+    "equip": 94
+  },
+  "0xcd7": {
+    "name": "Pixie's Robe",
+    "description": "+26 DEF  Sleep/confusion resistance",
+    "type": 5,
+    "icon": 25,
+    "equip": 94
+  },
+  "0xcd8": {
+    "name": "Guardian Robe",
+    "description": "+22 DEF  +Poison resistance",
+    "type": 5,
+    "icon": 25,
+    "equip": 94
+  },
+  "0xcdb": {
+    "name": "Sun Robe",
+    "description": "+70 DEF  Reduces IP slowing",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xcdc": {
+    "name": "Holy Clothes",
+    "description": "+58 DEF  Gives plague resistance",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xcdd": {
+    "name": "Ninja Clothes",
+    "description": "+54 DEF +Evasion by 10%",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xcde": {
+    "name": "Dragon Vest",
+    "description": "+48 DEF  +5 MOV",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xcdf": {
+    "name": "Ancient Suit",
+    "description": "+40 DEF worn by automata",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xce0": {
+    "name": "Lion Field Garb",
+    "description": "+35 DEF  +5 ATK",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xce1": {
+    "name": "Illusion Clothes",
+    "description": "+32 DEF  Ups Evasion by 5%",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xce2": {
+    "name": "Quilted Silk",
+    "description": "+18 DEF  A magical suit made of silk",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xce3": {
+    "name": "Adventure Suit",
+    "description": "+16 DEF  A heavy suit for adventuring",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xce4": {
+    "name": "Leather Jacket",
+    "description": "+14 DEF  A cowhide jacket",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xce5": {
+    "name": "Cuir Bouilli",
+    "description": "+12 DEF  Boiled leather armor",
+    "type": 5,
+    "icon": 22,
+    "equip": 127
+  },
+  "0xcef": {
+    "name": "God of War Helm",
+    "description": "+50 DEF  Reduces IP slowing",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf0": {
+    "name": "Reflect Helm",
+    "description": "+45 DEF  Sometimes reflects damage",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf1": {
+    "name": "Paladin Helmet",
+    "description": "+44 DEF  Gives magic block resistance",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf2": {
+    "name": "Adamantine Helm",
+    "description": "+42 DEF  Reduces IP slowing",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf3": {
+    "name": "Charisma Helm",
+    "description": "+38 DEF  +5 ACT  Cyrum's finest",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf4": {
+    "name": "Dragon Bone Helm",
+    "description": "+36 DEF  Helm carved of dragon backbone",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf5": {
+    "name": "Battle Helm",
+    "description": "+30 DEF  A combat helmet",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf6": {
+    "name": "BlackQuartz Helm",
+    "description": "+25 DEF  Black  magical helmet",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf7": {
+    "name": "Ogre Helm",
+    "description": "+25 DEF  -5 MOV  A helm with huge horns",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf8": {
+    "name": "Swordfish Helmet",
+    "description": "+20 DEF  Swordfish scale helmet",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcf9": {
+    "name": "Iron Helm",
+    "description": "+15 DEF  Helmet made of iron plate",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xcfa": {
+    "name": "Stone Head",
+    "description": "+11 DEF knock-back",
+    "type": 6,
+    "icon": 27,
+    "equip": 97
+  },
+  "0xd03": {
+    "name": "Holy Crown",
+    "description": "+48 DEF  Suppresses IP slowing",
+    "type": 6,
+    "icon": 30,
+    "equip": 86
+  },
+  "0xd04": {
+    "name": "Loving Ribbon",
+    "description": "+46 DEF  Restores some HP in combat",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd05": {
+    "name": "Starlight Tiara",
+    "description": "+45 DEF  Cuts MP consumption by 15%",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd06": {
+    "name": "Moonlight Tiara",
+    "description": "+42 DEF  Lv 1 conf./ blizzard resis.",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd07": {
+    "name": "Fairy Ribbon",
+    "description": "+32 DEF  Confusion resistance",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd08": {
+    "name": "Azure Barrette",
+    "description": "+30 DEF  Lapis lazuli hair ornament",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd09": {
+    "name": "Lightning Tiara",
+    "description": "+26 DEF  Level 1 lightning resistance",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd0a": {
+    "name": "Magnolia Bandana",
+    "description": "+16 DEF  Level 1 earth resistance",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd0b": {
+    "name": "Ruby Barrette",
+    "description": "+8 DEF  Level 1 fire resistance",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd0c": {
+    "name": "Silk Hair Band",
+    "description": "+2 DEF  Elena's favorite hair band",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd0d": {
+    "name": "Red Hair Ribbon",
+    "description": "+0 DEF  Restores some HP in combat",
+    "type": 6,
+    "icon": 30,
+    "equip": 22
+  },
+  "0xd17": {
+    "name": "Illusion Bandana",
+    "description": "+48 DEF  Sometimes evades attacks",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd18": {
+    "name": "Man's Headband",
+    "description": "+36 DEF  +10 ATK  Suppresses IP slowing",
+    "type": 6,
+    "icon": 29,
+    "equip": 105
+  },
+  "0xd19": {
+    "name": "Flame Bandana",
+    "description": "+30 DEF  Level 1 fire resistance",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd1a": {
+    "name": "Mercury Bandana",
+    "description": "+26 DEF  +10 MOV  Makes you run faster",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd1b": {
+    "name": "Black Band",
+    "description": "+22 DEF  sleep resistance",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd1c": {
+    "name": "Bravery Bandana",
+    "description": "+22 DEF  +5 ACT  Banishes fear",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd1d": {
+    "name": "Hide Turban",
+    "description": "+14 DEF  Made of demon-beast hide",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd1e": {
+    "name": "Iron Bandana",
+    "description": "+12 DEF  Has iron plates on forehead",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd1f": {
+    "name": "Leather Bandana",
+    "description": "+8 DEF  Made of tanned leather",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd20": {
+    "name": "Bandana",
+    "description": "+5 DEF  Helps you concentrate",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd21": {
+    "name": "Hair Band",
+    "description": "+2 DEF  A band for tying hair back",
+    "type": 6,
+    "icon": 29,
+    "equip": 121
+  },
+  "0xd2b": {
+    "name": "Sage's Hat",
+    "description": "+38 DEF  Cuts MP consumption by 5%",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd2c": {
+    "name": "Priest's Hat",
+    "description": "+36 DEF  Magic/move block resis.",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd2d": {
+    "name": "Phoenix Hat",
+    "description": "+34 DEF  Reduces IP slowing",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd2e": {
+    "name": "Wizard's Hat",
+    "description": "+22 DEF  Magic block resistance",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd2f": {
+    "name": "Sister's Hat",
+    "description": "+20 DEF  Paralysis resistance",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd30": {
+    "name": "Feathered Hat",
+    "description": "+18 DEF  With waterfowl feather",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd31": {
+    "name": "Guardian Hat",
+    "description": "+10 DEF  Gives sleep resistance",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd32": {
+    "name": "Traveler's Hat",
+    "description": "+6 DEF  Worn by travelers",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd33": {
+    "name": "Climbing Hat",
+    "description": "+4 DEF  A hat for mountain climbing",
+    "type": 6,
+    "icon": 28,
+    "equip": 127
+  },
+  "0xd3f": {
+    "name": "Lion Boots",
+    "description": "+20 MOV  +20 DEF  Has a lion insignia",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd40": {
+    "name": "Elf King's Boots",
+    "description": "+5 MOV  +20 DEF  Lvl 2 attack resist.",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd41": {
+    "name": "Royal Boots",
+    "description": "+18 MOV  +18 DEF  The King's boots",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd42": {
+    "name": "Wolf Boots",
+    "description": "+15 MOV  +15 DEF  Ups Evasion by 5%",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd43": {
+    "name": "Battle Boots",
+    "description": "+12 MOV  +12 DEF  Warrior's boots",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd44": {
+    "name": "Warrior Leggings",
+    "description": "+10 MOV  +10 DEF",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd45": {
+    "name": "Mach Boots",
+    "description": "+20 MOV  +6 DEF Supersonic speed",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd46": {
+    "name": "Heavy Boots",
+    "description": "+10 MOV  +6 DEF  Negates knock-back",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd47": {
+    "name": "Wing Boots",
+    "description": "+15 MOV  +5 DEF  Lv 2 earth resis.",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd48": {
+    "name": "Hunter's Boots",
+    "description": "+8 MOV  +4 DEF  Lace-up boots",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd49": {
+    "name": "Leather Leggings",
+    "description": "+0 MOV  +4 DEF  Light leather",
+    "type": 7,
+    "icon": 32,
+    "equip": 127
+  },
+  "0xd53": {
+    "name": "Glass Slippers",
+    "description": "+10 MOV  +20 ACT Very delicate",
+    "type": 7,
+    "icon": 33,
+    "equip": 22
+  },
+  "0xd54": {
+    "name": "Queen Heels",
+    "description": "+10 MOV  +10 ACT  Reduces IP slowing",
+    "type": 7,
+    "icon": 33,
+    "equip": 22
+  },
+  "0xd55": {
+    "name": "Red Shoes",
+    "description": "+10 MOV  +5 ACT  Bright red shoes",
+    "type": 7,
+    "icon": 33,
+    "equip": 22
+  },
+  "0xd56": {
+    "name": "Goddess Hi-Heels",
+    "description": "+5 MOV  +10 DEF  Lvl 1 attack resist.",
+    "type": 7,
+    "icon": 33,
+    "equip": 22
+  },
+  "0xd57": {
+    "name": "Rainbow Hi-Heels",
+    "description": "+14 MOV  +14 DEF  Gives warp evasion",
+    "type": 7,
+    "icon": 33,
+    "equip": 22
+  },
+  "0xd58": {
+    "name": "Magic Hi-Heels",
+    "description": "+12 MOV  +8 DEF  Magical shoes",
+    "type": 7,
+    "icon": 33,
+    "equip": 22
+  },
+  "0xd59": {
+    "name": "Hi-Heels",
+    "description": "+2 MOV  Red women's shoes",
+    "type": 7,
+    "icon": 33,
+    "equip": 22
+  },
+  "0xd5a": {
+    "name": "Charming Heels",
+    "description": "+0 MOV  Ups Evasion by 25%",
+    "type": 7,
+    "icon": 33,
+    "equip": 94
+  },
+  "0xd5d": {
+    "name": "Ogre Shoes",
+    "description": "+50 MOV  +10 DEF  Move like an ogre",
+    "type": 7,
+    "icon": 31,
+    "equip": 127
+  },
+  "0xd5e": {
+    "name": "Shadow Shoes",
+    "description": "+15 MOV  +10 DEF  Ups Evasion by 10%",
+    "type": 7,
+    "icon": 31,
+    "equip": 127
+  },
+  "0xd5f": {
+    "name": "Warp Shoes",
+    "description": "+0 MOV  +10 DEF  Warp movement",
+    "type": 7,
+    "icon": 31,
+    "equip": 127
+  },
+  "0xd60": {
+    "name": "Man's Iron Clogs",
+    "description": "-5 MOV  +10 ATK  Negates knock-back",
+    "type": 7,
+    "icon": 31,
+    "equip": 105
+  },
+  "0xd61": {
+    "name": "Flame Shoes",
+    "description": "+5 MOV  +5 DEF Lv. 2 fire resis.",
+    "type": 7,
+    "icon": 31,
+    "equip": 127
+  },
+  "0xd62": {
+    "name": "Odd Wooden Clogs",
+    "description": "+5 MOV  +5 DEF May evade attacks",
+    "type": 7,
+    "icon": 31,
+    "equip": 127
+  },
+  "0xd63": {
+    "name": "Giant's Shoes",
+    "description": "+5 MOV  +5 DEF  Huge shoes",
+    "type": 7,
+    "icon": 31,
+    "equip": 32
+  },
+  "0xd64": {
+    "name": "Dash Shoes",
+    "description": "+10 MOV  +4 DEF  Give dash power",
+    "type": 7,
+    "icon": 31,
+    "equip": 127
+  },
+  "0xd65": {
+    "name": "Climbing Boots",
+    "description": "+6 MOV  +2 DEF  Sturdy shoes",
+    "type": 7,
+    "icon": 31,
+    "equip": 127
+  },
+  "0xd66": {
+    "name": "Children's Shoes",
+    "description": "+8 MOV  Comfy sneakers",
+    "type": 7,
+    "icon": 31,
+    "equip": 95
+  },
+  "0xd67": {
+    "name": "Crampons",
+    "description": "+4 MOV  Level 2 blizzard resistance",
+    "type": 7,
+    "icon": 31,
+    "equip": 127
+  },
+  "0xd68": {
+    "name": "Pumps",
+    "description": "+4 MOV",
+    "type": 7,
+    "icon": 31,
+    "equip": 95
+  },
+  "0xd71": {
+    "name": "Holy Egg",
+    "description": "Water/Earth/Forest  Priestly Mana Egg",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd72": {
+    "name": "Chaos Egg",
+    "description": "Fire/Wind/Lightning  Demonic Mana Egg",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd73": {
+    "name": "Mist Egg",
+    "description": "Wind/Water/Blizzard  Airy Mana Egg",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd74": {
+    "name": "Gravity Egg",
+    "description": "Fire/Earth/Explosion  Earthy Mana Egg",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd75": {
+    "name": "Soul Egg",
+    "description": "Wind/Water/Lightning Sagacious ManaEgg",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd76": {
+    "name": "Star Egg",
+    "description": "Lightning/Explosion  Ultimate Mana Egg",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd77": {
+    "name": "Tutor Egg",
+    "description": "A sample Mana Egg used in tutorials",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd78": {
+    "name": "Change Egg",
+    "description": "A sample Mana Egg used in tutorials",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd79": {
+    "name": "Fairy Egg",
+    "description": "Recovery/Assistance Defensive ManaEgg",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd7a": {
+    "name": "Dragon Egg",
+    "description": "All attack magic  Offensive Mana Egg",
+    "type": 9,
+    "icon": 52,
+    "equip": 127
+  },
+  "0xd7b": {
+    "name": "Mana Crystals",
+    "description": "Restores some MP in combat",
+    "type": 8,
+    "icon": 46,
+    "equip": 127
+  },
+  "0xd7c": {
+    "name": "Demon Necklace",
+    "description": "Cuts MP consumption by 25%",
+    "type": 8,
+    "icon": 36,
+    "equip": 127
+  },
+  "0xd7d": {
+    "name": "Mana Insignia",
+    "description": "Cuts MP consumption by 15%",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd7e": {
+    "name": "Energy Charm",
+    "description": "Cuts SP consumption by 25%",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd7f": {
+    "name": "Divine Talisman",
+    "description": "Cuts SP consumption by 15%",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xd80": {
+    "name": "Soul of Asura",
+    "description": "+2 Combo attacks",
+    "type": 8,
+    "icon": 53,
+    "equip": 127
+  },
+  "0xd81": {
+    "name": "Demon's Tears",
+    "description": "+1 Combo attacks",
+    "type": 8,
+    "icon": 53,
+    "equip": 127
+  },
+  "0xd82": {
+    "name": "Angel's Ring",
+    "description": "+5 DEF  Restores some HP in combat",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd83": {
+    "name": "Relief Tag",
+    "description": "Restores some HP in combat",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xd84": {
+    "name": "King's Pride",
+    "description": "+25 ATK  Ups power of moves",
+    "type": 8,
+    "icon": 53,
+    "equip": 127
+  },
+  "0xd85": {
+    "name": "Black Belt",
+    "description": "+15 ATK  Ups power of moves",
+    "type": 8,
+    "icon": 38,
+    "equip": 127
+  },
+  "0xd86": {
+    "name": "Energy Ring",
+    "description": "+15 DEF  Damage ups SP recovery by 5",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd87": {
+    "name": "Rage Ring",
+    "description": "+10 ATK  Damage ups SP recovery by 3",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd88": {
+    "name": "Dragon Scales",
+    "description": "Negates damage under 200",
+    "type": 8,
+    "icon": 53,
+    "equip": 127
+  },
+  "0xd89": {
+    "name": "Dark Ring",
+    "description": "Negates damage under 100",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd8a": {
+    "name": "Forbear Necklace",
+    "description": "+10 ACT  Suppresses IP slowing",
+    "type": 8,
+    "icon": 36,
+    "equip": 127
+  },
+  "0xd8b": {
+    "name": "Rune Necklace",
+    "description": "+5 ACT  Suppresses IP slowing",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd8c": {
+    "name": "Meteor Earring",
+    "description": "+20 MOV  Ups Evasion by 25%",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd8d": {
+    "name": "Mirage Earring",
+    "description": "+10 MOV  Ups Evasion by 15%",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd8e": {
+    "name": "Reflection Ring",
+    "description": "+10 DEF  Sometimes reflects damage",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd8f": {
+    "name": "Heavy Stone",
+    "description": "+5 DEF  -5 MOV  Nulls knock-back",
+    "type": 8,
+    "icon": 53,
+    "equip": 127
+  },
+  "0xd90": {
+    "name": "Healing Ring",
+    "description": "+5 DEF  [Heal]",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd91": {
+    "name": "Revival Gem",
+    "description": "+5 DEF  Revives character once",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd92": {
+    "name": "Bonds of Trust",
+    "description": "+5 ACT  [Raises IP]",
+    "type": 8,
+    "icon": 49,
+    "equip": 127
+  },
+  "0xd98": {
+    "name": "Jet-Black Cape",
+    "description": "All status resist./Lv 5 attack resist.",
+    "type": 8,
+    "icon": 39,
+    "equip": 127
+  },
+  "0xd99": {
+    "name": "Kojin Charm",
+    "description": "Level 3 all attack resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xd9a": {
+    "name": "Salamander Tail",
+    "description": "+20 ATK  Level 10 fire resistance",
+    "type": 8,
+    "icon": 38,
+    "equip": 127
+  },
+  "0xd9b": {
+    "name": "Fire Pendant",
+    "description": "+10 DEF  Level 3 fire resistance",
+    "type": 8,
+    "icon": 36,
+    "equip": 127
+  },
+  "0xd9c": {
+    "name": "North Wind Cape",
+    "description": "+10 MOV  Level 3 wind resistance",
+    "type": 8,
+    "icon": 39,
+    "equip": 127
+  },
+  "0xd9d": {
+    "name": "Crystal Brooch",
+    "description": "+10 DEF  Level 3 earth resistance",
+    "type": 8,
+    "icon": 36,
+    "equip": 127
+  },
+  "0xd9e": {
+    "name": "Thunder Ring",
+    "description": "+10 DEF  Lvl. 3 Lgtning Para. Res.",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xd9f": {
+    "name": "Arctic Cape",
+    "description": "+10 DEF  Level 3 blizzard resistance",
+    "type": 8,
+    "icon": 39,
+    "equip": 127
+  },
+  "0xda0": {
+    "name": "Fire Charm",
+    "description": "Level 5 fire resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xda1": {
+    "name": "Wind Charm",
+    "description": "Level 5 wind resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xda2": {
+    "name": "Earth Charm",
+    "description": "Level 5 earth resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xda3": {
+    "name": "Lightning Charm",
+    "description": "Level 5 lightning resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xda4": {
+    "name": "Blizzard Charm",
+    "description": "Level 5 blizzard resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdad": {
+    "name": "Mystic Veil",
+    "description": "All status disorder resistance",
+    "type": 8,
+    "icon": 39,
+    "equip": 127
+  },
+  "0xdae": {
+    "name": "Ring of Guarding",
+    "description": "+5 DEF  Pois/slp/ para/conf/plag res.",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdaf": {
+    "name": "Mars Talisman",
+    "description": "Move/magic block resistance  [Refresh]",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdb0": {
+    "name": "Coral Necklace",
+    "description": "+10 DEF  Poison/ sleep/conf. resist.",
+    "type": 8,
+    "icon": 36,
+    "equip": 127
+  },
+  "0xdb1": {
+    "name": "Talisman",
+    "description": "+15 ATK  Poison/paralysis resistance",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdb2": {
+    "name": "Crescent Jade",
+    "description": "+15 DEF  Sleep/confusion resis.",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdb3": {
+    "name": "Raincoat",
+    "description": "+10 DEF  Sleep resistance",
+    "type": 8,
+    "icon": 39,
+    "equip": 127
+  },
+  "0xdb4": {
+    "name": "Snake Earrings",
+    "description": "+10 DEF  Poison resistance",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdb5": {
+    "name": "Poison Charm",
+    "description": "Poison resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdb6": {
+    "name": "Sleep Charm",
+    "description": "Sleep resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdb7": {
+    "name": "Confusion Charm",
+    "description": "Confusion resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdb8": {
+    "name": "Paralysis Charm",
+    "description": "Paralysis resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdb9": {
+    "name": "Move Block Charm",
+    "description": "Move block resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdba": {
+    "name": "MagicBlock Charm",
+    "description": "Magic block resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdbb": {
+    "name": "Plague Charm",
+    "description": "Plague resistance",
+    "type": 8,
+    "icon": 37,
+    "equip": 127
+  },
+  "0xdc1": {
+    "name": "Heracles' Belt",
+    "description": "+40 ATK",
+    "type": 8,
+    "icon": 38,
+    "equip": 127
+  },
+  "0xdc2": {
+    "name": "Titan's Ring",
+    "description": "+20 ATK",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdc3": {
+    "name": "Hercules' Brace",
+    "description": "+5 ATK",
+    "type": 8,
+    "icon": 35,
+    "equip": 127
+  },
+  "0xdc4": {
+    "name": "Jade Charm",
+    "description": "+2 ATK/DEF",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdc5": {
+    "name": "Shogun's Brace",
+    "description": "+40 DEF",
+    "type": 8,
+    "icon": 35,
+    "equip": 127
+  },
+  "0xdc6": {
+    "name": "Magical Brace",
+    "description": "+20 DEF",
+    "type": 8,
+    "icon": 35,
+    "equip": 127
+  },
+  "0xdc7": {
+    "name": "Gauntlet",
+    "description": "+15 DEF",
+    "type": 8,
+    "icon": 35,
+    "equip": 127
+  },
+  "0xdc8": {
+    "name": "Silver Bracelet",
+    "description": "+8 DEF",
+    "type": 8,
+    "icon": 35,
+    "equip": 127
+  },
+  "0xdc9": {
+    "name": "Leather Brace",
+    "description": "+4 DEF",
+    "type": 8,
+    "icon": 35,
+    "equip": 127
+  },
+  "0xdca": {
+    "name": "Sonic Belt",
+    "description": "+40 ACT",
+    "type": 8,
+    "icon": 38,
+    "equip": 127
+  },
+  "0xdcb": {
+    "name": "Hurricane Belt",
+    "description": "+20 ACT",
+    "type": 8,
+    "icon": 38,
+    "equip": 127
+  },
+  "0xdcc": {
+    "name": "Godspeed ring",
+    "description": "+15 ACT",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdcd": {
+    "name": "Anklet",
+    "description": "+40 MOV",
+    "type": 8,
+    "icon": 35,
+    "equip": 127
+  },
+  "0xdce": {
+    "name": "Moebius Ring",
+    "description": "+2 ATK/DEF/ACT/MOV",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdcf": {
+    "name": "Pretty Necklace",
+    "description": "Very valuable necklace",
+    "type": 8,
+    "icon": 36,
+    "equip": 127
+  },
+  "0xdd0": {
+    "name": "Pretty Bracelet",
+    "description": "Very valuable bracelet",
+    "type": 8,
+    "icon": 35,
+    "equip": 127
+  },
+  "0xdd1": {
+    "name": "Pretty Ring",
+    "description": "Very valuable ring",
+    "type": 8,
+    "icon": 34,
+    "equip": 127
+  },
+  "0xdd2": {
+    "name": "Friends Necklace",
+    "description": "+25 DEF  Symbol of earnest friendship",
+    "type": 8,
+    "icon": 36,
+    "equip": 127
+  }
+}

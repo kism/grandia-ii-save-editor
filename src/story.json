@@ -1,0 +1,1698 @@
+[
+  {
+    "at": 10000,
+    "rooms": ["D000"]
+  },
+  {
+    "at": 10300,
+    "rooms": ["D020"]
+  },
+  {
+    "at": 10320,
+    "rooms": ["2000", "D030"],
+    "event": "Received a new job"
+  },
+  {
+    "at": 10400,
+    "rooms": ["2000"],
+    "event": "Entered Carbo Village"
+  },
+  {
+    "at": 10500,
+    "rooms": ["2030"],
+    "event": "Talked to Father Carius in the church"
+  },
+  {
+    "at": 10600,
+    "rooms": ["2010"],
+    "event": "Talked to Father Carius in the inn"
+  },
+  {
+    "at": 10700,
+    "rooms": ["2000"],
+    "event": "Elena started following Ryudo"
+  },
+  {
+    "at": 10800,
+    "rooms": ["2400"],
+    "event": "Ambushed by two Dodo in Black Forest"
+  },
+  {
+    "at": 10900,
+    "rooms": ["2400"],
+    "event": "Talked to Elena in Black Forest"
+  },
+  {
+    "at": 11000,
+    "rooms": ["2A00"],
+    "event": "Entered Garmia Tower area"
+  },
+  {
+    "at": 11100,
+    "rooms": ["2801"]
+  },
+  {
+    "at": 11200,
+    "rooms": ["2801"]
+  },
+  {
+    "at": 11400,
+    "rooms": ["2811"],
+    "event": "Entered Garmia Tower"
+  },
+  {
+    "at": 11500,
+    "rooms": ["28F1"],
+    "event": "Fought two Gargoyles"
+  },
+  {
+    "at": 11600,
+    "rooms": ["28F1"]
+  },
+  {
+    "at": 11650,
+    "rooms": ["28F1"]
+  },
+  {
+    "at": 11800,
+    "rooms": ["28F1"]
+  },
+  {
+    "at": 11900,
+    "rooms": ["2A00"]
+  },
+  {
+    "at": 12000,
+    "rooms": ["2801"]
+  },
+  {
+    "at": 12100,
+    "rooms": ["2A00"]
+  },
+  {
+    "at": 12200,
+    "rooms": ["2801"],
+    "event": "Returned to Carbo Village"
+  },
+  {
+    "at": 12300,
+    "rooms": ["2000"],
+    "event": "Talked to Elena in Carbo Village"
+  },
+  {
+    "at": 12400,
+    "rooms": ["2000"],
+    "event": "Talked to Father Carius outside the church"
+  },
+  {
+    "at": 12500,
+    "rooms": ["2030"],
+    "event": "Talked to Father Carius in the church"
+  },
+  {
+    "at": 12600,
+    "rooms": ["2001"],
+    "event": "Fought Millenia"
+  },
+  {
+    "at": 12700,
+    "rooms": ["2001"],
+    "event": "Returned to Carbo Inn"
+  },
+  {
+    "at": 12800,
+    "rooms": ["2000", "2010"],
+    "event": "Elena joined the party"
+  },
+  {
+    "at": 12810,
+    "rooms": ["2010"]
+  },
+  {
+    "at": 12900,
+    "rooms": ["2000", "2C10"],
+    "event": "Talked to Elena in Inor Mountains"
+  },
+  {
+    "at": 13000,
+    "rooms": ["2C10"]
+  },
+  {
+    "at": 13100,
+    "rooms": ["2C10"]
+  },
+  {
+    "at": 13200,
+    "rooms": ["2C10"],
+    "event": "Camped at Inor Mountains"
+  },
+  {
+    "at": 13300,
+    "rooms": ["3000"],
+    "event": "Entered Agear Town"
+  },
+  {
+    "at": 13400,
+    "rooms": ["3010"]
+  },
+  {
+    "at": 13500,
+    "rooms": ["3000", "301C"]
+  },
+  {
+    "at": 13550,
+    "rooms": ["3014"]
+  },
+  {
+    "at": 13600,
+    "rooms": ["3010"],
+    "event": "Millenia joined the party"
+  },
+  {
+    "at": 13700,
+    "rooms": ["3000", "3410"],
+    "event": "Fought Troglodytes"
+  },
+  {
+    "at": 13800,
+    "rooms": ["3410"],
+    "event": "Roan joined the party"
+  },
+  {
+    "at": 13900,
+    "rooms": ["34F0"],
+    "event": "Fought Durham Minotaur"
+  },
+  {
+    "at": 14000,
+    "rooms": ["3000"],
+    "event": "Exited Durham Cave"
+  },
+  {
+    "at": 14100,
+    "rooms": ["3010"],
+    "event": "Talked in Agear Inn"
+  },
+  {
+    "at": 14200,
+    "rooms": ["3000", "3820", "3C00"]
+  },
+  {
+    "at": 14250,
+    "rooms": ["3820"]
+  },
+  {
+    "at": 14300,
+    "rooms": ["3820"]
+  },
+  {
+    "at": 14400,
+    "rooms": ["3820"]
+  },
+  {
+    "at": 14500,
+    "rooms": ["3820"],
+    "event": "Camped at Baked Plains, 3"
+  },
+  {
+    "at": 14700,
+    "rooms": ["3820"]
+  },
+  {
+    "at": 14800,
+    "rooms": ["3820"],
+    "event": "Talked about Melfice"
+  },
+  {
+    "at": 14900,
+    "rooms": ["3C00"],
+    "event": "Entered Liligue City"
+  },
+  {
+    "at": 14950,
+    "rooms": ["3C10"]
+  },
+  {
+    "at": 14960,
+    "rooms": ["3C10"],
+    "event": "Stayed at Liligue Inn"
+  },
+  {
+    "at": 15000,
+    "rooms": ["3C00"]
+  },
+  {
+    "at": 15100,
+    "rooms": ["3C30"],
+    "event": "Talked to Engineer"
+  },
+  {
+    "at": 15200,
+    "rooms": ["3C40"]
+  },
+  {
+    "at": 15300,
+    "rooms": ["3C00"],
+    "event": "Exited Gadan's house"
+  },
+  {
+    "at": 15400,
+    "rooms": ["3C80"],
+    "event": "Talked to Father of Liligue church"
+  },
+  {
+    "at": 15410,
+    "rooms": ["3C84"]
+  },
+  {
+    "at": 15420,
+    "rooms": ["3C00"]
+  },
+  {
+    "at": 15500,
+    "rooms": ["3C84"]
+  },
+  {
+    "at": 15600,
+    "rooms": ["3C80"]
+  },
+  {
+    "at": 15700,
+    "rooms": ["3C00"],
+    "event": "Mareg joined the party"
+  },
+  {
+    "at": 15800,
+    "rooms": ["3C00"],
+    "event": "Opened the way to Liligue Cave"
+  },
+  {
+    "at": 15900,
+    "rooms": ["3C00", "4020"],
+    "event": "Entered Liligue Cave, Caverns"
+  },
+  {
+    "at": 16000,
+    "rooms": ["40F0"],
+    "event": "Fought Valmar's Tongue"
+  },
+  {
+    "at": 16100,
+    "rooms": ["40F0"]
+  },
+  {
+    "at": 16200,
+    "rooms": ["3C00", "3C40"]
+  },
+  {
+    "at": 16300,
+    "rooms": ["3C04"],
+    "event": "Talked to Engineer in Liligue City, Skyway Station"
+  },
+  {
+    "at": 16350,
+    "rooms": ["3C04"]
+  },
+  {
+    "at": 16400,
+    "rooms": ["3E00"]
+  },
+  {
+    "at": 16430,
+    "rooms": ["3E10"]
+  },
+  {
+    "at": 16460,
+    "rooms": ["3E10"]
+  },
+  {
+    "at": 16600,
+    "rooms": ["3E10"]
+  },
+  {
+    "at": 16700,
+    "rooms": ["4400"]
+  },
+  {
+    "at": 16800,
+    "rooms": ["4400"],
+    "event": "Regrouped with Elena"
+  },
+  {
+    "at": 16810,
+    "rooms": ["4800"]
+  },
+  {
+    "at": 16900,
+    "rooms": ["4800"]
+  },
+  {
+    "at": 17000,
+    "rooms": ["4800"]
+  },
+  {
+    "at": 17100,
+    "rooms": ["4800"]
+  },
+  {
+    "at": 17200,
+    "rooms": ["4410", "4C00"],
+    "event": "Exited Garden of Dreams"
+  },
+  {
+    "at": 17300,
+    "rooms": ["4C00"],
+    "event": "Entered Mirumu Village"
+  },
+  {
+    "at": 17350,
+    "rooms": ["4C40"]
+  },
+  {
+    "at": 17400,
+    "rooms": ["4C10"],
+    "event": "Entered Mirumu Inn"
+  },
+  {
+    "at": 17500,
+    "rooms": ["4C18"]
+  },
+  {
+    "at": 17600,
+    "rooms": ["4C18"]
+  },
+  {
+    "at": 17700,
+    "rooms": ["4C00"]
+  },
+  {
+    "at": 17800,
+    "rooms": ["4C50"]
+  },
+  {
+    "at": 17900,
+    "rooms": ["4C00"]
+  },
+  {
+    "at": 18000,
+    "rooms": ["4C00"],
+    "event": "Selene put the village in quarantine"
+  },
+  {
+    "at": 18200,
+    "rooms": ["4C00"]
+  },
+  {
+    "at": 18300,
+    "rooms": ["4C00"]
+  },
+  {
+    "at": 18400,
+    "rooms": ["4C00", "4C10"],
+    "event": "Stayed in Mirumu Inn"
+  },
+  {
+    "at": 18500,
+    "rooms": ["4C10"]
+  },
+  {
+    "at": 18600,
+    "rooms": ["5040"]
+  },
+  {
+    "at": 18700,
+    "rooms": ["4C14"]
+  },
+  {
+    "at": 18800,
+    "rooms": ["4C14"]
+  },
+  {
+    "at": 18900,
+    "rooms": ["4C18"]
+  },
+  {
+    "at": 19000,
+    "rooms": ["4C00"]
+  },
+  {
+    "at": 19100,
+    "rooms": ["4C00"],
+    "event": "Approached Mysterious Fissure"
+  },
+  {
+    "at": 19150,
+    "rooms": ["5010"]
+  },
+  {
+    "at": 19200,
+    "rooms": ["4C00", "5010"]
+  },
+  {
+    "at": 19300,
+    "rooms": ["4C10"],
+    "event": "Talked in Mirumu Inn"
+  },
+  {
+    "at": 19400,
+    "rooms": ["4C30"],
+    "event": "Talked in Mirumu Town Hall"
+  },
+  {
+    "at": 19500,
+    "rooms": ["4C00"],
+    "event": "Aira went into the shed"
+  },
+  {
+    "at": 19600,
+    "rooms": ["4C60"],
+    "event": "Talked to Aira in Mirumu, Shed"
+  },
+  {
+    "at": 19700,
+    "rooms": ["5010"],
+    "event": "Talked to Aira in Mysterious Fissure, Depths"
+  },
+  {
+    "at": 19800,
+    "rooms": ["4800", "4C00"]
+  },
+  {
+    "at": 19900,
+    "rooms": ["4C00"],
+    "event": "Returned to Mirumu Village"
+  },
+  {
+    "at": 20000,
+    "rooms": ["4C00"],
+    "event": "Talked to people near Sandra's House"
+  },
+  {
+    "at": 20100,
+    "rooms": ["4C00"],
+    "event": "Talked to Sandra"
+  },
+  {
+    "at": 20200,
+    "rooms": ["4800"],
+    "event": "Millenia opened a portal in Garden of Dreams"
+  },
+  {
+    "at": 20250,
+    "rooms": ["5010"],
+    "event": "Entered Aira's Space"
+  },
+  {
+    "at": 20300,
+    "rooms": ["50F0"],
+    "event": "Fought Valmar's Eye"
+  },
+  {
+    "at": 20400,
+    "rooms": ["4800", "4C00"]
+  },
+  {
+    "at": 20500,
+    "rooms": ["4810"]
+  },
+  {
+    "at": 20600,
+    "rooms": ["4810"]
+  },
+  {
+    "at": 20700,
+    "rooms": ["4C50"]
+  },
+  {
+    "at": 20800,
+    "rooms": ["4C00"],
+    "event": "Selene left the village"
+  },
+  {
+    "at": 20900,
+    "rooms": ["5420"],
+    "event": "Camped in St. Heim Mountains, Caverns"
+  },
+  {
+    "at": 21000,
+    "rooms": ["5410"],
+    "event": "Camped in St. Heim Mountains, Halfway Up"
+  },
+  {
+    "at": 21100,
+    "rooms": ["4C00", "5800"],
+    "event": "Entered St. Heim Papal State"
+  },
+  {
+    "at": 21200,
+    "rooms": ["5800", "5810"]
+  },
+  {
+    "at": 21300,
+    "rooms": ["5C30"]
+  },
+  {
+    "at": 21400,
+    "rooms": ["5810"]
+  },
+  {
+    "at": 21410,
+    "rooms": ["5C00"]
+  },
+  {
+    "at": 21420,
+    "rooms": ["5E00"]
+  },
+  {
+    "at": 21500,
+    "rooms": ["5C00"],
+    "event": "Talked in Granas Cathedral"
+  },
+  {
+    "at": 21600,
+    "rooms": ["5C10"],
+    "event": "Roan and Mareg went to the library"
+  },
+  {
+    "at": 21700,
+    "rooms": ["5C20"],
+    "event": "Talked to Zera in Cathedral, Audience Chamber"
+  },
+  {
+    "at": 21800,
+    "rooms": ["5C30"],
+    "event": "Talked to Zera in Cathedral, Pope's Room"
+  },
+  {
+    "at": 21850,
+    "rooms": ["5C90"]
+  },
+  {
+    "at": 21900,
+    "rooms": ["5C20"],
+    "event": "Talked to Oro"
+  },
+  {
+    "at": 22000,
+    "rooms": ["5CB0"],
+    "event": "Talked to Roan and Mareg in Cathedral Library"
+  },
+  {
+    "at": 22100,
+    "rooms": ["5C68"]
+  },
+  {
+    "at": 22200,
+    "rooms": ["5CC0"]
+  },
+  {
+    "at": 22300,
+    "rooms": ["5E00"]
+  },
+  {
+    "at": 22400,
+    "rooms": ["5CC0"]
+  },
+  {
+    "at": 22500,
+    "rooms": ["5C68"]
+  },
+  {
+    "at": 22600,
+    "rooms": ["5C50"],
+    "event": "Talked to Millenia in Cathedral Balcony"
+  },
+  {
+    "at": 22800,
+    "rooms": ["5C20"],
+    "event": "Talked to Zera in Cathedral, Audience Chamber"
+  },
+  {
+    "at": 22900,
+    "rooms": ["5800", "5C00"],
+    "event": "Talked in Granas Cathedral"
+  },
+  {
+    "at": 23000,
+    "rooms": ["6400"],
+    "event": "Entered Cyrum Kingdom"
+  },
+  {
+    "at": 23100,
+    "rooms": ["6410"],
+    "event": "Stayed in Cyrum Inn"
+  },
+  {
+    "at": 23200,
+    "rooms": ["6400", "6410"]
+  },
+  {
+    "at": 23300,
+    "rooms": ["6414"]
+  },
+  {
+    "at": 23400,
+    "rooms": ["6880"]
+  },
+  {
+    "at": 23500,
+    "rooms": ["6414"]
+  },
+  {
+    "at": 23600,
+    "rooms": ["6410"],
+    "event": "Mareg went to the harbor"
+  },
+  {
+    "at": 23700,
+    "rooms": ["6400"],
+    "event": "Talked to Hemble"
+  },
+  {
+    "at": 23750,
+    "rooms": ["6430"],
+    "event": "Arm-wrestled Hemble"
+  },
+  {
+    "at": 23800,
+    "rooms": ["6400"]
+  },
+  {
+    "at": 23830,
+    "rooms": ["6400"]
+  },
+  {
+    "at": 23850,
+    "rooms": ["6400"]
+  },
+  {
+    "at": 23900,
+    "rooms": ["6400"]
+  },
+  {
+    "at": 23920,
+    "rooms": ["6400"]
+  },
+  {
+    "at": 23940,
+    "rooms": ["6400"],
+    "event": "Roan spoke about a dark secret"
+  },
+  {
+    "at": 23960,
+    "rooms": ["68B0"],
+    "event": "Took a boat ride"
+  },
+  {
+    "at": 24000,
+    "rooms": ["68B0"],
+    "event": "Paulk opened a hatch to Secret Passage"
+  },
+  {
+    "at": 24100,
+    "rooms": ["68A0"],
+    "event": "Talked to Menory"
+  },
+  {
+    "at": 24200,
+    "rooms": ["6890"],
+    "event": "Talked to the king in King's Office"
+  },
+  {
+    "at": 24300,
+    "rooms": ["68A0"],
+    "event": "Returned to Room of Demon-Sealing"
+  },
+  {
+    "at": 24400,
+    "rooms": ["6C00"],
+    "event": "Entered Underground Plant"
+  },
+  {
+    "at": 24430,
+    "rooms": ["6CF4"],
+    "event": "Entered Underground Plant, Control Room"
+  },
+  {
+    "at": 24450,
+    "rooms": ["6CF0"]
+  },
+  {
+    "at": 24500,
+    "rooms": ["6CF0"]
+  },
+  {
+    "at": 24600,
+    "rooms": ["6CF0"],
+    "event": "Escaped Underground Plant"
+  },
+  {
+    "at": 24700,
+    "rooms": ["68A0"],
+    "event": "Talked to Tio"
+  },
+  {
+    "at": 24800,
+    "rooms": ["6890"],
+    "event": "Entered King's Office"
+  },
+  {
+    "at": 24900,
+    "rooms": ["6880"]
+  },
+  {
+    "at": 25000,
+    "rooms": ["6880"]
+  },
+  {
+    "at": 25100,
+    "rooms": ["6890"]
+  },
+  {
+    "at": 25200,
+    "rooms": ["5800", "6400", "68C0"],
+    "event": "Roan gave a speech"
+  },
+  {
+    "at": 25300,
+    "rooms": ["6800"],
+    "event": "Roan said goodbye"
+  },
+  {
+    "at": 25400,
+    "rooms": ["6400"],
+    "event": "Tio joined the party"
+  },
+  {
+    "at": 25500,
+    "rooms": ["6408"]
+  },
+  {
+    "at": 25520,
+    "rooms": ["7400"]
+  },
+  {
+    "at": 25540,
+    "rooms": ["7410"]
+  },
+  {
+    "at": 25560,
+    "rooms": ["7410"]
+  },
+  {
+    "at": 25570,
+    "rooms": ["7410"]
+  },
+  {
+    "at": 25580,
+    "rooms": ["7420"]
+  },
+  {
+    "at": 25600,
+    "rooms": ["7400"]
+  },
+  {
+    "at": 25700,
+    "rooms": ["7800"]
+  },
+  {
+    "at": 25800,
+    "rooms": ["7800"]
+  },
+  {
+    "at": 25900,
+    "rooms": ["7800"]
+  },
+  {
+    "at": 26000,
+    "rooms": ["7800"]
+  },
+  {
+    "at": 26100,
+    "rooms": ["7800"]
+  },
+  {
+    "at": 26200,
+    "rooms": ["7800"]
+  },
+  {
+    "at": 26300,
+    "rooms": ["7800"],
+    "event": "Fought six Crimson Claws"
+  },
+  {
+    "at": 26400,
+    "rooms": ["7800"]
+  },
+  {
+    "at": 26420,
+    "rooms": ["7400"]
+  },
+  {
+    "at": 26440,
+    "rooms": ["7400"]
+  },
+  {
+    "at": 26460,
+    "rooms": ["7400"]
+  },
+  {
+    "at": 26500,
+    "rooms": ["7400", "7C00"]
+  },
+  {
+    "at": 26550,
+    "rooms": ["7400"]
+  },
+  {
+    "at": 26600,
+    "rooms": ["7C00"],
+    "event": "Arrived on Garlan Village"
+  },
+  {
+    "at": 26700,
+    "rooms": ["7C00"],
+    "event": "Ryudo is \"greeted\" by a local"
+  },
+  {
+    "at": 26800,
+    "rooms": ["7C00"],
+    "event": "Ryudo is confronted by locals"
+  },
+  {
+    "at": 26900,
+    "rooms": ["7C00"],
+    "event": "Visited Ryudo's old house"
+  },
+  {
+    "at": 27000,
+    "rooms": ["7C10"],
+    "event": "Chose to stay in Garlan Inn"
+  },
+  {
+    "at": 27030,
+    "rooms": ["7C14"]
+  },
+  {
+    "at": 27060,
+    "rooms": ["7C01"]
+  },
+  {
+    "at": 27100,
+    "rooms": ["7C14"]
+  },
+  {
+    "at": 27150,
+    "rooms": ["7C01"]
+  },
+  {
+    "at": 27200,
+    "rooms": ["8051"]
+  },
+  {
+    "at": 27300,
+    "rooms": ["8051"]
+  },
+  {
+    "at": 27350,
+    "rooms": ["8060"]
+  },
+  {
+    "at": 27400,
+    "rooms": ["7C01"]
+  },
+  {
+    "at": 27450,
+    "rooms": ["8060"]
+  },
+  {
+    "at": 27500,
+    "rooms": ["8030"]
+  },
+  {
+    "at": 27600,
+    "rooms": ["7C01"]
+  },
+  {
+    "at": 27630,
+    "rooms": ["8051"]
+  },
+  {
+    "at": 27660,
+    "rooms": ["8060"]
+  },
+  {
+    "at": 27680,
+    "rooms": ["8051"]
+  },
+  {
+    "at": 27700,
+    "rooms": ["8020"]
+  },
+  {
+    "at": 27800,
+    "rooms": ["8050"]
+  },
+  {
+    "at": 27850,
+    "rooms": ["7C01"]
+  },
+  {
+    "at": 27900,
+    "rooms": ["7C14"]
+  },
+  {
+    "at": 28000,
+    "rooms": ["7C18"]
+  },
+  {
+    "at": 28100,
+    "rooms": ["7C00", "7C10"],
+    "event": "Talked in Garlan Inn"
+  },
+  {
+    "at": 28200,
+    "rooms": ["8000"],
+    "event": "Entered Grail Mountain Road"
+  },
+  {
+    "at": 28300,
+    "rooms": ["8020"],
+    "event": "Approached the Shrine"
+  },
+  {
+    "at": 28350,
+    "rooms": ["8030"]
+  },
+  {
+    "at": 28400,
+    "rooms": ["8020"],
+    "event": "Melfice appeared"
+  },
+  {
+    "at": 28500,
+    "rooms": ["8050"]
+  },
+  {
+    "at": 28600,
+    "rooms": ["7C00", "8050"],
+    "event": "Ryudo became possessed"
+  },
+  {
+    "at": 28700,
+    "rooms": ["7C00"]
+  },
+  {
+    "at": 28800,
+    "rooms": ["7C1C"]
+  },
+  {
+    "at": 28900,
+    "rooms": ["7C18"]
+  },
+  {
+    "at": 29000,
+    "rooms": ["8051"]
+  },
+  {
+    "at": 29050,
+    "rooms": ["8051"]
+  },
+  {
+    "at": 29100,
+    "rooms": ["8020"]
+  },
+  {
+    "at": 29200,
+    "rooms": ["8050"]
+  },
+  {
+    "at": 29300,
+    "rooms": ["8400"]
+  },
+  {
+    "at": 29400,
+    "rooms": ["7C18"],
+    "event": "Talked in Garlan Inn, Room 2"
+  },
+  {
+    "at": 29500,
+    "rooms": ["7C00"]
+  },
+  {
+    "at": 29600,
+    "rooms": ["7C00"],
+    "event": "Talked to Captain Bakala in Garlan Village"
+  },
+  {
+    "at": 29700,
+    "rooms": ["7C00"]
+  },
+  {
+    "at": 29800,
+    "rooms": ["7400"]
+  },
+  {
+    "at": 29850,
+    "rooms": ["8800"],
+    "event": "Arrived at Ghoss Forest, West 1"
+  },
+  {
+    "at": 29900,
+    "rooms": ["8800", "8C00"],
+    "event": "Approached Ghoss Forest, West 1"
+  },
+  {
+    "at": 30000,
+    "rooms": ["8810"],
+    "event": "Talked in Ghoss Forest, West 2"
+  },
+  {
+    "at": 30100,
+    "rooms": ["8C00"],
+    "event": "Entered Nanan Village"
+  },
+  {
+    "at": 30200,
+    "rooms": ["8C00"],
+    "event": "Talked to the Nanan Village Elder"
+  },
+  {
+    "at": 30300,
+    "rooms": ["8C30"]
+  },
+  {
+    "at": 30400,
+    "rooms": ["8C00"],
+    "event": "Gained entrance to Hut of Trials"
+  },
+  {
+    "at": 30500,
+    "rooms": ["8C00", "8C50"]
+  },
+  {
+    "at": 30600,
+    "rooms": ["8E00"]
+  },
+  {
+    "at": 30610,
+    "rooms": ["8E00"]
+  },
+  {
+    "at": 30620,
+    "rooms": ["8E00"]
+  },
+  {
+    "at": 30630,
+    "rooms": ["8E00"]
+  },
+  {
+    "at": 30640,
+    "rooms": ["8E00"]
+  },
+  {
+    "at": 30650,
+    "rooms": ["8E00"],
+    "event": "Exited Hut of Trials, Underground"
+  },
+  {
+    "at": 30700,
+    "rooms": ["8C00"]
+  },
+  {
+    "at": 30800,
+    "rooms": ["8C00"]
+  },
+  {
+    "at": 30850,
+    "rooms": ["8C00"]
+  },
+  {
+    "at": 30900,
+    "rooms": ["8C00"]
+  },
+  {
+    "at": 31000,
+    "rooms": ["8C00"],
+    "event": "Decided to go to the Spring"
+  },
+  {
+    "at": 31100,
+    "rooms": ["8C70"]
+  },
+  {
+    "at": 31200,
+    "rooms": ["8C70"]
+  },
+  {
+    "at": 31300,
+    "rooms": ["8C70"]
+  },
+  {
+    "at": 31400,
+    "rooms": ["8C70"]
+  },
+  {
+    "at": 31500,
+    "rooms": ["8C00"]
+  },
+  {
+    "at": 31600,
+    "rooms": ["8C00"],
+    "event": "Talked to Nanan Village Elder"
+  },
+  {
+    "at": 31630,
+    "rooms": ["9000"]
+  },
+  {
+    "at": 31660,
+    "rooms": ["E060"]
+  },
+  {
+    "at": 31700,
+    "rooms": ["9000"],
+    "event": "Entered The Great Rift"
+  },
+  {
+    "at": 31800,
+    "rooms": ["9020"],
+    "event": "Discovered some destroyed automatas"
+  },
+  {
+    "at": 31900,
+    "rooms": ["92F0"],
+    "event": "Fought Tio Clone"
+  },
+  {
+    "at": 32000,
+    "rooms": ["92F0"]
+  },
+  {
+    "at": 32050,
+    "rooms": ["92F0"],
+    "event": "Destroyed the panel in Demon's Law, Control Room"
+  },
+  {
+    "at": 32100,
+    "rooms": ["9020"]
+  },
+  {
+    "at": 32130,
+    "rooms": ["9030"]
+  },
+  {
+    "at": 32160,
+    "rooms": ["9020"]
+  },
+  {
+    "at": 32200,
+    "rooms": ["9030"]
+  },
+  {
+    "at": 32300,
+    "rooms": ["9030"]
+  },
+  {
+    "at": 32400,
+    "rooms": ["9030"]
+  },
+  {
+    "at": 32500,
+    "rooms": ["9030"]
+  },
+  {
+    "at": 32550,
+    "rooms": ["9030"]
+  },
+  {
+    "at": 32600,
+    "rooms": ["E020"]
+  },
+  {
+    "at": 32650,
+    "rooms": ["9800"],
+    "event": "Talked in Valmar's Body, Point of Entry"
+  },
+  {
+    "at": 32700,
+    "rooms": ["98F0"],
+    "event": "Fought Valmar's Body"
+  },
+  {
+    "at": 32800,
+    "rooms": ["98F0"]
+  },
+  {
+    "at": 32900,
+    "rooms": ["9030"]
+  },
+  {
+    "at": 32920,
+    "rooms": ["9410"]
+  },
+  {
+    "at": 32950,
+    "rooms": ["9400", "9410"]
+  },
+  {
+    "at": 33000,
+    "rooms": ["9410"]
+  },
+  {
+    "at": 33100,
+    "rooms": ["9420"]
+  },
+  {
+    "at": 33200,
+    "rooms": ["5800", "9410"]
+  },
+  {
+    "at": 33300,
+    "rooms": ["5800"]
+  },
+  {
+    "at": 33400,
+    "rooms": ["5800"]
+  },
+  {
+    "at": 33500,
+    "rooms": ["5850"],
+    "event": "Arrived at St. Heim, Pastures"
+  },
+  {
+    "at": 33550,
+    "rooms": ["5800"],
+    "event": "Fought Granas Knights"
+  },
+  {
+    "at": 33600,
+    "rooms": ["5800"]
+  },
+  {
+    "at": 33700,
+    "rooms": ["5C00"]
+  },
+  {
+    "at": 33800,
+    "rooms": ["5C00"],
+    "event": "Fought Valmar's Heart"
+  },
+  {
+    "at": 33900,
+    "rooms": ["5C20"],
+    "event": "Talked to dying Oro"
+  },
+  {
+    "at": 34000,
+    "rooms": ["5C20"],
+    "event": "Approached Cathedral, Holy Room"
+  },
+  {
+    "at": 34050,
+    "rooms": ["5C70"]
+  },
+  {
+    "at": 34100,
+    "rooms": ["5C80"]
+  },
+  {
+    "at": 34200,
+    "rooms": ["5C40"]
+  },
+  {
+    "at": 34300,
+    "rooms": ["5C40"]
+  },
+  {
+    "at": 34400,
+    "rooms": ["5C40"]
+  },
+  {
+    "at": 34500,
+    "rooms": ["5E00"]
+  },
+  {
+    "at": 34600,
+    "rooms": ["5C40"],
+    "event": "Decided to go to the Valmar's Moon"
+  },
+  {
+    "at": 34700,
+    "rooms": ["5850"]
+  },
+  {
+    "at": 34800,
+    "rooms": ["5850"]
+  },
+  {
+    "at": 34900,
+    "rooms": ["9C00"],
+    "event": "Entered Valmar's Moon, Surface"
+  },
+  {
+    "at": 35000,
+    "rooms": ["9CF0"],
+    "event": "Entered Valmar's Womb"
+  },
+  {
+    "at": 35100,
+    "rooms": ["9C40"]
+  },
+  {
+    "at": 35150,
+    "rooms": ["9CF0"]
+  },
+  {
+    "at": 35200,
+    "rooms": ["9C40"]
+  },
+  {
+    "at": 35300,
+    "rooms": ["9C40"]
+  },
+  {
+    "at": 35400,
+    "rooms": ["9C40"]
+  },
+  {
+    "at": 35500,
+    "rooms": ["9C30"]
+  },
+  {
+    "at": 35600,
+    "rooms": ["9C04"]
+  },
+  {
+    "at": 35700,
+    "rooms": ["9C04"]
+  },
+  {
+    "at": 35800,
+    "rooms": ["9C04"]
+  },
+  {
+    "at": 36100,
+    "rooms": ["A000"]
+  },
+  {
+    "at": 36150,
+    "rooms": ["A000"]
+  },
+  {
+    "at": 36200,
+    "rooms": ["A000"]
+  },
+  {
+    "at": 36250,
+    "rooms": ["A000"],
+    "event": "Valmar's monsters attacked"
+  },
+  {
+    "at": 36300,
+    "rooms": ["7000"],
+    "event": "Fought Valmar Young"
+  },
+  {
+    "at": 36400,
+    "rooms": ["7000"]
+  },
+  {
+    "at": 36450,
+    "rooms": ["68B0"]
+  },
+  {
+    "at": 36500,
+    "rooms": ["6840"],
+    "event": "Talked to Elena in Cyrum Castle, Room 1"
+  },
+  {
+    "at": 36600,
+    "rooms": ["6890"]
+  },
+  {
+    "at": 36700,
+    "rooms": ["6890"],
+    "event": "Talked in Cyrum Castle, King's Office"
+  },
+  {
+    "at": 36800,
+    "rooms": ["7000"],
+    "event": "Talked to a soldier in Cyrum Kingdom"
+  },
+  {
+    "at": 36900,
+    "rooms": ["7000"],
+    "event": "Talked to a man in Cyrum Kingdom"
+  },
+  {
+    "at": 37000,
+    "rooms": ["7000"],
+    "event": "Talked to a man about divine guidance"
+  },
+  {
+    "at": 37100,
+    "rooms": ["7000"]
+  },
+  {
+    "at": 37200,
+    "rooms": ["7000"]
+  },
+  {
+    "at": 37300,
+    "rooms": ["7000"],
+    "event": "Fought Valmar Young"
+  },
+  {
+    "at": 37400,
+    "rooms": ["7000"]
+  },
+  {
+    "at": 37500,
+    "rooms": ["7000"],
+    "event": "Decided to leave Cyrum Kingdom"
+  },
+  {
+    "at": 37600,
+    "rooms": ["A000"]
+  },
+  {
+    "at": 37700,
+    "rooms": ["A000"],
+    "event": "New Valmar appeared"
+  },
+  {
+    "at": 37800,
+    "rooms": ["A000"],
+    "event": "Decided to got to the royal mausoleum"
+  },
+  {
+    "at": 37850,
+    "rooms": ["A004"],
+    "event": "Opened the way to Birthplace of Gods"
+  },
+  {
+    "at": 37880,
+    "rooms": ["A030"],
+    "event": "Approached Birthplace of Gods, Control Room"
+  },
+  {
+    "at": 37900,
+    "rooms": ["A040"]
+  },
+  {
+    "at": 37950,
+    "rooms": ["A040"]
+  },
+  {
+    "at": 38000,
+    "rooms": ["A040"]
+  },
+  {
+    "at": 38050,
+    "rooms": ["A040"]
+  },
+  {
+    "at": 38100,
+    "rooms": ["A040"]
+  },
+  {
+    "at": 38200,
+    "rooms": ["A040"]
+  },
+  {
+    "at": 38300,
+    "rooms": ["A050"]
+  },
+  {
+    "at": 38310,
+    "rooms": ["A060"]
+  },
+  {
+    "at": 38320,
+    "rooms": ["A060"]
+  },
+  {
+    "at": 38340,
+    "rooms": ["A060"]
+  },
+  {
+    "at": 38360,
+    "rooms": ["A060"]
+  },
+  {
+    "at": 38400,
+    "rooms": ["A060"]
+  },
+  {
+    "at": 38500,
+    "rooms": ["A000"]
+  },
+  {
+    "at": 38550,
+    "rooms": ["A000"]
+  },
+  {
+    "at": 38600,
+    "rooms": ["A060"]
+  },
+  {
+    "at": 38700,
+    "rooms": ["A000"]
+  },
+  {
+    "at": 38750,
+    "rooms": ["7000"]
+  },
+  {
+    "at": 38900,
+    "rooms": ["A000"]
+  },
+  {
+    "at": 39000,
+    "rooms": ["A000"],
+    "event": "Ryudo opened the path to New Valmar"
+  },
+  {
+    "at": 39100,
+    "rooms": ["A000"],
+    "event": "Entered New Valmar, 1"
+  },
+  {
+    "at": 39150,
+    "rooms": ["A000", "A410"],
+    "event": "Entered New Valmar, 2"
+  },
+  {
+    "at": 39300,
+    "rooms": ["A430"],
+    "event": "Fought Valmar Core"
+  },
+  {
+    "at": 39400,
+    "rooms": ["A430"]
+  },
+  {
+    "at": 39500,
+    "rooms": ["A434"]
+  },
+  {
+    "at": 39600,
+    "rooms": ["A4FC"],
+    "event": "Valmar's Tongue appeared"
+  },
+  {
+    "at": 39620,
+    "rooms": ["A4F8"],
+    "event": "Valmar's Eye appeared"
+  },
+  {
+    "at": 39640,
+    "rooms": ["A4F4"],
+    "event": "Fought Valmar's Heart"
+  },
+  {
+    "at": 39700,
+    "rooms": ["A4F0"]
+  },
+  {
+    "at": 39800,
+    "rooms": ["A434"]
+  },
+  {
+    "at": 39900,
+    "rooms": ["A4F0"]
+  },
+  {
+    "at": 40000,
+    "rooms": ["A4F0"]
+  },
+  {
+    "at": 40100,
+    "rooms": ["D400"]
+  },
+  {
+    "at": 40150,
+    "rooms": ["D400"]
+  },
+  {
+    "at": 40200,
+    "rooms": ["D410"]
+  },
+  {
+    "at": 40400,
+    "rooms": ["D410"]
+  },
+  {
+    "at": 40500,
+    "rooms": ["6402"]
+  },
+  {
+    "at": 40600,
+    "rooms": ["6402"]
+  },
+  {
+    "at": 40800,
+    "rooms": ["6402"]
+  },
+  {
+    "at": 40900,
+    "rooms": ["3C02"]
+  },
+  {
+    "at": 41000,
+    "rooms": ["3C06"]
+  },
+  {
+    "at": 41100,
+    "rooms": ["3C06"]
+  },
+  {
+    "at": 41200,
+    "rooms": ["8C00"]
+  },
+  {
+    "at": 41300,
+    "rooms": ["E030"]
+  },
+  {
+    "at": 41400,
+    "rooms": ["8051"]
+  },
+  {
+    "at": 41500,
+    "rooms": ["D802"]
+  },
+  {
+    "at": 41600,
+    "rooms": ["D802"]
+  },
+  {
+    "at": 41750,
+    "rooms": ["D8F0"]
+  },
+  {
+    "at": 41800,
+    "rooms": ["D800"]
+  }
+]

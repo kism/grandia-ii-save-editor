@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <!-- %VITE_SOURCE% -->
+  <head>
+    <meta charset="utf-8" />
+    <title>Grandia II Save Editor (PC/Dreamcast)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="%VITE_FAVICON%" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta http-equiv="X-Clacks-Overhead" content="GNU Terry Pratchett" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div id="corner">
+      <button type="button" id="info" aria-haspopup="dialog" data-t>Info</button>
+      <button type="button" id="language" aria-haspopup="dialog" data-t>Language</button>
+      <button type="button" id="look" aria-haspopup="dialog" data-t>Look</button>
+    </div>
+    <main>
+      <h1 data-t>Grandia II save editor</h1>
+      <label id="drop" class="window">
+        <span data-t
+          >Drop a save file here (<code>.VMS</code>, <code>.dci</code> or a VMU image like <code>vmu_save_A1.bin</code>) or
+          click to choose one</span
+        >
+        <input type="file" id="file" />
+      </label>
+      <p id="help" data-t>
+        PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a
+        <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>). The
+        file never leaves your browser: it's edited here and Download hands back the edited copy.
+      </p>
+      <!-- `SAVES=<dir> pnpm dev` only (main.ts): that folder's saves -->
+      <nav id="local-saves" class="window" aria-labelledby="local-saves-name" hidden>
+        <h2 id="local-saves-name" data-t>Saves in the SAVES folder</h2>
+        <div id="local-saves-list" data-clips-text></div>
+      </nav>
+      <p id="status" role="status"></p>
+      <form id="editor" hidden>
+        <!-- Short names; the detail is each one's tooltip. Their own grid puts them in a row when there is room -->
+        <div class="options">
+          <label class="option" title="Show every item, not just the useful ones"
+            ><input type="checkbox" id="all-items" /> <span data-t>Show every item</span></label
+          >
+          <label class="option" title="Hide characters you haven't met yet"
+            ><input type="checkbox" id="hide-spoilers" checked /> <span data-t>Hide spoilers</span></label
+          >
+          <label
+            class="option"
+            title="Lets you change location and story, and untick Game rules. Can leave the game stuck"
+            ><input type="checkbox" id="dangerous" /> <span data-t>Allow dangerous edits</span></label
+          >
+          <label
+            class="option"
+            title="The game's limits: stats, books and eggs, equipment, moves, magic and skills, and EXP following Level. Untick under Allow dangerous edits to lift them"
+            ><input type="checkbox" id="game-rules" checked disabled /> <span data-t>Game rules</span></label
+          >
+        </div>
+        <!-- Stays at the top of the screen while scrolling -->
+        <div class="toolbar" data-covers-text>
+          <button type="submit" id="download">Download edited save</button>
+          <button type="button" id="reset" title="Put every field back as the save had it" disabled data-t>Reset all</button>
+          <button type="button" id="changes" aria-haspopup="dialog" hidden>Changes</button>
+          <button type="button" id="issues" aria-controls="issues-list" aria-expanded="false" hidden>Issues</button>
+          <ul id="issues-list" hidden></ul>
+        </div>
+        <fieldset data-group="Metadata">
+          <legend data-t>Metadata</legend>
+          <label><span data-t>Save Point Name</span> <input id="name" maxlength="32" pattern="[ -~]*" /></label>
+          <label title="The story is one counter that only goes up. Change it under Allow dangerous edits"
+            ><span data-t>Story</span> <output id="story"></output
+          ></label>
+        </fieldset>
+        <fieldset data-group="Location">
+          <legend data-t>Location and Story</legend>
+          <p id="story-row"><span data-t>Story:</span> <output id="story-current"></output></p>
+          <div class="button-row">
+            <button type="button" id="location-open" data-t>Search locations</button>
+            <button type="button" id="story-open" data-t>Search story</button>
+          </div>
+        </fieldset>
+      </form>
+    </main>
+    <dialog id="look-dialog" class="window picker" aria-labelledby="look-title">
+      <h2 id="look-title" data-t>Look</h2>
+      <div id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="info-dialog" class="window picker" aria-labelledby="info-title">
+      <h2 id="info-title" data-t>Info</h2>
+      <p data-t>
+        Made with Claude Opus 5.5, from my saves: a Dreamcast memory card, and cloud saves from a PC playthrough in 2015.
+        I'm playing the Anniversary Edition again now and going through every save it writes.
+      </p>
+      <!-- Shown in every language but English (main.ts) -->
+      <p id="translation-note" data-t hidden>
+        Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC
+        version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in
+        English.
+      </p>
+      <ul>
+        <li><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=565784557" data-t>My Steam guide</a></li>
+        <li>
+          <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=1965181214" data-t>Cofeiini's Steam guide</a>
+        </li>
+        <li><a href="https://github.com/kism/grandia-ii-save-editor" data-t>Source code (GitHub)</a></li>
+      </ul>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="language-dialog" class="window picker" aria-labelledby="language-title">
+      <h2 id="language-title" data-t>Language</h2>
+      <div id="language-list" role="radiogroup" aria-labelledby="language-title"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="changes-dialog" class="window picker" aria-labelledby="changes-title">
+      <h2 id="changes-title" data-t>Pending changes</h2>
+      <ul id="changes-list" class="picker-list"></ul>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="location-dialog" class="window picker" aria-label="Search locations">
+      <input id="location-search" type="search" placeholder="Search by name, area or number" autocomplete="off" />
+      <p class="location-hint" data-t>
+        Picking a room puts you on its <span class="position-icon save-point" aria-hidden="true"></span> save point,
+        or else at its <span class="position-icon entrance" aria-hidden="true"></span> entrance. Rooms without either
+        (world map, story scenes) keep your spot. Numbers are area:room.
+      </p>
+      <div id="location-list" class="picker-list"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="dangerous-dialog" class="window picker" aria-labelledby="dangerous-title">
+      <h2 id="dangerous-title" data-t>Dangerous edits</h2>
+      <p data-t>
+        Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.
+      </p>
+      <p data-t>
+        The Location and Story window changes where the save loads. A room with a save point puts you on it; elsewhere
+        X, Y, Z (Y is height) stay as they were.
+      </p>
+      <p data-t>
+        Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special
+        moves the game opens for upgrading after a boss stay locked.
+      </p>
+      <p class="warning" data-t>A bad spot or story point can leave you stuck: keep a copy of the original save.</p>
+      <button type="button" class="picker-close" data-t>OK</button>
+    </dialog>
+    <dialog id="story-move-dialog" class="window picker" aria-labelledby="story-move-title">
+      <h2 id="story-move-title" data-t>Move there too?</h2>
+      <p data-t>
+        The game sets this story point in the rooms below, so the save is most likely to work in one of them. A guess
+        at the spot: its save point, else its entrance.
+      </p>
+      <div id="story-rooms" class="button-row"></div>
+      <button type="button" class="picker-close" data-t>Stay here</button>
+    </dialog>
+    <dialog id="story-dialog" class="window picker" aria-label="Search story">
+      <input id="story-search" type="search" placeholder="Search by event, place or number" autocomplete="off" />
+      <div id="story-list" class="picker-list"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="slots-dialog" class="window picker" aria-labelledby="slots-title">
+      <h2 id="slots-title" data-t>Moves</h2>
+      <div id="slots-list" class="picker-list"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="equip-dialog" class="window picker" aria-labelledby="equip-title">
+      <h2 id="equip-title" data-t>Equipment</h2>
+      <div id="equip-slots"></div>
+      <div id="equip-list" class="picker-list"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <div id="tooltip" class="window" role="tooltip" popover="manual"></div>
+  </body>
+</html>

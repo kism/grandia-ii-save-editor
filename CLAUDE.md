@@ -1,0 +1,188 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Browser-only Grandia II save editor (PC Anniversary Edition and Dreamcast): the user drops a save in, edits it, and
+downloads the patched file. No framework, no backend: Vite builds static assets and the Cloudflare Vite plugin turns
+them into an assets-only Worker (no `main` or `assets` in `wrangler.jsonc`).
+
+## Commands
+
+pnpm (version pinned in `package.json` `packageManager`), Node from `.nvmrc`.
+
+```bash
+pnpm dev                 # vite dev server
+SAVES=<dir> pnpm dev     # ...listing that folder's saves; saving writes back, old file kept as .<time>.bak
+pnpm lint                # biome check (pnpm format to fix)
+pnpm typecheck           # tsc (Vite doesn't typecheck)
+pnpm test                # vitest, tests/**/*.test.ts in Node
+pnpm test -t 'gold'      # a single test by name
+pnpm build               # scripts/build.sh: tsc, then vite build into dist/
+pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves dist/, so build first
+pnpm e2e -g 'Equipment'  # a single e2e test by name
+scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
+node scripts/watch-save.ts <save>  # copy each new version of a save into gitignored save-history/ while playing
+```
+
+First Playwright run: `pnpm exec playwright install chromium`.
+
+Regenerating the data ripped from the game (by hand, not in CI; needs uv and the gitignored `dump/`):
+
+```bash
+uv run scripts/extract-assets.py "dump/Grandia II (USA)" "dump/Grandia II Anniversary Edition"
+git checkout public/ui/Grandia24*.json public/ui/grandia*.woff2   # rewritten every run; keep unless the font changed
+pnpm format
+```
+
+The first argument is the Dreamcast disc (`public/ui/`, favicons, `src/items.json`, `maps.json`, `magic.json`,
+`skills.json`, `abilities.json`). The second, the PC install, adds what comes from its uncompressed map scripts
+(`room-names.json`, `save-points.json`, `entrances.json`, `story.json`), the font's French, German and Japanese
+glyphs (`Grandia24-ja.*`, `grandia-ja.woff2`), and from its `content/data/text/<lang>/strings.txt` the game's text in
+each language (`src/i18n/<lang>.json`: item, magic and skill names and descriptions, rooms and areas, keyed by the
+English; the game keys most lines by FNV-1a of the English). `--all OUT_DIR` dumps every `/WINDOW` texture when
+hunting for new art.
+
+## Architecture
+
+### `src/save.ts`: the save format (no DOM, so Vitest covers it)
+
+- `FIELDS` is the one table of every editable value: `{ group, name, offset, type: 'u8'|'u16'|'u32'|'f32', min?,
+  max, gameMax?, frames?, extra?, slot?, picker?, bigEndian? }` (each flag is documented above `Field`). `main.ts`
+  builds the whole form from it: one `<fieldset>` per `group`, one number input per field. Adding a field is adding a
+  row here. Offsets are file offsets; everything is little endian except story progress.
+- `load()` validates and throws messages meant for the user: "GRANDIA2" at 0x00 (else another game's save, named by
+  its description), `GrandiaBupData` at 0x280, and the length the header claims. `MIN_SIZE` covers everything read.
+- The VMS header's CRC (0x46, CRC-16/CCITT XMODEM over the used bytes with the field zeroed) is rewritten by
+  `updateCrc`, last, before every download. `writeName` also rewrites the header description at 0x10 as the game does.
+- PC saves share the data from 0x280 but not the header (icon count 0, no CRC or size, junk in 0x90-0x27F). `isPc`
+  spots them, and CRC, icon and description are then left alone. Their length must be exactly `PC_SIZE` (4608), as
+  the game writes it; anything else is damaged. The PC version also loads Dreamcast-format saves.
+- Downloads write into a copy of the original bytes, so undocumented bytes survive. An unedited download of any real
+  save is byte for byte identical (`tests/file.test.ts`).
+
+### `src/file.ts`, `src/vmu.ts`: containers
+
+`openFile` turns whatever was dropped into the VMS inside plus a `pack()` that puts an edited copy back into the same
+kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS word-swapped), or a 128 KB VMU image
+(edits the first `GRANDIA2*` file). A `.VMI` is pointed at its `.VMS`. `scripts/vmu.ts` is a CLI over `vmu.ts`.
+
+### `src/main.ts`: the UI
+
+- `refresh` is the list of per-field UI updates. Setting `.value` from code fires no event, so loading a save and the
+  option checkboxes call `refreshAll()`; anything that changes a value as if typed uses `setInput()` (dispatches
+  `input`), so follow-on logic and change tracking see it.
+- Every input's `defaultValue` is the loaded value. `showChanges` marks differing rows `label.changed` and their
+  fieldset `.changed`, lights Download and enables Reset all. Edits not yet downloaded make leaving the page or opening
+  another file ask first. Download and Reset sit in a sticky `.toolbar`, with Changes (n), a dialog listing each
+  edited field as loaded -> now with a per-row Reset, and Issues (n), a list of every `:invalid` field that focuses
+  it on click (the browser's own bubble shows only the first, maybe off screen). Both are rebuilt by `showChanges`.
+- Values set through a picker (`slot`, `picker`) have hidden number rows that are still what's read and written; a row
+  reappears only if its value is invalid, so the browser's validation can point at it.
+- Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
+  yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
+  (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
+  hidden rows in Eggs and Books, where each row has its picker button.
+- Each window's title bar has, at the right, "Reset" (only while the window has changes; puts it back as loaded)
+  and "Max!", which sets everything there to the game's limit (always `gameMax`, even with Game rules off) through
+  `setInput`, so the level/EXP link and change marks follow. Only fields with a `gameMax` count, so the item windows
+  have none; it skips equipment, equipped skills and empty ability slots.
+- "Allow dangerous edits" (`#dangerous`, off by default) shows the Location and Story window (area, room, X/Y/Z,
+  story) and unlocks "Game rules" (`#game-rules`). Unticking it puts those six back as loaded, so the hidden window
+  can't hold a change, and ticks and locks Game rules again.
+- "Game rules" ticked means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again). Books
+  and eggs 1, level 99, HP 9999, stats 999, skill slots 6, gold 9,999,999, coins 99,999, item counts 99 always (more crashes the game when selling).
+  A field whose limit is 1 becomes a checkbox over its hidden number input. Level, EXP and Remaining EXP move together
+  (`LEVEL_EXP`, the disc's table), and pickers offer only what the game allows,
+  their fixed slots as plain names, levels as stars stepped with - + only (no typing, `beforeinput`).
+- "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
+  shows (King Roan replaces him from his goodbye). "Show every item" shows the `extra` (non hand-picked) items. Both
+  re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.
+
+### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
+
+Each was checked against every real save in the gitignored `saves/` (`tests/file.test.ts`, skipped in CI; saves edited
+outside the game go in an `edited/` folder, which it skips):
+
+- `items.json`: the item table (`/WINDOW/XLS_DATA.AFS` entry 7), keyed by save offset; an item's record number is its
+  offset less 0xAB4, which is what equipment slots and skill-book slots store. Carries names, descriptions, menu icon
+  cell (`public/ui/items.png`) and, for equipment, the who-can-equip bitmask (bit n = `CHARACTERS[n]`).
+  `tests/items.test.ts` holds `FIELDS` to it.
+- `magic.json` (`ABILITIES`: spells 1-40, then six move records per character from 61) and `skills.json` (`SKILLS`):
+  XLS_DATA entries 4 and 6.
+- `abilities.json` (`STARTING`): what a new game puts in every move, egg-spell and skill-book slot (entries 3, 2, 5).
+  Play only raises levels, so within game limits each slot's ability is fixed and only its level is editable. The
+  test fixture starts every block this way.
+- `maps.json` (rooms on the disc; others are invalid), `room-names.json` (what the game writes as the save point name),
+  `save-points.json` and `entrances.json` (where moving to a room puts the player: save point, else first door, else
+  the position stays), `story.json` (the 388 story points: progress is one big-endian u16 at 0xEBC that the map scripts
+  set with `09 08 00 <u16>` and test as ranges; each point with the rooms that set it and, for 144, the guide's words).
+- `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
+
+Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
+`dump/internet_guides/other_steam_save_guide.txt`; release-era GameFAQs guides beside it). Known deviations from the guide: Tio's current
+exp is 0x4CC (not 0x3CC), and each character's equipped skill books start at +0x4D (a byte later than it says). Open
+questions about the data, and things to try in game, are in TODO.md.
+
+### Look: `src/style.css`, `src/bitmapText.ts`, `src/boring.css`
+
+- The theme is built from the game's own art in `public/ui/` (window frame, stone fill, portraits via
+  `legend[data-face]`, icons). The font is 24px pixel squares: keep text sizes at multiples of 24px.
+- `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays
+  crisp at fractional device-pixel ratios. The canvas is fixed and redrawn on the main thread, so it would trail
+  scrolling: while the page scrolls it hides and the WOFF text shows (`onScroll`). Consequences when touching markup
+  or CSS:
+  - text shadow comes from `--text-shadow` (the real `text-shadow` is off);
+  - it can't draw shadow DOM, a `<select>`'s shown value or CSS `content`, so `#file` and the number inputs' `-`/`+`
+    (`.spin-step`, CSS content so labels stay just the name) keep the WOFF text (`-webkit-text-fill-color: currentcolor`);
+  - modal dialogs sit above the canvas and show their own text, so it skips them;
+  - so does anything marked `data-own-text` (Download while edits are pending: its rainbow is a CSS animation,
+    and redrawing the canvas each frame is too slow);
+  - a list that scrolls inside the page must carry `data-clips-text` (the SAVES list does), or the canvas draws its
+    hidden rows outside it;
+  - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
+    canvas draws the text underneath over it.
+  - whole numbers aren't font text at all: `digitSprites` (`main.ts`) puts the game's tall grey digits
+    (`public/ui/digits.png`, cells in `DIGIT_CELLS` order) over each spin input's see-through text, item counts as
+    "x99", and move, magic and skill levels (`data-stars`) as the game's stars (`star.png`, the fifth `star-max.png`;
+    0 a white -); it hooks the input's `value` setter, so values set from code redraw too. `bitmapText.ts` skips
+    `[data-digits]` inputs.
+  - tooltips (`tooltip.ts`): any `title` shows in `#tooltip`, a game window that is a popover (top layer, so over
+    the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
+    title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.
+- The Look menu (top-right button, a picker of radio rows; `html[data-look]`, remembered) runs from the game's look
+  to the plainest: `faithful` (buttons are bare words, as the game draws them), `borders` (fill and a 3px yellow
+  border; the default), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
+  `--button-fill` and `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
+  game's green-to-blue selection bar on hover and keyboard focus. The background drift and the pickers' bobbing
+  arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
+- `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text. Any new layout
+  needs a rule in both sheets.
+
+### Tests
+
+`tests/fixture.ts` builds saves from scratch (`vms()`, `dci()`, `emptyVmu()`) for Vitest and Playwright: late in the
+story (every character shows), in Carbo Village room 0x10, characters at level 1 with 12 exp remaining (so the exp
+check passes) and one skill slot, ability slots as a new game. Playwright loads it outside Vite, which is why `save.ts` imports JSON
+`with { type: 'json' }`.
+
+## Conventions
+
+- Biome: single quotes, no semicolons, 120 columns, and it lints CSS. Its `noDescendingSpecificity` dictates rule
+  order (why `#file` is last in `style.css`).
+- A CSS `display` on an element overrides its `hidden` attribute: `#editor` is `form:not([hidden])`, and
+  `fieldset label[hidden]` needs its own `display: none`, in both sheets.
+- A `<select>` inside a `<label>` takes every option's text into the label's name; name it with `aria-labelledby` or
+  `aria-label` outside a label instead.
+- `ponytail:` comments mark deliberate shortcuts and their upgrade path.
+- UI text goes through `t()` (`src/strings.ts`), keyed by its English, with `{name}` placeholders rather than
+  concatenation (word order varies): `t('Loaded {file}', { file })`. `index.html` text is marked `data-t` (its content,
+  inline markup included, keyed by the English with spacing collapsed); titles, placeholders and aria-labels are
+  translated wherever they are. Wrap new strings the same way, and add them to `src/i18n/ui-{fr,de,ja}.ts` (hand
+  written, unreviewed): `tests/strings.test.ts` finds every `t('literal')`, `data-t` and `FIELDS` name and fails on a
+  missing one, or a placeholder or character (the canvas silently skips glyphs the game font lacks: Japanese has only
+  the game's ~1700 kanji) a translation gets wrong. Names the game has (items, magic, skills, rooms, areas) go through
+  `t()` too, from `src/i18n/<lang>.json`; numbered field names share a key (`{name} {n} Level`). The language is
+  `?lang=`, else the Language menu's choice, else the browser's; changing it reloads the page. A Japanese page loads
+  a second atlas and WOFF (`unicode-range`) and shows character names as text, not the drawn English ones.
+- Custom domains live only in `wrangler.jsonc` `routes` (deploys replace any added in the dashboard). Deploying and
+  testing saves in Flycast/RetroArch are in README_dev.md.

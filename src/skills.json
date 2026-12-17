@@ -1,0 +1,130 @@
+{
+  "1": {
+    "name": "Life Up",
+    "description": "+50 to +800 Maximum HP"
+  },
+  "2": {
+    "name": "Magic Power",
+    "description": "+10 to +50 Maximum MP"
+  },
+  "3": {
+    "name": "Special Power",
+    "description": "+10 to +50 Maximum SP"
+  },
+  "4": {
+    "name": "Strength",
+    "description": "+10 to +50 STR"
+  },
+  "5": {
+    "name": "Toughness",
+    "description": "+10 to +50 VIT"
+  },
+  "6": {
+    "name": "Speed",
+    "description": "+10 to +50 AGI"
+  },
+  "7": {
+    "name": "Dash",
+    "description": "+10 to +50 SPD"
+  },
+  "8": {
+    "name": "Intelligence",
+    "description": "+10 to +50 MAG"
+  },
+  "9": {
+    "name": "Mentality",
+    "description": "+10 to +50 MEN"
+  },
+  "10": {
+    "name": "Zapfire Chant",
+    "description": "Ups fire/lightning spell power by 10-50%"
+  },
+  "11": {
+    "name": "Boomflame Chant",
+    "description": "Ups fire/explosion spell power by 10-50%"
+  },
+  "12": {
+    "name": "Stormcloud Chant",
+    "description": "Ups wind/lightning spell power by 10-50%"
+  },
+  "13": {
+    "name": "Northwind Chant",
+    "description": "Ups wind/blizzard spell power by 10-50%"
+  },
+  "14": {
+    "name": "Leafwater Chant",
+    "description": "Ups water/forest spell power by 10-50%"
+  },
+  "15": {
+    "name": "Glacier Chant",
+    "description": "Ups water/blizzard spell power by 10-50%"
+  },
+  "16": {
+    "name": "Quakeblast Chant",
+    "description": "Ups earth/explosion spell power by10-50%"
+  },
+  "17": {
+    "name": "Woodland Chant",
+    "description": "Ups earth/forest spell power by 10-50%"
+  },
+  "18": {
+    "name": "Wizardry Chant",
+    "description": "Ups fire/wind/lightn./explo. spell power"
+  },
+  "19": {
+    "name": "Mystic Chant",
+    "description": "Ups water/earth/forest/bliz. spell power"
+  },
+  "20": {
+    "name": "Abandonment",
+    "description": "Ups chances of evading enemy attack"
+  },
+  "21": {
+    "name": "Aim for Counter",
+    "description": "Lets you sometimes counter after evasion"
+  },
+  "22": {
+    "name": "Defensive",
+    "description": "Slows reduction in IP"
+  },
+  "23": {
+    "name": "Fighting Spirit",
+    "description": "Increases SP recovery from damage"
+  },
+  "24": {
+    "name": "Decoy",
+    "description": "Ups chances to be target of enemy attack"
+  },
+  "25": {
+    "name": "Absorb Magic",
+    "description": "Makes magic damage restore MP"
+  },
+  "26": {
+    "name": "Magic Recover",
+    "description": "Cuts IP recovery time after using magic"
+  },
+  "27": {
+    "name": "Move Recover",
+    "description": "Cuts IP recovery time after using moves"
+  },
+  "28": {
+    "name": "Item Recover",
+    "description": "Cuts IP recovery time after using items"
+  },
+  "29": {
+    "name": "Skilled Item Use",
+    "description": "Cuts execution times for item commands"
+  },
+  "30": {
+    "name": "Pirate's Ring",
+    "description": "Ups chances to get items after combat"
+  },
+  "31": {
+    "name": "Full-Body Blow",
+    "description": "Ups IP damage from critical attack"
+  },
+  "32": {
+    "name": "Magica Esoterica",
+    "description": "Adds cancel effect to some attack spells"
+  }
+}
