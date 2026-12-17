@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { crc } from '../src/save.ts'
 import { importDci } from '../src/vmu.ts'
 import { dci, emptyVmu, vms } from '../tests/fixture.ts'
@@ -20,6 +20,11 @@ const allowDangerousFr = async (page: Page) => {
 const liftRules = async (page: Page) => {
   await allowDangerous(page)
   await page.getByLabel('Game rules').uncheck()
+}
+
+// With game limits a level isn't typed into, only stepped with its - and +: up to n
+const stepUpTo = async (level: Locator, n: number) => {
+  while (Number(await level.inputValue()) < n) await level.locator('..').locator('.spin-step.up').click()
 }
 
 const upload = (name: string, buffer: Uint8Array) => ({
@@ -473,7 +478,12 @@ test('the Moves and Mana Egg pickers set a slot and its level', async ({ page })
   const move = moves.getByLabel('Move 3', { exact: true })
   await expect(move).toBeDisabled()
   await expect(move.locator('option:checked')).toHaveText('Purple Lightning')
-  await moves.getByLabel('Move 3 level').fill('5')
+  const moveLevel = moves.getByLabel('Move 3 level')
+  const before = await moveLevel.inputValue()
+  await moveLevel.focus()
+  await page.keyboard.type('5')
+  await expect(moveLevel).toHaveValue(before)
+  await stepUpTo(moveLevel, 5)
   await page.keyboard.press('Escape')
   // Without, any spell
   await liftRules(page)
@@ -504,8 +514,7 @@ test("a skill book's skills, and a character's equipped skills from them", async
   const book = page.getByRole('dialog', { name: 'Book of Wizards' })
   await expect(book.getByLabel('Book of Wizards 2', { exact: true })).toBeDisabled()
   const bookLevel = book.getByLabel('Book of Wizards 2 level')
-  await bookLevel.fill('2')
-  await bookLevel.locator('..').locator('.spin-step.up').click()
+  await stepUpTo(bookLevel, 3)
   await expect(bookLevel).toHaveValue('3')
   await page.keyboard.press('Escape')
   await page.locator('fieldset[data-group="Ryudo"]').getByRole('button', { name: 'Skills' }).click()

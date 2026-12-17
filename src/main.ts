@@ -414,6 +414,15 @@ const digitSprites = (input: HTMLInputElement) => {
     },
   })
   input.addEventListener('input', show)
+  // With game limits a level isn't typed (style.css): only - +, or the arrow and page keys. Chrome reports their steps
+  // as typing ("insertText 2"), so what tells them apart is the key that was pressed
+  let stepping = false
+  input.addEventListener('keydown', (e) => {
+    stepping = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)
+  })
+  input.addEventListener('beforeinput', (e) => {
+    if (input.dataset.stars !== undefined && gameRules.checked && !stepping) e.preventDefault()
+  })
   show()
   return sprites
 }

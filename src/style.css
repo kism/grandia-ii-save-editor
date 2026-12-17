@@ -1022,10 +1022,12 @@ fieldset:has(> legend[data-face]) > .window-actions {
   min-width: 0;
 }
 
-/* A slot fixed by game limits: shown, not a dropdown */
+/* A slot fixed by game limits: shown as its name, not a dropdown */
 #slots-list select:disabled {
   appearance: none;
   opacity: 1;
+  background: none;
+  border-color: transparent;
 }
 
 #slots-list option {
@@ -1051,6 +1053,13 @@ fieldset:has(> legend[data-face]) > .window-actions {
 /* Room for a level's five stars and MAX (.digits .star) */
 #slots-list .spin input[data-stars] {
   width: calc(4 * 16px + 64px + 0.5em);
+}
+
+/* With game limits, a level is its stars and - +, not a box to type in (main.ts blocks typing; reached with Tab, the
+   arrow keys still step it) */
+html:has(#game-rules:checked) input[data-stars] {
+  pointer-events: none;
+  caret-color: transparent;
 }
 
 html[data-keys] #slots-list .spin input:focus {

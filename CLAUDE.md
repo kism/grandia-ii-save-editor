@@ -92,7 +92,8 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
 - "Game rules" ticked means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again). Books
   and eggs 1, level 99, HP 9999, stats 999, skill slots 6, gold 9,999,999, coins 99,999, item counts 99 always (more crashes the game when selling).
   A field whose limit is 1 becomes a checkbox over its hidden number input. Level, EXP and Remaining EXP move together
-  (`LEVEL_EXP`, the disc's table), and pickers offer only what the game allows.
+  (`LEVEL_EXP`, the disc's table), and pickers offer only what the game allows,
+  their fixed slots as plain names, levels as stars stepped with - + only (no typing, `beforeinput`).
 - "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
   shows (King Roan replaces him from his goodbye). "Show every item" shows the `extra` (non hand-picked) items. Both
   re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.
