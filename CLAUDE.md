@@ -167,5 +167,11 @@ check passes) and one skill slot, ability slots as a new game. Playwright loads 
 - A `<select>` inside a `<label>` takes every option's text into the label's name; name it with `aria-labelledby` or
   `aria-label` outside a label instead.
 - `ponytail:` comments mark deliberate shortcuts and their upgrade path.
+- UI text goes through `t()` (`src/strings.ts`), keyed by its English, with `{name}` placeholders rather than
+  concatenation (word order varies): `t('Loaded {file}', { file })`. `index.html` text is marked `data-t` (its content,
+  inline markup included, keyed by the English with spacing collapsed); titles, placeholders and aria-labels are
+  translated wherever they are. Wrap new strings the same way. Names the game has (items, magic, skills, rooms, story)
+  come from each disc's data, not `t()`. The pixel font only has the glyphs in `public/ui/Grandia24.json`: the canvas
+  silently skips any other character.
 - Custom domains live only in `wrangler.jsonc` `routes` (deploys replace any added in the dashboard). Deploying and
   testing saves in Flycast/RetroArch are in README_dev.md.

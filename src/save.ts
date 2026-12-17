@@ -7,6 +7,7 @@ import roomNames from './room-names.json' with { type: 'json' }
 import savePoints from './save-points.json' with { type: 'json' }
 import skillTable from './skills.json' with { type: 'json' }
 import storyTable from './story.json' with { type: 'json' }
+import { t } from './strings.ts'
 
 // Offsets from Retro-Game-Save-Documentation/dreamcast/grandia-ii, and Cofeiini's Steam guide "Dissecting Grandia 2
 // save data for editing" (character stats, Hard Mode, every item). All integers are little endian.
@@ -820,19 +821,26 @@ export function load(bytes: Uint8Array) {
   const desc = bytes.length >= 0x80 ? ascii(bytes, SHORT_DESC, 16) : ''
   if (desc !== 'GRANDIA2') {
     // Another game's save still has a printable description where Grandia's says GRANDIA2
-    if (/^[\x20-\x7e]+$/.test(desc)) throw new Error(`This is a save for "${desc}", not Grandia II`)
-    throw new Error('Not a Dreamcast save file. Drop a Grandia II .VMS, .dci or VMU image (vmu_save_A1.bin)')
+    if (/^[\x20-\x7e]+$/.test(desc)) throw new Error(t('This is a save for "{desc}", not Grandia II', { desc }))
+    throw new Error(t('Not a Dreamcast save file. Drop a Grandia II .VMS, .dci or VMU image (vmu_save_A1.bin)'))
   }
   if (bytes.length < DATA + MAGIC.length || ascii(bytes, DATA, MAGIC.length) !== MAGIC)
-    throw new Error('This says it is Grandia II, but its game data is missing or in an unknown layout')
+    throw new Error(t('This says it is Grandia II, but its game data is missing or in an unknown layout'))
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   // A PC save's header doesn't say how long it is, but the game always writes 9 blocks (as the Dreamcast does). Any
   // other length is a damaged file, such as one with bytes pasted into it, where every offset after the paste is off
   if (isPc(view) && bytes.length !== PC_SIZE)
-    throw new Error(`This PC save is ${bytes.length} bytes, not ${PC_SIZE}, so it looks damaged`)
+    throw new Error(
+      t('This PC save is {size} bytes, not {expected}, so it looks damaged', { size: bytes.length, expected: PC_SIZE }),
+    )
   const expected = isPc(view) ? MIN_SIZE : Math.max(usedLength(bytes), MIN_SIZE)
   if (bytes.length < expected)
-    throw new Error(`The save is cut short (${bytes.length} of ${expected} bytes). Was the download incomplete?`)
+    throw new Error(
+      t('The save is cut short ({size} of {expected} bytes). Was the download incomplete?', {
+        size: bytes.length,
+        expected,
+      }),
+    )
   return view
 }
 
@@ -864,7 +872,7 @@ export function write(view: DataView, f: Field, value: number, gameLimits = true
     value < (f.min ?? 0) ||
     value > limit(f, gameLimits)
   )
-    throw new RangeError(`${f.group} ${f.name}: ${value} out of range`)
+    throw new RangeError(t('{group} {name}: {value} out of range', { group: t(f.group), name: t(f.name), value }))
   if (f.type === 'u8') view.setUint8(f.offset, value)
   else if (f.type === 'f32') view.setFloat32(f.offset, value, true)
   else if (f.type === 'u16') view.setUint16(f.offset, value, !f.bigEndian)
@@ -879,7 +887,7 @@ export function readName(view: DataView) {
 
 // Printable ASCII only, truncated to fit, null padded. Also rewrites the header's description to match, as the game does
 export function writeName(view: DataView, name: string) {
-  if (!/^[\x20-\x7e]*$/.test(name)) throw new RangeError('Save point name must be plain ASCII')
+  if (!/^[\x20-\x7e]*$/.test(name)) throw new RangeError(t('Save point name must be plain ASCII'))
   for (let i = 0; i < NAME_LENGTH; i++) view.setUint8(NAME_OFFSET + i, i < name.length ? name.charCodeAt(i) : 0)
   // ponytail: PC header left as is (its description sits at 0x12 and 0x70); rewrite it too if the PC menu shows it
   if (isPc(view)) return

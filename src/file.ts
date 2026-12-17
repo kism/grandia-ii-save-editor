@@ -2,6 +2,7 @@
 // file: a .VMS as is, a .dci (directory entry + word-swapped VMS), or a whole VMU image (Flycast's vmu_save_A1.bin).
 // load() in save.ts then checks the VMS itself.
 import { DCI_HEADER, isDci, swapWords } from './save.ts'
+import { t } from './strings.ts'
 import { BLOCK, extract, list, replace, VMU_SIZE } from './vmu.ts'
 
 export type Opened = {
@@ -17,14 +18,16 @@ const dciName = (bytes: Uint8Array) => String.fromCharCode(...bytes.subarray(4, 
 export function openFile(raw: Uint8Array<ArrayBuffer>): Opened {
   // A .VMI is only the 108-byte description that VMU Explorer keeps beside the .VMS
   if (raw.length === 108)
-    throw new Error("That's the .VMI file, which only describes a save. Drop the .VMS file next to it instead")
+    throw new Error(t("That's the .VMI file, which only describes a save. Drop the .VMS file next to it instead"))
 
   if (raw.length === VMU_SIZE) {
     const saves = list(raw).filter((e) => isGrandia(e.name))
     if (!saves.length) {
       const others = list(raw).map((e) => e.name)
       throw new Error(
-        `This VMU image has no Grandia II save on it${others.length ? ` (it has ${others.join(', ')})` : ''}`,
+        others.length
+          ? t('This VMU image has no Grandia II save on it (it has {files})', { files: others.join(', ') })
+          : t('This VMU image has no Grandia II save on it'),
       )
     }
     // ponytail: the first Grandia save on the card; a picker if people keep several on one card
@@ -43,10 +46,16 @@ export function openFile(raw: Uint8Array<ArrayBuffer>): Opened {
 
   if (isDci(raw)) {
     const name = dciName(raw)
-    if (!isGrandia(name)) throw new Error(`This .dci holds ${name || 'an unnamed file'}, not a Grandia II save`)
+    if (!isGrandia(name))
+      throw new Error(t('This .dci holds {file}, not a Grandia II save', { file: name || t('an unnamed file') }))
     const blocks = raw[0x18] | (raw[0x19] << 8)
     if (raw.length !== DCI_HEADER + blocks * BLOCK)
-      throw new Error(`This .dci is cut short (${raw.length} of ${DCI_HEADER + blocks * BLOCK} bytes)`)
+      throw new Error(
+        t('This .dci is cut short ({size} of {expected} bytes)', {
+          size: raw.length,
+          expected: DCI_HEADER + blocks * BLOCK,
+        }),
+      )
     const header = raw.slice(0, DCI_HEADER)
     return {
       vms: swapWords(raw.subarray(DCI_HEADER)),

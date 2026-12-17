@@ -1,6 +1,7 @@
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
+import { t } from './strings'
 import './tooltip'
 import {
   ABILITIES,
@@ -47,11 +48,27 @@ import {
 // starts it boring.
 // ponytail: a boring load paints the game theme for a moment first; two public/ sheets toggled by disabled would
 // avoid that
+// index.html's text in the page's language (strings.ts): each [data-t] element's content, inline markup and all, keyed
+// by its English with the spacing collapsed, and every title, placeholder and aria-label. Touches only what has a
+// translation. Before anything below reads them (the options copy their titles)
+const translatePage = () => {
+  document.title = t(document.title)
+  for (const el of document.querySelectorAll('[data-t]')) {
+    const en = el.innerHTML.trim().replace(/\s+/g, ' ')
+    if (t(en) !== en) el.innerHTML = t(en)
+  }
+  for (const el of document.querySelectorAll('[title], [placeholder], [aria-label]'))
+    for (const name of ['title', 'placeholder', 'aria-label']) {
+      const en = el.getAttribute(name)
+      if (en && t(en) !== en) el.setAttribute(name, t(en))
+    }
+}
+translatePage()
 const LOOKS = [
-  { id: 'faithful', name: 'Faithful', note: 'Buttons are bare words, as the game draws them' },
-  { id: 'borders', name: 'Buttons with borders', note: 'Filled and outlined in yellow' },
-  { id: 'reduce-motion', name: 'Reduce motion', note: 'Outlined, and the background holds still' },
-  { id: 'boring', name: 'Boring CSS', note: 'A plain page in the system font' },
+  { id: 'faithful', name: t('Faithful'), note: t('Buttons are bare words, as the game draws them') },
+  { id: 'borders', name: t('Buttons with borders'), note: t('Filled and outlined in yellow') },
+  { id: 'reduce-motion', name: t('Reduce motion'), note: t('Outlined, and the background holds still') },
+  { id: 'boring', name: t('Boring CSS'), note: t('A plain page in the system font') },
 ]
 const lookDialog = document.getElementById('look-dialog') as HTMLDialogElement
 const lookRadios = LOOKS.map(({ id, name, note }, i) => {
@@ -239,7 +256,7 @@ const inputs = FIELDS.map((f, i) => {
   if (!group) {
     group = document.createElement('fieldset')
     group.dataset.group = windowOf(f)
-    const legend = Object.assign(document.createElement('legend'), { textContent: windowOf(f) })
+    const legend = Object.assign(document.createElement('legend'), { textContent: t(windowOf(f)) })
     // style.css shows the character's portrait from the game beside the name; King Roan is Roan's face
     if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
     // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text
@@ -266,14 +283,16 @@ const inputs = FIELDS.map((f, i) => {
     const value = lastLabel.querySelector('input') as HTMLInputElement
     const pair = Object.assign(document.createElement('span'), { className: 'pair' })
     value.replaceWith(pair)
-    value.setAttribute('aria-label', FIELDS[i - 1].name)
-    input.setAttribute('aria-label', f.name)
+    value.setAttribute('aria-label', t(FIELDS[i - 1].name))
+    input.setAttribute('aria-label', t(f.name))
     // The slash as the status screen draws it, in the digits' grey (style.css .slash)
     const slash = Object.assign(document.createElement('span'), { className: 'slash' })
     slash.append(' / ', digitCell(DIGIT_CELLS.indexOf('/')))
     pair.append(value, slash, input)
-    const stat = f.name.slice(4)
-    lastLabel.title = `${stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so ${stat} can be higher`
+    lastLabel.title = t(
+      '{stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so {stat} can be higher',
+      { stat: t(FIELDS[i - 1].name) },
+    )
     return input
   }
   const label = document.createElement('label')
@@ -285,7 +304,7 @@ const inputs = FIELDS.map((f, i) => {
     // Its count as the item menu shows it, "x99" (digitSprites)
     input.dataset.prefix = 'x'
   }
-  const text = document.createTextNode(f.name)
+  const text = document.createTextNode(t(f.name))
   label.append(text, input)
   if (item?.icon) label.prepend(itemIcon(item.icon))
   // Equipment, moves and magic are set through pickers below, so their number rows stay hidden: unless the value is
@@ -302,7 +321,9 @@ const inputs = FIELDS.map((f, i) => {
   group.append(label)
   if (f.frames) {
     const show = () => {
-      text.data = input.validity.valid ? `${f.name} (${formatFrames(input.valueAsNumber)})` : f.name
+      text.data = input.validity.valid
+        ? t('{name} ({time})', { name: t(f.name), time: formatFrames(input.valueAsNumber) })
+        : t(f.name)
     }
     input.addEventListener('input', show)
     refresh.push(show)
@@ -417,7 +438,9 @@ for (const c of CHARACTERS) {
     remaining.readOnly = gameRules.checked
     const agrees = expAgrees(level.valueAsNumber, exp.valueAsNumber, remaining.valueAsNumber)
     exp.setCustomValidity(
-      gameRules.checked && !agrees ? `Doesn't fit level ${level.value} and Remaining EXP: change EXP or Level` : '',
+      gameRules.checked && !agrees
+        ? t("Doesn't fit level {level} and Remaining EXP: change EXP or Level", { level: level.value })
+        : '',
     )
   }
   const set = (n: number) => {
@@ -460,8 +483,10 @@ const locationDialog = byId<HTMLDialogElement>('location-dialog')
 const placeName = (a: number, r: number) => {
   const name = roomName(a, r)
   const areaName = AREAS[a]
-  if (!name) return areaName ? `${areaName}, unnamed room` : 'Unnamed room'
-  return areaName && !name.toLowerCase().includes(areaName.toLowerCase()) ? `${name}, ${areaName}` : name
+  if (!name) return areaName ? t('{area}, unnamed room', { area: areaName }) : t('Unnamed room')
+  return areaName && !name.toLowerCase().includes(areaName.toLowerCase())
+    ? t('{room}, {area}', { room: name, area: areaName })
+    : name
 }
 // Area and Room through their input events, so the name and position follow (followRoom)
 const moveTo = (a: number, r: number) => {
@@ -478,7 +503,7 @@ const roomButtons = ROOMS.map((r) => {
   const position = roomPosition(r.area, r.room)
   if (position) {
     button.classList.add(position.kind.replace(' ', '-'))
-    button.ariaLabel = `${button.textContent}, ${position.kind}`
+    button.ariaLabel = t('{room}, {kind}', { room: button.textContent, kind: t(position.kind) })
   }
   button.addEventListener('click', () => {
     moveTo(r.area, r.room)
@@ -495,11 +520,11 @@ byId('location-open').addEventListener(
   ),
 )
 const showLocation = () => {
-  labelText(area).data = `Area (${AREAS[area.valueAsNumber] ?? 'unnamed'})`
-  labelText(room).data = `Room (${roomName(area.valueAsNumber, room.valueAsNumber) ?? 'no name'})`
+  labelText(area).data = t('Area ({name})', { name: AREAS[area.valueAsNumber] ?? t('unnamed') })
+  labelText(room).data = t('Room ({name})', { name: roomName(area.valueAsNumber, room.valueAsNumber) ?? t('no name') })
   const asLoaded = area.value === area.defaultValue && room.value === room.defaultValue
   room.setCustomValidity(
-    asLoaded || roomExists(area.valueAsNumber, room.valueAsNumber) ? '' : 'The game has no such room in this area',
+    asLoaded || roomExists(area.valueAsNumber, room.valueAsNumber) ? '' : t('The game has no such room in this area'),
   )
 }
 let shownRoomName: string | undefined
@@ -547,7 +572,7 @@ type Slot = { field: (typeof FIELDS)[number]; input: HTMLInputElement }
 let equipping = { character: 0, slots: [] as Slot[], slot: 0 }
 const itemRow = (record: number, text?: string) => {
   const item = itemByRecord(record)
-  text ??= item?.name ?? `Unknown item ${record}`
+  text ??= item?.name ?? t('Unknown item {record}', { record })
   const button = Object.assign(document.createElement('button'), { type: 'button', title: item?.description ?? '' })
   button.append(...(item ? [itemIcon(item.icon)] : []), text)
   return button
@@ -558,7 +583,10 @@ const showSlots = () =>
       const record = input.valueAsNumber
       const button = itemRow(
         record,
-        `${field.name}: ${record ? (itemByRecord(record)?.name ?? `item ${record}`) : 'nothing'}`,
+        t('{slot}: {item}', {
+          slot: t(field.name),
+          item: record ? (itemByRecord(record)?.name ?? t('item {record}', { record })) : t('nothing'),
+        }),
       )
       button.ariaPressed = String(j === equipping.slot)
       button.addEventListener('click', () => {
@@ -574,7 +602,7 @@ const showItems = () => {
   const records = [0, ...equipOptions(equipping.character, field.slot ?? 0, gameRules.checked)]
   equipList.replaceChildren(
     ...records.map((record) => {
-      const button = record ? itemRow(record) : itemRow(0, 'Nothing')
+      const button = record ? itemRow(record) : itemRow(0, t('Nothing'))
       const description = itemByRecord(record)?.description
       if (description) button.append(Object.assign(document.createElement('small'), { textContent: description }))
       button.ariaCurrent = record === input.valueAsNumber ? 'true' : null
@@ -596,11 +624,11 @@ for (const [n, c] of CHARACTERS.entries()) {
       const item = itemByRecord(input.valueAsNumber)
       return item && input.valueAsNumber ? [itemIcon(item.icon)] : []
     })
-    open.replaceChildren('Equipment', ...icons)
+    open.replaceChildren(t('Equipment'), ...icons)
   }
   open.addEventListener('click', () => {
     equipping = { character: n, slots, slot: 0 }
-    byId('equip-title').textContent = `${c}'s equipment`
+    byId('equip-title').textContent = t("{who}'s equipment", { who: t(c) })
     showSlots()
     showItems()
     equipDialog.showModal()
@@ -629,7 +657,7 @@ const choiceSelect = (
 ) => {
   const select = document.createElement('select')
   select.ariaLabel = label
-  if (!choices.some(([v]) => v === current)) choices.push([current, `Unknown (${current})`, ''])
+  if (!choices.some(([v]) => v === current)) choices.push([current, t('Unknown ({value})', { value: current }), ''])
   select.append(
     ...choices.map(([value, textContent, title]) =>
       Object.assign(document.createElement('option'), { value, textContent, title }),
@@ -658,7 +686,7 @@ const slotRow = (...children: (Node | string)[]) => {
 // one the game wouldn't put there is labelled as such). Without, any ability of the kind
 const openSlots = (title: string, group: string, prefix: string, kind: 'moves' | 'magic' | 'skills', n: number) => {
   const names: Names = kind === 'skills' ? SKILLS : ABILITIES
-  const label = (a: number) => (a ? (names[a]?.name ?? `Unknown (${a})`) : 'None')
+  const label = (a: number) => (a ? (names[a]?.name ?? t('Unknown ({value})', { value: a })) : t('None'))
   const ids = FIELDS.flatMap((f, i) =>
     f.group === group && f.picker && f.name.startsWith(`${prefix} `) && !f.name.endsWith(' Level')
       ? [{ name: f.name, id: inputs[i], level: inputFor(group, `${f.name} Level`) }]
@@ -670,8 +698,9 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
       const options = abilityOptions(kind, n, j, gameRules.checked)
       const choices = options.map((a): [string, string, string] => [String(a), label(a), names[a]?.description ?? ''])
       const current = id.valueAsNumber
-      if (!options.includes(current)) choices.push([String(current), `${label(current)} (not the game's)`, ''])
-      const select = choiceSelect(name, choices, id.value, (v) => setInput(id, v))
+      if (!options.includes(current))
+        choices.push([String(current), t("{name} (not the game's)", { name: label(current) }), ''])
+      const select = choiceSelect(t(name), choices, id.value, (v) => setInput(id, v))
       select.disabled = choices.length === 1
       const levelBox = Object.assign(document.createElement('input'), {
         type: 'number',
@@ -680,9 +709,9 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
         value: level.value,
         required: true,
       })
-      levelBox.ariaLabel = `${name} level`
+      levelBox.ariaLabel = t('{name} level', { name: t(name) })
       levelBox.addEventListener('input', () => setInput(level, levelBox.value))
-      const row = slotRow(select, 'Lv', levelBox)
+      const row = slotRow(select, t('Lv'), levelBox)
       spinButtons(levelBox)
       return row
     }),
@@ -705,13 +734,17 @@ const skillSlots = CHARACTERS.flatMap((who) =>
 )
 const openSkills = (c: string) => {
   const slots = inputFor(c, 'Skill Slots').valueAsNumber
-  const choices: [string, string, string][] = [['0:0', 'None', '']]
+  const choices: [string, string, string][] = [['0:0', t('None'), '']]
   BOOKS.forEach((book, i) => {
     for (let j = 0; j < 6; j++) {
       const skill = SKILLS[inputFor('Skill Books', `${book} ${j + 1}`).value]
       const level = inputFor('Skill Books', `${book} ${j + 1} Level`).valueAsNumber
       if (skill && (level > 0 || !gameRules.checked))
-        choices.push([`${BOOK_RECORD + i}:${j}`, `${skill.name} Lv ${level} (${book})`, skill.description])
+        choices.push([
+          `${BOOK_RECORD + i}:${j}`,
+          t('{skill} Lv {level} ({book})', { skill: skill.name, level, book: t(book) }),
+          skill.description,
+        ])
     }
   })
   // An empty slot's "which" byte may be anything
@@ -726,25 +759,28 @@ const openSkills = (c: string) => {
         option.dataset.text ??= option.textContent ?? ''
         option.disabled = gameRules.checked && !!other && !option.selected
         option.textContent = other
-          ? `${option.dataset.text}, ${other.who === c ? `Skill ${other.j + 1}` : `${other.who}'s`}`
+          ? t('{skill}, {holder}', {
+              skill: option.dataset.text,
+              holder: other.who === c ? t('Skill {n}', { n: other.j + 1 }) : t("{who}'s", { who: t(other.who) }),
+            })
           : option.dataset.text
       }
   }
   showSlotsDialog(
-    `${c}'s skills`,
+    t("{who}'s skills", { who: t(c) }),
     Array.from({ length: 6 }, (_, j) => {
       const book = inputFor(c, `Skill ${j + 1} Book`)
       const which = inputFor(c, `Skill ${j + 1}`)
       const unused = j >= slots
       if (unused && gameRules.checked && !book.valueAsNumber) return []
-      const select = choiceSelect(`Skill ${j + 1}`, [...choices], held({ who: c, j, book, which }), (v) => {
+      const select = choiceSelect(t('Skill {n}', { n: j + 1 }), [...choices], held({ who: c, j, book, which }), (v) => {
         const [b, s] = v.split(':')
         setInput(book, b)
         setInput(which, s)
         mark()
       })
       selects.push({ j, select })
-      return [unused ? slotRow(select, ' unused: past Skill Slots') : slotRow(select)]
+      return [unused ? slotRow(select, ` ${t('unused: past Skill Slots')}`) : slotRow(select)]
     }).flat(),
   )
   mark()
@@ -767,12 +803,12 @@ const maxButton = (group: string) => {
     return [{ f, input: inputs[i], id }]
   })
   if (!targets.length) return []
-  const button = pickerButton('Max!', () => {
+  const button = pickerButton(t('Max!'), () => {
     for (const { f, input, id } of targets)
       if ((!f.extra || allItems.checked) && (!id || id.valueAsNumber)) setInput(input, String(limit(f, true)))
   })
-  button.title = "Everything in this window at the game's limit"
-  button.ariaLabel = `Max ${group}`
+  button.title = t("Everything in this window at the game's limit")
+  button.ariaLabel = t('Max {window}', { window: t(group) })
   return [button]
 }
 // Each character's Equipment, then Moves and Skills on a row under it
@@ -780,8 +816,8 @@ for (const [n, c] of CHARACTERS.entries()) {
   const group = form.querySelector(`fieldset[data-group="${c}"]`) as HTMLFieldSetElement
   const row = Object.assign(document.createElement('div'), { className: 'button-row' })
   row.append(
-    pickerButton('Moves', () => openSlots(`${c}'s moves`, c, 'Move', 'moves', n)),
-    pickerButton('Skills', () => openSkills(c)),
+    pickerButton(t('Moves'), () => openSlots(t("{who}'s moves", { who: t(c) }), c, 'Move', 'moves', n)),
+    pickerButton(t('Skills'), () => openSkills(c)),
   )
   group.append(group.querySelector('.equip-open') as HTMLButtonElement, row)
 }
@@ -789,7 +825,7 @@ for (const [n, c] of CHARACTERS.entries()) {
 // window differs from the loaded save (showChanges shows it). Reset puts the window's values back as Reset all does
 for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-group]')) {
   const name = group.dataset.group ?? ''
-  const reset = pickerButton('Reset', () => {
+  const reset = pickerButton(t('Reset'), () => {
     for (const input of [nameInput, ...inputs]) if (group.contains(input)) input.value = input.defaultValue
     refreshAll()
     unsaved = showChanges()
@@ -798,8 +834,8 @@ for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-gr
   })
   reset.classList.add('window-reset')
   reset.hidden = true
-  reset.title = 'Everything in this window back as loaded'
-  reset.ariaLabel = `Reset ${name}`
+  reset.title = t('Everything in this window back as loaded')
+  reset.ariaLabel = t('Reset {window}', { window: t(name) })
   const actions = Object.assign(document.createElement('div'), { className: 'window-actions' })
   actions.append(reset, ...maxButton(name))
   group.querySelector('legend')?.after(actions)
@@ -808,20 +844,20 @@ for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-gr
 // item's name, which the label would otherwise take the button's into
 const rowButton = (group: string, item: string, text: string, onClick: () => void) => {
   const input = inputFor(group, item)
-  for (const control of input.labels?.[0].querySelectorAll('input') ?? []) control.ariaLabel = item
+  for (const control of input.labels?.[0].querySelectorAll('input') ?? []) control.ariaLabel = t(item)
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'row-open' })
-  button.textContent = text
-  button.ariaLabel = `${item} ${text.toLowerCase()}`
+  button.textContent = t(text)
+  button.ariaLabel = t('{item} {what}', { item: t(item), what: t(text).toLowerCase() })
   button.addEventListener('click', onClick)
   // Before the input's - and + wrapper, not inside it
   ;(input.closest('.spin') ?? input).before(button)
 }
 for (const [i, egg] of EGGS.entries())
   rowButton('Eggs', `${egg} Egg`, 'Magic', () =>
-    openSlots(`${egg} Egg magic`, 'Mana Egg Magic', `${egg} Egg`, 'magic', i),
+    openSlots(t('{egg} Egg magic', { egg: t(egg) }), 'Mana Egg Magic', `${egg} Egg`, 'magic', i),
   )
 for (const [i, book] of BOOKS.entries())
-  rowButton('Books', book, 'Skills', () => openSlots(book, 'Skill Books', book, 'skills', i))
+  rowButton('Books', book, 'Skills', () => openSlots(t(book), 'Skill Books', book, 'skills', i))
 
 // Story progress: shown in Metadata as the last story point reached, named by the guide where it can be, and the room
 // that sets it (only ever what the player has seen, so no spoiler). Editable in the Location and Story window
@@ -834,9 +870,14 @@ const storyCurrent = byId<HTMLOutputElement>('story-current')
 const storyLabel = (at: number, allRooms = false) => {
   const point = storyPoint(at)
   const rooms = point?.rooms.slice(0, allRooms ? undefined : 1) ?? []
-  const where = rooms.length ? rooms.map((r) => placeName(...r)).join(' or ') : 'no room'
-  const text = !point ? 'Before the story' : `${point.exact ? '' : 'After: '}${point.event ?? 'A scene'} at ${where}`
-  return `${text} (${at.toString(16).toUpperCase().padStart(4, '0')})`
+  const where = rooms.length ? rooms.map((r) => placeName(...r)).join(t(' or ')) : t('no room')
+  const event = point?.event ?? t('A scene')
+  const text = !point
+    ? t('Before the story')
+    : point.exact
+      ? t('{event} at {where}', { event, where })
+      : t('After: {event} at {where}', { event, where })
+  return t('{text} ({hex})', { text, hex: at.toString(16).toUpperCase().padStart(4, '0') })
 }
 // "Search story", under "Allow dangerous edits": any point the scripts set, in order (searchPicker).
 // ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
@@ -864,7 +905,7 @@ const offerRooms = () => {
     ...rooms.map(([a, r]) => {
       const button = Object.assign(document.createElement('button'), {
         type: 'button',
-        textContent: `Go to ${placeName(a, r)}`,
+        textContent: t('Go to {place}', { place: placeName(a, r) }),
       })
       button.addEventListener('click', () => {
         moveTo(a, r)
@@ -936,7 +977,10 @@ function showIcon(view?: DataView) {
 let original: (Opened & { name: string; local?: true }) | undefined
 
 async function open(file: File, local?: true) {
-  if (unsaved && !confirm(`Discard your changes to ${original?.name}? They haven't been downloaded.`)) {
+  if (
+    unsaved &&
+    !confirm(t("Discard your changes to {file}? They haven't been downloaded.", { file: original?.name ?? '' }))
+  ) {
     fileInput.value = ''
     return
   }
@@ -954,7 +998,7 @@ async function open(file: File, local?: true) {
     original = { ...opened, name: file.name, local }
     // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
     downloadButton.replaceChildren(
-      ...[...(local ? 'Save to the SAVES folder' : 'Download edited save')].map((c, i) => {
+      ...[...(local ? t('Save to the SAVES folder') : t('Download edited save'))].map((c, i) => {
         const span = Object.assign(document.createElement('span'), { textContent: c })
         span.style.setProperty('--i', String(i))
         return span
@@ -962,11 +1006,11 @@ async function open(file: File, local?: true) {
     )
     showIcon(view)
     form.hidden = false
-    status.textContent = `Loaded ${opened.source ?? file.name}`
+    status.textContent = t('Loaded {file}', { file: opened.source ?? file.name })
     // The download takes the same name, so it's easy to save over the only copy
-    if (!local) status.textContent += '. Keep a copy of the original: the download has the same name'
+    if (!local) status.textContent += t('. Keep a copy of the original: the download has the same name')
     if (!crcMatches(view))
-      status.textContent += `. Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it`
+      status.textContent += t(". Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it")
   } catch (e) {
     showIcon()
     form.hidden = true
@@ -980,7 +1024,7 @@ async function open(file: File, local?: true) {
 const fieldName = (input: HTMLInputElement) => {
   const name = input.ariaLabel || input.labels?.[0]?.textContent?.trim().replace(/\s+/g, ' ') || input.id
   const character = input.closest('fieldset')?.dataset.group
-  return character && CHARACTERS.includes(character) ? `${character} ${name}` : name
+  return character && CHARACTERS.includes(character) ? t('{who} {field}', { who: t(character), field: name }) : name
 }
 function showChanges() {
   const changed = new Set<Element>()
@@ -999,7 +1043,7 @@ function showChanges() {
   downloadButton.toggleAttribute('data-own-text', changed.size > 0)
   resetButton.disabled = changed.size === 0
   changesButton.hidden = changedInputs.length === 0
-  changesButton.textContent = `Changes (${changedInputs.length})`
+  changesButton.textContent = t('Changes ({n})', { n: changedInputs.length })
   if (!changedInputs.length && changesDialog.open) changesDialog.close()
   if (changesDialog.open) {
     changesList.replaceChildren(
@@ -1007,13 +1051,13 @@ function showChanges() {
         const label = fieldName(input)
         const value = document.createElement('span')
         value.className = 'change-value'
-        value.textContent = `${label}: ${input.defaultValue} -> ${input.value}`
+        value.textContent = t('{field}: {from} -> {to}', { field: label, from: input.defaultValue, to: input.value })
         const button = Object.assign(document.createElement('button'), {
           type: 'button',
           className: 'change-reset',
-          textContent: 'Reset',
+          textContent: t('Reset'),
         })
-        button.ariaLabel = `Reset ${label}`
+        button.ariaLabel = t('Reset {field}', { field: label })
         // The list is rebuilt, so focus goes to the row that took this one's place (or Close)
         button.addEventListener('click', () => {
           setInput(input, input.defaultValue)
@@ -1034,7 +1078,7 @@ function showChanges() {
 function showIssues() {
   const invalid = [...form.querySelectorAll<HTMLInputElement>(':invalid')].filter((input) => input.willValidate)
   issuesButton.hidden = invalid.length === 0
-  issuesButton.textContent = `Issues (${invalid.length})`
+  issuesButton.textContent = t('Issues ({n})', { n: invalid.length })
   if (!invalid.length) {
     issuesList.hidden = true
     issuesButton.ariaExpanded = 'false'
@@ -1046,7 +1090,7 @@ function showIssues() {
       const button = Object.assign(document.createElement('button'), {
         type: 'button',
         className: 'issue-entry',
-        textContent: `${label}: ${input.validationMessage}`,
+        textContent: t('{field}: {problem}', { field: label, problem: input.validationMessage }),
       })
       button.addEventListener('click', () => {
         issuesList.hidden = true
@@ -1122,7 +1166,7 @@ form.addEventListener('submit', (e) => {
     unsaved = false
     setTimeout(() => URL.revokeObjectURL(a.href))
   } catch (err) {
-    status.textContent = `Could not save: ${err instanceof Error ? err.message : err}`
+    status.textContent = t('Could not save: {reason}', { reason: err instanceof Error ? err.message : String(err) })
   }
 })
 
@@ -1153,12 +1197,12 @@ if (import.meta.env.DEV) {
 async function saveLocal(name: string, bytes: Uint8Array<ArrayBuffer>) {
   const res = await fetch(`/__saves/${encodeURIComponent(name)}`, { method: 'PUT', body: new Blob([bytes]) })
   if (!res.ok) {
-    status.textContent = `Could not save: ${await res.text()}`
+    status.textContent = t('Could not save: {reason}', { reason: await res.text() })
     return
   }
   const { path, backup } = await res.json()
   // The file now holds what the form shows, so nothing differs from it any more
   for (const input of [nameInput, ...inputs]) input.defaultValue = input.value
   unsaved = showChanges()
-  status.textContent = `Saved over ${path} (the original is in ${backup})`
+  status.textContent = t('Saved over {path} (the original is in {backup})', { path, backup })
 }
