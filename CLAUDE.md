@@ -22,6 +22,7 @@ pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves the las
 pnpm e2e -g 'Equipment'  # a single e2e test by name
 scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
 node scripts/watch-save.ts <save>  # copy each new version of a save into gitignored save-history/ while playing
+node scripts/diff-saves.ts save-history/  # what changed between consecutive saves (or <a> <b>); unlabelled bytes are unknown
 ```
 
 First Playwright run: `pnpm exec playwright install chromium`.
@@ -117,9 +118,13 @@ outside the game go in an `edited/` folder, which it skips):
   the position stays), `story.json` (the 388 story points: progress is one big-endian u16 at 0xEBC that the map scripts
   set with `09 08 00 <u16>` and test as ranges; each point with the rooms that set it and, for 144, the guide's words).
 - `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
+- `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
+  optional fights), one bit each from 0x1004, parsed once from `dump/other_steam_save_guide.txt`. The guide numbers
+  bits 1-8 from the high bit (bit n is `1 << (8 - n)`, checked against a playthrough). Only `scripts/diff-saves.ts`
+  uses it so far.
 
 Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
-`dump/internet_guides/other_steam_save_guide.txt`; release-era GameFAQs guides beside it). Known deviations from the guide: Tio's current
+`dump/other_steam_save_guide.txt`). Known deviations from the guide: Tio's current
 exp is 0x4CC (not 0x3CC), and each character's equipped skill books start at +0x4D (a byte later than it says). Open
 questions about the data, and things to try in game, are in TODO.md.
 

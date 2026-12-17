@@ -49,7 +49,8 @@
       save has collected and what's still out there (a checklist for completionists, and a way to re-open a missed or
       one-time chest). Parse the guide into JSON once (third-party data: credit it), or better, find the flags in the
       map scripts (slot 19 placed objects next to the save point's kind 6?) to get every chest with its room and contents.
-      Bit order: check whether the guide's "bit 1" is the low bit against a save before and after opening one chest.
+      Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path. Parsed into `src/flags.json`
+      (with the guide's 15 optional boss flags); `scripts/diff-saves.ts` names them. Still to do: the editor window.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
 - [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.

@@ -1,0 +1,2342 @@
+[
+  {
+    "offset": 4100,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Wound Salve (Witt Forest Path)"
+  },
+  {
+    "offset": 4100,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Poison Antidote (Witt Forest Path)"
+  },
+  {
+    "offset": 4100,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Blizzard Charm (Witt Forest Path)"
+  },
+  {
+    "offset": 4100,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Treasure Chest (Witt Forest Path)"
+  },
+  {
+    "offset": 4101,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Medicinal Herb (The Black Forest, 1)"
+  },
+  {
+    "offset": 4101,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Myriad Power Nut (The Black Forest, 2)"
+  },
+  {
+    "offset": 4101,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "50 Gold (The Black Forest, 2)"
+  },
+  {
+    "offset": 4102,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Wind charm (Garmia Tower, 1st Floor)"
+  },
+  {
+    "offset": 4102,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Wound Salve (Garmia Tower, 1st Floor)"
+  },
+  {
+    "offset": 4102,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Hand Grenade (Garmia Tower, 1st Floor)"
+  },
+  {
+    "offset": 4103,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "50 Gold (Garmia Tower, 2nd Floor)"
+  },
+  {
+    "offset": 4103,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Wound Salve (Garmia Tower, 3rd Floor)"
+  },
+  {
+    "offset": 4103,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "150 Gold (Garmia Tower, 3rd Floor)"
+  },
+  {
+    "offset": 4106,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Poison Antidote (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4106,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Muscle Mushroom (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4106,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Mushroom Cloud (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4106,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Goblin Toadstool (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4106,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "50 Gold (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4107,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "50 Gold (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4107,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "50 Gold (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4107,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "50 Gold (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4107,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "150 Gold (Inor Mountains, 1)"
+  },
+  {
+    "offset": 4107,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Climbing Hat (Inor Mountains, 2)"
+  },
+  {
+    "offset": 4107,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Treasure Chest (Inor Mountains, 2)"
+  },
+  {
+    "offset": 4107,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "50 Gold (Inor Mountains, 2)"
+  },
+  {
+    "offset": 4107,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "50 Gold (Inor Mountains, 2)"
+  },
+  {
+    "offset": 4108,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "150 Gold (Inor Mountains, 2)"
+  },
+  {
+    "offset": 4112,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Sleep charm (Durham Cave, 1)"
+  },
+  {
+    "offset": 4112,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Firebomb (Durham Cave, 1)"
+  },
+  {
+    "offset": 4112,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Yomi's Elixir (Durham Cave, 1)"
+  },
+  {
+    "offset": 4113,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Medicinal Herb (Durham Cave, 1)"
+  },
+  {
+    "offset": 4113,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Medicinal Herb (Durham Cave, 1)"
+  },
+  {
+    "offset": 4113,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "100 Gold (Durham Cave, 1)"
+  },
+  {
+    "offset": 4113,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Stone Head (Durham Cave, 2)"
+  },
+  {
+    "offset": 4113,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Calming Harp (Durham Cave, 2)"
+  },
+  {
+    "offset": 4113,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Medicinal Herb (Durham Cave, 2)"
+  },
+  {
+    "offset": 4113,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Torte's Reedpipe (Durham Cave, 2)"
+  },
+  {
+    "offset": 4113,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "100 Gold (Durham Cave, 2)"
+  },
+  {
+    "offset": 4114,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "300 Gold (Durham Cave, 2)"
+  },
+  {
+    "offset": 4114,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Poff Nut (Durham Cave, 1)"
+  },
+  {
+    "offset": 4114,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Poff Nut (Durham Cave, 2)"
+  },
+  {
+    "offset": 4118,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Dash Shoes (Baked Plains, 1)"
+  },
+  {
+    "offset": 4119,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Seed of Running (Baked Plains, 1)"
+  },
+  {
+    "offset": 4119,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Seed of Psyche (Baked Plains, 1)"
+  },
+  {
+    "offset": 4119,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "200 Gold (Baked Plains, 1)"
+  },
+  {
+    "offset": 4119,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "200 Gold (Baked Plains, 1)"
+  },
+  {
+    "offset": 4119,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "600 Gold (Baked Plains, 1)"
+  },
+  {
+    "offset": 4119,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "600 Gold (Baked Plains, 1)"
+  },
+  {
+    "offset": 4119,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Treasure Chest (Baked Plains, 2)"
+  },
+  {
+    "offset": 4119,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Seed of Defense (Baked Plains, 2)"
+  },
+  {
+    "offset": 4120,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Seed of Magic (Baked Plains, 2)"
+  },
+  {
+    "offset": 4120,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Seed of Swift (Baked Plains, 2)"
+  },
+  {
+    "offset": 4120,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Seed of Power (Baked Plains, 2)"
+  },
+  {
+    "offset": 4120,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "200 Gold (Baked Plains, 2)"
+  },
+  {
+    "offset": 4120,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "200 Gold (Baked Plains, 2)"
+  },
+  {
+    "offset": 4120,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "600 Gold (Baked Plains, 2)"
+  },
+  {
+    "offset": 4120,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Shell Armor (Baked Plains, 3)"
+  },
+  {
+    "offset": 4120,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Swiftness Nut (Baked Plains, 3)"
+  },
+  {
+    "offset": 4121,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "200 Gold (Baked Plains, 3)"
+  },
+  {
+    "offset": 4121,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Poff Nut (Baked Plains, 2)"
+  },
+  {
+    "offset": 4125,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Reflection Ring (Liligue Cave, 1)"
+  },
+  {
+    "offset": 4125,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Mogay Bomb (Liligue Cave, 1)"
+  },
+  {
+    "offset": 4125,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Healing Herb (Liligue Cave, 1)"
+  },
+  {
+    "offset": 4125,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Purifying Herb (Liligue Cave, 1)"
+  },
+  {
+    "offset": 4125,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Mogay Bomb (Liligue Cave, 1)"
+  },
+  {
+    "offset": 4125,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "200 Gold (Liligue Cave, 1)"
+  },
+  {
+    "offset": 4125,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "1 200 Gold (Liligue Cave, 1)"
+  },
+  {
+    "offset": 4126,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Bond of Trust (Liligue Cave, 2)"
+  },
+  {
+    "offset": 4126,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Confusion Charm (Liligue Cave, 2)"
+  },
+  {
+    "offset": 4126,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Treasure Chest (Liligue Cave, 2)"
+  },
+  {
+    "offset": 4126,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "400 Gold (Liligue Cave, 2)"
+  },
+  {
+    "offset": 4126,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1 200 Gold (Liligue Cave, 2)"
+  },
+  {
+    "offset": 4126,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Treasure Chest (Liligue Cave, Caverns)"
+  },
+  {
+    "offset": 4126,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Poff Nut (Liligue Cave, 2)"
+  },
+  {
+    "offset": 4131,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Lumir Flower (Lumir Forest, Crash Site)"
+  },
+  {
+    "offset": 4131,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "400 Gold (Lumir Forest, Crash Site)"
+  },
+  {
+    "offset": 4131,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Treasure Chest (Lumir Forest)"
+  },
+  {
+    "offset": 4131,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Insecticide Bomb (Lumir Forest)"
+  },
+  {
+    "offset": 4131,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Blueberry (Lumir Forest)"
+  },
+  {
+    "offset": 4132,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "400 Gold (Lumir Forest)"
+  },
+  {
+    "offset": 4132,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "400 Gold (Lumir Forest)"
+  },
+  {
+    "offset": 4132,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "1 200 Gold (Lumir Forest)"
+  },
+  {
+    "offset": 4132,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "1 200 Gold (Lumir Forest)"
+  },
+  {
+    "offset": 4132,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Odd Wooden Clogs (Lumir Forest, Cavern 1)"
+  },
+  {
+    "offset": 4132,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Lumir Flower (Lumir Forest, Cavern 1)"
+  },
+  {
+    "offset": 4132,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "400 Gold (Lumir Forest, Cavern 1)"
+  },
+  {
+    "offset": 4132,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "400 Gold (Lumir Forest, Cavern 1)"
+  },
+  {
+    "offset": 4133,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "1 200 Gold (Lumir Forest, Cavern 1)"
+  },
+  {
+    "offset": 4133,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Oracle's Staff (Lumir Forest, Cavern 2)"
+  },
+  {
+    "offset": 4133,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Insecticide Bomb (Lumir Forest, Cavern 2)"
+  },
+  {
+    "offset": 4133,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "400 Gold (Lumir Forest, Cavern 2)"
+  },
+  {
+    "offset": 4133,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1 200 Gold (Lumir Forest, Cavern 2)"
+  },
+  {
+    "offset": 4137,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Wing Boots (Mysterious Fissure, Underground)"
+  },
+  {
+    "offset": 4137,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Raincoat (Mysterious Fissure, Underground)"
+  },
+  {
+    "offset": 4137,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Bone Harp (Mysterious Fissure, Underground)"
+  },
+  {
+    "offset": 4138,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Purifying Herb (Mysterious Fissure, Underground)"
+  },
+  {
+    "offset": 4138,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "500 Gold (Mysterious Fissure, Underground)"
+  },
+  {
+    "offset": 4138,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "1 500 Gold (Mysterious Fissure, Underground)"
+  },
+  {
+    "offset": 4138,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Red Shoes (Aira's Space, 1)"
+  },
+  {
+    "offset": 4138,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Silver Feather (Aira's Space, 1)"
+  },
+  {
+    "offset": 4138,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Yomi's Elixir (Aira's Space, 1)"
+  },
+  {
+    "offset": 4138,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "500 Gold (Aira's Space, 1)"
+  },
+  {
+    "offset": 4138,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "500 Gold (Aira's Space, 1)"
+  },
+  {
+    "offset": 4139,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "1 500 Gold (Aira's Space, 1)"
+  },
+  {
+    "offset": 4139,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Moebius Ring (Aira's Space, 2)"
+  },
+  {
+    "offset": 4139,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Treasure Chest (Aira's Space, 2)"
+  },
+  {
+    "offset": 4139,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Battle Manicure (Aira's Space, 2)"
+  },
+  {
+    "offset": 4139,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "500 Gold (Aira's Space, 2)"
+  },
+  {
+    "offset": 4139,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "500 Gold (Aira's Space, 2)"
+  },
+  {
+    "offset": 4139,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "1 500 Gold (Aira's Space, 2)"
+  },
+  {
+    "offset": 4143,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Lion Field Garb (St. Heim Mountains, Base)"
+  },
+  {
+    "offset": 4144,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Guard Mushroom (St. Heim Mountains, Base)"
+  },
+  {
+    "offset": 4144,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Seed of Life (St. Heim Mountains, Base)"
+  },
+  {
+    "offset": 4144,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Base)"
+  },
+  {
+    "offset": 4144,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "1 500 Gold (St. Heim Mountains, Base)"
+  },
+  {
+    "offset": 4144,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Dragonslayer Axe (St. Heim Mountains, Halfway Up)"
+  },
+  {
+    "offset": 4144,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Holy Wound Salve (St. Heim Mountains, Halfway Up)"
+  },
+  {
+    "offset": 4144,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Seed of Spells (St. Heim Mountains, Halfway Up)"
+  },
+  {
+    "offset": 4144,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Halfway Up)"
+  },
+  {
+    "offset": 4145,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Halfway Up)"
+  },
+  {
+    "offset": 4145,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "1 500 Gold (St. Heim Mountains, Halfway Up)"
+  },
+  {
+    "offset": 4145,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Mach Boots (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4145,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Yomi's Elixir (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4145,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Mogay Bomb (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4145,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Scattering Stone (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4145,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Scroll of Alheal (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4145,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4146,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4146,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4146,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "1 500 Gold (St. Heim Mountains, Caverns)"
+  },
+  {
+    "offset": 4146,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Treasure Chest (St. Heim Mountains, Waterfall)"
+  },
+  {
+    "offset": 4146,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Poisoned Knife (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4146,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Bravery Bandana (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4146,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Holy Wound Salve (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4146,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Magic Blessing (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4147,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Seed of Moves (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4147,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4147,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4147,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "500 Gold (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4147,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1 500 Gold (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4147,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Poff Nut (St. Heim Mountains, Pilgrim Road)"
+  },
+  {
+    "offset": 4150,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Thunder Ring (Raul Hills, 1)"
+  },
+  {
+    "offset": 4150,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Buster Flail (Raul Hills, 1)"
+  },
+  {
+    "offset": 4150,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Black Quartz Helm (Raul Hills, 1)"
+  },
+  {
+    "offset": 4150,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Earthen Cuirass (Raul Hills, 1)"
+  },
+  {
+    "offset": 4150,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Seed of Life (Raul Hills, 1)"
+  },
+  {
+    "offset": 4150,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Exhaustion Nut (Raul Hills, 1)"
+  },
+  {
+    "offset": 4150,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "1 500 Gold (Raul Hills, 1)"
+  },
+  {
+    "offset": 4151,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Golden Nut (Raul Hills, 1)"
+  },
+  {
+    "offset": 4151,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "500 Gold (Raul Hills, 1)"
+  },
+  {
+    "offset": 4151,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "500 Gold (Raul Hills, 1)"
+  },
+  {
+    "offset": 4151,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "1 500 Gold (Raul Hills, 1)"
+  },
+  {
+    "offset": 4151,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1 500 Gold (Raul Hills, 1)"
+  },
+  {
+    "offset": 4151,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Treasure Chest (Raul Hills, 2)"
+  },
+  {
+    "offset": 4151,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Golden Nut (Raul Hills, 2)"
+  },
+  {
+    "offset": 4151,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Weakness Nut (Raul Hills, 2)"
+  },
+  {
+    "offset": 4152,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Seed of Psyche (Raul Hills, 2)"
+  },
+  {
+    "offset": 4152,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Seed of Magic (Raul Hills, 2)"
+  },
+  {
+    "offset": 4152,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Golden Nut (Raul Hills, 2)"
+  },
+  {
+    "offset": 4152,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Patience Nut (Raul Hills, 2)"
+  },
+  {
+    "offset": 4152,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Golden Nut (Raul Hills, 2)"
+  },
+  {
+    "offset": 4152,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Revival Gem (Raul Hills, 2)"
+  },
+  {
+    "offset": 4152,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Seed of Power (Raul Hills, 2)"
+  },
+  {
+    "offset": 4152,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Myriad Power Nut (Raul Hills, 2)"
+  },
+  {
+    "offset": 4153,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Seed of Life (Raul Hills, 2)"
+  },
+  {
+    "offset": 4153,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Golden Nut (Raul Hills, 2)"
+  },
+  {
+    "offset": 4153,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Seed of Defense (Raul Hills, 2)"
+  },
+  {
+    "offset": 4156,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Lightning Tiara (Cyrum Castle, Secret Passage)"
+  },
+  {
+    "offset": 4156,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Magical Brace (Cyrum Castle, Secret Passage)"
+  },
+  {
+    "offset": 4156,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Silver Feather (Cyrum Castle, Secret Passage)"
+  },
+  {
+    "offset": 4156,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Electrum Stone (Cyrum Castle, Secret Passage)"
+  },
+  {
+    "offset": 4156,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Move Blessing (Cyrum Castle, Secret Passage)"
+  },
+  {
+    "offset": 4157,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "700 Gold (Cyrum Castle, Secret Passage)"
+  },
+  {
+    "offset": 4157,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "2 100 Gold (Cyrum Castle, Secret Passage)"
+  },
+  {
+    "offset": 4162,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Soul Eater (Underground Plant, 1)"
+  },
+  {
+    "offset": 4162,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Paralysis Salve (Underground Plant, 1)"
+  },
+  {
+    "offset": 4162,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Icefang Stone (Underground Plant, 1)"
+  },
+  {
+    "offset": 4163,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Mana Harp (Underground Plant, 1)"
+  },
+  {
+    "offset": 4163,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Move Blessing (Underground Plant, 1)"
+  },
+  {
+    "offset": 4163,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "700 Gold (Underground Plant, 1)"
+  },
+  {
+    "offset": 4163,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "700 Gold (Underground Plant, 1)"
+  },
+  {
+    "offset": 4163,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "2 100 Gold (Underground Plant, 1)"
+  },
+  {
+    "offset": 4163,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Revival Gem (Underground Plant, 2)"
+  },
+  {
+    "offset": 4163,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Forbear Necklace (Underground Plant, 2)"
+  },
+  {
+    "offset": 4163,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Fine Broadsword (Underground Plant, 2)"
+  },
+  {
+    "offset": 4164,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Paralysis Salve (Underground Plant, 2)"
+  },
+  {
+    "offset": 4164,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Flame Stone (Underground Plant, 2)"
+  },
+  {
+    "offset": 4164,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Miracle Elixir (Underground Plant, 2)"
+  },
+  {
+    "offset": 4164,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Dynamite (Underground Plant, 2)"
+  },
+  {
+    "offset": 4164,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "700 Gold (Underground Plant, 2)"
+  },
+  {
+    "offset": 4164,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "700 Gold (Underground Plant, 2)"
+  },
+  {
+    "offset": 4164,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "700 Gold (Underground Plant, 2)"
+  },
+  {
+    "offset": 4164,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "2 100 Gold (Underground Plant, 2)"
+  },
+  {
+    "offset": 4165,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "2 100 Gold (Underground Plant, 2)"
+  },
+  {
+    "offset": 4165,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Warp Shoes (Underground Plant, 3)"
+  },
+  {
+    "offset": 4165,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Holy Wound Salve (Underground Plant, 3)"
+  },
+  {
+    "offset": 4165,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "700 Gold (Underground Plant, 3)"
+  },
+  {
+    "offset": 4165,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "2 100 Gold (Underground Plant, 3)"
+  },
+  {
+    "offset": 4168,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Treasure Chest (Ceceile Reef, 1)"
+  },
+  {
+    "offset": 4169,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Dragonfly Slayer (Ceceile Reef, 1)"
+  },
+  {
+    "offset": 4169,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Scroll of Alheal (Ceceile Reef, 1)"
+  },
+  {
+    "offset": 4169,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Gale Stone (Ceceile Reef, 1)"
+  },
+  {
+    "offset": 4169,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "1000 Gold (Ceceile Reef, 1)"
+  },
+  {
+    "offset": 4169,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1000 Gold (Ceceile Reef, 1)"
+  },
+  {
+    "offset": 4169,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Lullaby Staff (Ceceile Reef, 2)"
+  },
+  {
+    "offset": 4169,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Coral Necklace (Ceceile Reef, 2)"
+  },
+  {
+    "offset": 4169,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Mermaid Harp (Ceceile Reef, 2)"
+  },
+  {
+    "offset": 4170,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Electrum Stone (Ceceile Reef, 2)"
+  },
+  {
+    "offset": 4170,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "1 000 Gold (Ceceile Reef, 2)"
+  },
+  {
+    "offset": 4170,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "3 000 Gold (Ceceile Reef, 2)"
+  },
+  {
+    "offset": 4170,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Healing Fruit (Ceceile Reef, 1)"
+  },
+  {
+    "offset": 4175,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Double Moon (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4175,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Mars Talisman (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4175,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Grail Fruit (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4175,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Potion of Azure (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4175,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Healing Fruit (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4175,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Makibishi (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4175,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Face Paint (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4176,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "1 000 Gold (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4176,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "1 000 Gold (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4176,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "3 000 Gold (Grail Mountain Road, 1)"
+  },
+  {
+    "offset": 4176,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Treasure Chest (Grail Mountain Road, 2)"
+  },
+  {
+    "offset": 4176,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Dark Armor (Grail Mountain Road, 2)"
+  },
+  {
+    "offset": 4176,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Grail Fruit (Grail Mountain Road, 2)"
+  },
+  {
+    "offset": 4176,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Dynamite (Grail Mountain Road, 2)"
+  },
+  {
+    "offset": 4176,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "1 000 Gold (Grail Mountain Road, 2)"
+  },
+  {
+    "offset": 4177,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "3 000 Gold (Grail Mountain Road, 2)"
+  },
+  {
+    "offset": 4177,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Fairy Ribbon (Grail Mountain Road, 3)"
+  },
+  {
+    "offset": 4177,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Grail Fruit (Grail Mountain Road, 3)"
+  },
+  {
+    "offset": 4177,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Gold Feather (Grail Mountain Road, 3)"
+  },
+  {
+    "offset": 4177,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1 000 Gold (Grail Mountain Road, 3)"
+  },
+  {
+    "offset": 4181,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Aromatic Root (Ghoss Forest West, 1)"
+  },
+  {
+    "offset": 4181,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Sylph's Robe (Ghoss Forest West, 1)"
+  },
+  {
+    "offset": 4181,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Healing Incense (Ghoss Forest West, 1)"
+  },
+  {
+    "offset": 4181,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "3 000 Gold (Ghoss Forest West, 1)"
+  },
+  {
+    "offset": 4181,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Divine Talisman (Ghoss Forest West, 2)"
+  },
+  {
+    "offset": 4182,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Baobab Fruit (Ghoss Forest West, 2)"
+  },
+  {
+    "offset": 4182,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Super Mogay Bomb (Ghoss Forest West, 2)"
+  },
+  {
+    "offset": 4182,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Quake Stone (Ghoss Forest West, 2)"
+  },
+  {
+    "offset": 4182,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "1 000 Gold (Ghoss Forest West, 2)"
+  },
+  {
+    "offset": 4182,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Revival Gem (Ghoss Forest East, 1)"
+  },
+  {
+    "offset": 4182,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Wolf Boots (Ghoss Forest East, 1)"
+  },
+  {
+    "offset": 4182,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Yomi's Elixir (Ghoss Forest East, 1)"
+  },
+  {
+    "offset": 4182,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Smelling Salts (Ghoss Forest East, 1)"
+  },
+  {
+    "offset": 4183,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "1 000 Gold (Ghoss Forest East, 1)"
+  },
+  {
+    "offset": 4183,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "3 000 Gold (Ghoss Forest East, 1)"
+  },
+  {
+    "offset": 4183,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Dragon Scales (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4183,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Black Belt (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4183,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Seed of Spells (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4183,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Seed of Running (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4183,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Baobab Fruit (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4183,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Red Goblin Toad (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4184,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Speed Mushroom (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4184,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Runner Mushroom (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4184,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Vaccine (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4184,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "1 000 Gold (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4184,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1 000 Gold (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4184,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "3 000 Gold (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4184,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "3 000 Gold (Ghoss Forest East, 2)"
+  },
+  {
+    "offset": 4187,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Treasure Chest (The Great Rift, 1)"
+  },
+  {
+    "offset": 4187,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Healing Fruit (The Great Rift, 1)"
+  },
+  {
+    "offset": 4187,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Magic Blessing (The Great Rift, 1)"
+  },
+  {
+    "offset": 4188,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Vaccine (The Great Rift, 1)"
+  },
+  {
+    "offset": 4188,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "3 600 Gold (The Great Rift, 1)"
+  },
+  {
+    "offset": 4188,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Demon's Tears (The Great Rift, 2)"
+  },
+  {
+    "offset": 4188,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Discus (The Great Rift, 2)"
+  },
+  {
+    "offset": 4188,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Seed of Swift (The Great Rift, 2)"
+  },
+  {
+    "offset": 4188,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Healing Fruit (The Great Rift, 2)"
+  },
+  {
+    "offset": 4188,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Healing Incense (The Great Rift, 2)"
+  },
+  {
+    "offset": 4189,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Blessing Scroll (The Great Rift, 2)"
+  },
+  {
+    "offset": 4189,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "1 200 Gold (The Great Rift, 2)"
+  },
+  {
+    "offset": 4189,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Energy Ring (The Great Rift, 2)"
+  },
+  {
+    "offset": 4189,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Serpentine (The Great Rift, 2)"
+  },
+  {
+    "offset": 4189,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1 200 Gold (The Great Rift, 2)"
+  },
+  {
+    "offset": 4189,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "1 200 Gold (The Great Rift, 2)"
+  },
+  {
+    "offset": 4193,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Treasure Chest (Demon's Law)"
+  },
+  {
+    "offset": 4194,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Exorcism Bow (Demon's Law)"
+  },
+  {
+    "offset": 4194,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Halo Armor (Demon's Law)"
+  },
+  {
+    "offset": 4194,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Hero's Elixir (Demon's Law)"
+  },
+  {
+    "offset": 4194,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Mystic Potion (Demon's Law)"
+  },
+  {
+    "offset": 4194,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "1 200 Gold (Demon's Law)"
+  },
+  {
+    "offset": 4194,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "3 600 Gold (Demon's Law)"
+  },
+  {
+    "offset": 4200,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Treasure Chest (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4200,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Treasure Chest (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4200,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Silence Lute (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4200,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Magical Medicine (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4200,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Panacea (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4200,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Thor Stone (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4200,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "1 500 Gold (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4201,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "1 500 Gold (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4201,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "4 500 Gold (Valmar's Body, Tentacle Passage)"
+  },
+  {
+    "offset": 4201,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Sage's Hat (Valmar's Body, Vein Passage)"
+  },
+  {
+    "offset": 4201,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Ninja Clothes (Valmar's Body, Vein Passage)"
+  },
+  {
+    "offset": 4201,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Revival Gem (Valmar's Body, Vein Passage)"
+  },
+  {
+    "offset": 4201,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Pretty Bracelet (Valmar's Body, Vein Passage)"
+  },
+  {
+    "offset": 4201,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Pretty Bracelet (Valmar's Body, Vein Passage)"
+  },
+  {
+    "offset": 4201,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Adamantine Helm (Valmar's Body, Artery Passage)"
+  },
+  {
+    "offset": 4202,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Fire Charm (Valmar's Body, Artery Passage)"
+  },
+  {
+    "offset": 4202,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Pretty Necklace (Valmar's Body, Artery Passage)"
+  },
+  {
+    "offset": 4202,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Pretty Bracelet (Valmar's Body, Artery Passage)"
+  },
+  {
+    "offset": 4202,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Pretty Bracelet (Valmar's Body, Artery Passage)"
+  },
+  {
+    "offset": 4206,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Treasure Chest (Valmar's Moon, 1)"
+  },
+  {
+    "offset": 4206,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Potion of Azure (Valmar's Moon, 1)"
+  },
+  {
+    "offset": 4206,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Thor Stone (Valmar's Moon, 1)"
+  },
+  {
+    "offset": 4206,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Silver Feather (Valmar's Moon, 1)"
+  },
+  {
+    "offset": 4206,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "2 000 Gold (Valmar's Moon, 1)"
+  },
+  {
+    "offset": 4207,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "6 000 Gold (Valmar's Moon, 1)"
+  },
+  {
+    "offset": 4207,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Treasure Chest (Valmar's Moon, 2)"
+  },
+  {
+    "offset": 4207,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Indigo Potion (Valmar's Moon, 2)"
+  },
+  {
+    "offset": 4207,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Panacea (Valmar's Moon, 2)"
+  },
+  {
+    "offset": 4207,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Demon Ash (Valmar's Moon, 2)"
+  },
+  {
+    "offset": 4207,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "2 000 Gold (Valmar's Moon, 2)"
+  },
+  {
+    "offset": 4207,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Treasure Chest (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4207,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Moonstone Armor (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4208,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Reflect Helm, (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4208,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Scarlet Potion (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4208,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Scarlet Potion (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4208,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Golden Potion (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4208,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "2 000 Gold (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4208,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "2 000 Gold (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4208,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "6 000 Gold (Valmar's Moon, 3)"
+  },
+  {
+    "offset": 4212,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Treasure Chest (Birthplace of the Gods, 1)"
+  },
+  {
+    "offset": 4212,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Hero's Cuirass (Birthplace of the Gods, 1)"
+  },
+  {
+    "offset": 4212,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Flame Stone (Birthplace of the Gods, 1)"
+  },
+  {
+    "offset": 4213,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "2 500 Gold (Birthplace of the Gods, 1)"
+  },
+  {
+    "offset": 4213,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Sun Robe (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4213,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Holy Crown (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4213,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Illusion Bandana (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4213,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Hyper Mogay Bomb (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4213,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Quake Stone (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4213,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Hero's Elixir (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4213,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Scarlet Potion (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4214,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Treasure Chest (Birthplace of the Gods, 3)"
+  },
+  {
+    "offset": 4214,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Valkyrie Dress (Birthplace of the Gods, 3)"
+  },
+  {
+    "offset": 4214,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Angel's Ring (Birthplace of the Gods, 3)"
+  },
+  {
+    "offset": 4214,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Panacea (Birthplace of the Gods, 3)"
+  },
+  {
+    "offset": 4214,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "2 500 Gold (Birthplace of the Gods, 3)"
+  },
+  {
+    "offset": 4214,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Missanga (Cyrum Kingdom, South)"
+  },
+  {
+    "offset": 4214,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "7 500 Gold (Birthplace of the Gods, 1)"
+  },
+  {
+    "offset": 4215,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Mystic Potion (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4215,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Gold Feather (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4215,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Indigo Potion (Birthplace of the Gods, 3)"
+  },
+  {
+    "offset": 4215,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Gale Stone (Birthplace of the Gods, 3)"
+  },
+  {
+    "offset": 4218,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Treasure Chest (New Valmar, 1)"
+  },
+  {
+    "offset": 4219,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Dirk (New Valmar, 1)"
+  },
+  {
+    "offset": 4219,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Potion of Azure (New Valmar, 1)"
+  },
+  {
+    "offset": 4219,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "All-Around Seed (New Valmar, 1)"
+  },
+  {
+    "offset": 4219,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "3 000 Gold (New Valmar, 1)"
+  },
+  {
+    "offset": 4219,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "God of War Helm (New Valmar, 2)"
+  },
+  {
+    "offset": 4219,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Holy Ghost Staff (New Valmar, 2)"
+  },
+  {
+    "offset": 4219,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Holy Sword Armor (New Valmar, 2)"
+  },
+  {
+    "offset": 4219,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Yomi's Elixir (New Valmar, 2)"
+  },
+  {
+    "offset": 4220,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Mystic Potion (New Valmar, 2)"
+  },
+  {
+    "offset": 4220,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Indigo Potion (New Valmar, 2)"
+  },
+  {
+    "offset": 4220,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Scattering Stone (New Valmar, 2)"
+  },
+  {
+    "offset": 4220,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "3 000 Gold (New Valmar, 2)"
+  },
+  {
+    "offset": 4220,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "9 000 Gold (New Valmar, 2)"
+  },
+  {
+    "offset": 4220,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Treasure Chest (New Valmar, 3)"
+  },
+  {
+    "offset": 4220,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Treasure Chest (New Valmar, 3)"
+  },
+  {
+    "offset": 4220,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Golden Potion (New Valmar, 3)"
+  },
+  {
+    "offset": 4221,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Omnipotent Seed (New Valmar, 3)"
+  },
+  {
+    "offset": 4221,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Yomi's Elixir (New Valmar, 2)"
+  },
+  {
+    "offset": 4221,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Mystic Potion (New Valmar, 3)"
+  },
+  {
+    "offset": 4225,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Zero Broadsword (Raul Hills, 1 - Revisit)"
+  },
+  {
+    "offset": 4225,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Useless Staff (Raul Hills, 1 - Revisit)"
+  },
+  {
+    "offset": 4225,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Dull Knife (Raul Hills, 1 - Revisit)"
+  },
+  {
+    "offset": 4225,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Rusty Hoop (Raul Hills, 1 - Revisit)"
+  },
+  {
+    "offset": 4225,
+    "mask": 4,
+    "kind": "pickup",
+    "name": "Sonic Belt (Raul Hills, 1 - Death Maze)"
+  },
+  {
+    "offset": 4225,
+    "mask": 2,
+    "kind": "pickup",
+    "name": "Energy Charm (Raul Hills, 1 - Death Maze)"
+  },
+  {
+    "offset": 4225,
+    "mask": 1,
+    "kind": "pickup",
+    "name": "Demon Necklace (Raul Hills, 1 - Death Maze)"
+  },
+  {
+    "offset": 4226,
+    "mask": 128,
+    "kind": "pickup",
+    "name": "Fairy Egg (Raul Hills, 1 - Death Maze)"
+  },
+  {
+    "offset": 4226,
+    "mask": 64,
+    "kind": "pickup",
+    "name": "Astral Miracle (Raul Hills, 1 - Death Maze)"
+  },
+  {
+    "offset": 4226,
+    "mask": 32,
+    "kind": "pickup",
+    "name": "Soul of a Hero (Raul Hills, 1 - Death Maze)"
+  },
+  {
+    "offset": 4226,
+    "mask": 16,
+    "kind": "pickup",
+    "name": "Platinum Feather (Raul Hills, 1 - Death Maze)"
+  },
+  {
+    "offset": 4226,
+    "mask": 8,
+    "kind": "pickup",
+    "name": "Lore of Magic (Raul Hills, 1 - Death Maze)"
+  },
+  {
+    "offset": 4301,
+    "mask": 8,
+    "kind": "boss",
+    "name": "Leck Guarder (Demon's Law)"
+  },
+  {
+    "offset": 4301,
+    "mask": 4,
+    "kind": "boss",
+    "name": "2x Naga Queen (Demon's Law)"
+  },
+  {
+    "offset": 4302,
+    "mask": 32,
+    "kind": "boss",
+    "name": "Valmar Fly (Valmar's Moon, Surface)"
+  },
+  {
+    "offset": 4302,
+    "mask": 16,
+    "kind": "boss",
+    "name": "Valmar Young (Valmar's Moon, Surface)"
+  },
+  {
+    "offset": 4302,
+    "mask": 8,
+    "kind": "boss",
+    "name": "2x Valmar Young (Valmar's Moon, Surface)"
+  },
+  {
+    "offset": 4302,
+    "mask": 4,
+    "kind": "boss",
+    "name": "2x Guardian (Birthplace of the Gods, 2)"
+  },
+  {
+    "offset": 4303,
+    "mask": 2,
+    "kind": "boss",
+    "name": "2x Dual Fist (Birthplace of the Gods, 3)"
+  },
+  {
+    "offset": 4303,
+    "mask": 1,
+    "kind": "boss",
+    "name": "Valmar Magna (New Valmar, 1)"
+  },
+  {
+    "offset": 4303,
+    "mask": 128,
+    "kind": "boss",
+    "name": "2x Valmar Magna (New Valmar, 3)"
+  },
+  {
+    "offset": 4303,
+    "mask": 4,
+    "kind": "boss",
+    "name": "Approached Crimson Tails (Ceceile Reef, 2)"
+  },
+  {
+    "offset": 4304,
+    "mask": 1,
+    "kind": "boss",
+    "name": "Approached Valmar,s Tongue (New Valmar, Room of Chaos)"
+  },
+  {
+    "offset": 4304,
+    "mask": 128,
+    "kind": "boss",
+    "name": "Approached Valmar's Eye (New Valmar, Room of Chaos)"
+  },
+  {
+    "offset": 4304,
+    "mask": 8,
+    "kind": "boss",
+    "name": "Valmar's Tongue (New Valmar, Room of Chaos)"
+  },
+  {
+    "offset": 4304,
+    "mask": 4,
+    "kind": "boss",
+    "name": "Valmar's Eye (New Valmar, Room of Chaos)"
+  },
+  {
+    "offset": 4305,
+    "mask": 2,
+    "kind": "boss",
+    "name": "Valmar's Heart (New Valmar, Room of Chaos)"
+  }
+]
