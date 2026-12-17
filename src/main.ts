@@ -735,7 +735,7 @@ const maxButton = (group: string) => {
     return [{ f, input: inputs[i], id }]
   })
   if (!targets.length) return []
-  const button = pickerButton('Max', () => {
+  const button = pickerButton('Max!', () => {
     for (const { f, input, id } of targets)
       if ((!f.extra || allItems.checked) && (!id || id.valueAsNumber)) setInput(input, String(limit(f, true)))
   })
@@ -743,21 +743,35 @@ const maxButton = (group: string) => {
   button.ariaLabel = `Max ${group}`
   return [button]
 }
-// Each character's Equipment, Moves, Skills and Max on one wrapping row
+// Each character's Equipment, then Moves and Skills on a row under it
 for (const [n, c] of CHARACTERS.entries()) {
   const group = form.querySelector(`fieldset[data-group="${c}"]`) as HTMLFieldSetElement
   const row = Object.assign(document.createElement('div'), { className: 'button-row' })
   row.append(
-    group.querySelector('.equip-open') as HTMLButtonElement,
     pickerButton('Moves', () => openSlots(`${c}'s moves`, c, 'Move', 'moves', n)),
     pickerButton('Skills', () => openSkills(c)),
-    ...maxButton(c),
   )
-  group.append(row)
+  group.append(group.querySelector('.equip-open') as HTMLButtonElement, row)
 }
-// Every other window with something to max (currency, books, eggs) gets the button at its foot
-for (const group of new Set(FIELDS.map(windowOf)))
-  if (!CHARACTERS.includes(group)) form.querySelector(`fieldset[data-group="${group}"]`)?.append(...maxButton(group))
+// Top right of every window, by its title: Max! where there is something to max, and Reset while anything in the
+// window differs from the loaded save (showChanges shows it). Reset puts the window's values back as Reset all does
+for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-group]')) {
+  const name = group.dataset.group ?? ''
+  const reset = pickerButton('Reset', () => {
+    for (const input of [nameInput, ...inputs]) if (group.contains(input)) input.value = input.defaultValue
+    refreshAll()
+    unsaved = showChanges()
+    // Reset hides itself, so focus stays in the window
+    group.querySelector<HTMLElement>('.window-actions button:not([hidden])')?.focus()
+  })
+  reset.classList.add('window-reset')
+  reset.hidden = true
+  reset.title = 'Everything in this window back as loaded'
+  reset.ariaLabel = `Reset ${name}`
+  const actions = Object.assign(document.createElement('div'), { className: 'window-actions' })
+  actions.append(reset, ...maxButton(name))
+  group.querySelector('legend')?.after(actions)
+}
 // Each egg's magic (18 spell slots) and each book's skills (6) from a button on its row. The row's inputs keep just the
 // item's name, which the label would otherwise take the button's into
 const rowButton = (group: string, item: string, text: string, onClick: () => void) => {
@@ -942,8 +956,11 @@ function showChanges() {
     if (label) changed.add(label)
   }
   for (const label of form.querySelectorAll('fieldset label')) label.classList.toggle('changed', changed.has(label))
-  for (const group of form.querySelectorAll('fieldset'))
+  for (const group of form.querySelectorAll('fieldset')) {
     group.classList.toggle('changed', group.querySelector('label.changed') !== null)
+    const reset = group.querySelector<HTMLButtonElement>('.window-reset')
+    if (reset) reset.hidden = !group.classList.contains('changed')
+  }
   downloadButton.classList.toggle('changed', changed.size > 0)
   downloadButton.toggleAttribute('data-own-text', changed.size > 0)
   resetButton.disabled = changed.size === 0

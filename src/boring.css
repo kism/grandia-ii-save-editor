@@ -252,7 +252,23 @@ fieldset.changed > legend {
   margin-top: 0.5em;
 }
 
-/* A character's Equipment, Moves, Skills and Max: one row, wrapping where the window is too narrow */
+/* A window's Reset and Max! (main.ts), at the right under its title */
+.window-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5em;
+}
+
+.window-actions .picker-open {
+  margin-top: 0;
+}
+
+/* .picker-open's display would show Reset while hidden */
+.window-actions .picker-open[hidden] {
+  display: none;
+}
+
+/* A character's Moves and Skills, under Equipment: one row, wrapping where the window is too narrow */
 .button-row {
   display: flex;
   flex-wrap: wrap;

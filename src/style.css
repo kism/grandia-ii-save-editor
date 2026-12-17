@@ -94,6 +94,8 @@ fieldset {
   /* A variable so bitmapText.ts can draw it too (see html.bitmap-text below) */
   --text-shadow: 2px 2px #000;
   text-shadow: var(--text-shadow);
+  /* For .window-actions */
+  position: relative;
 }
 
 #drop {
@@ -878,7 +880,7 @@ dialog.picker * {
   margin-right: 0;
 }
 
-/* A character's Equipment, Moves, Skills and Max: one row, wrapping where the window is too narrow */
+/* A character's Moves and Skills, under Equipment: one row, wrapping where the window is too narrow */
 .button-row {
   display: flex;
   flex-wrap: wrap;
@@ -891,6 +893,34 @@ dialog.picker * {
   flex: 1 1 auto;
   width: auto;
   margin-top: 0;
+}
+
+/* A window's Reset and Max! (main.ts), at the right of its title bar and centred on it: a 30px line, or the 48px
+   portrait's */
+.window-actions {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.window-actions .picker-open {
+  width: auto;
+  margin-top: 0;
+  padding: 0 0.25em;
+  line-height: 1;
+}
+
+fieldset:has(> legend[data-face]) > .window-actions {
+  height: 48px;
+}
+
+/* .picker-open's display would show Reset while hidden */
+.window-actions .picker-open[hidden] {
+  display: none;
 }
 
 /* An egg's Magic and a book's Skills, on its row between the name and the checkbox */

@@ -79,7 +79,8 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
   yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
   (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
   hidden rows in Eggs and Books, where each row has its picker button.
-- "Max" in each window sets everything there to the game's limit (always `gameMax`, even with Game rules off) through
+- Each window's title bar has, at the right, "Reset" (only while the window has changes; puts it back as loaded)
+  and "Max!", which sets everything there to the game's limit (always `gameMax`, even with Game rules off) through
   `setInput`, so the level/EXP link and change marks follow. Only fields with a `gameMax` count, so the item windows
   have none; it skips equipment, equipped skills and empty ability slots.
 - "Allow dangerous edits" (`#dangerous`, off by default) shows the Location and Story window (area, room, X/Y/Z,
