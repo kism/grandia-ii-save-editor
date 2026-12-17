@@ -1,15 +1,17 @@
-// Draws all text from the game font's glyph atlas (public/ui/Grandia24.*, scripts/extract-assets.py) on a canvas over
+// Draws all text from the game font's glyph atlases (public/ui/Grandia24*, scripts/extract-assets.py) on a canvas over
 // the page, so no browser smoothing or sub-pixel placement can soften it. The real text stays in the DOM in the
 // matching WOFF, made invisible with -webkit-text-fill-color, so selection, copy, find, screen readers and the caret
 // still work; each character is drawn where the browser laid out that invisible character.
 // Ported from subnet-calculator's src/bitmapText.ts, minus its Motif stipple and per-size atlases, plus text-shadow.
 // Always on with the game theme; main.ts stops it for boring.css.
 
+// In font pixels: where it is in its atlas, its size, and how it sits on the pen position and baseline
+type Glyph = [x: number, y: number, width: number, height: number, left: number, ascent: number, advance: number]
 interface Metrics {
   ascent: number
   descent: number
-  // In font pixels, keyed by char code
-  glyphs: Record<string, [x: number, width: number, height: number, left: number, ascent: number, advance: number]>
+  // Keyed by char code
+  glyphs: Record<string, Glyph>
 }
 
 const SIZE = 24 // the atlas's font pixels per em
@@ -17,27 +19,26 @@ const SIZE = 24 // the atlas's font pixels per em
 const canvas = document.createElement('canvas')
 canvas.id = 'bitmap-text'
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
-let metrics: Metrics
-let image: HTMLImageElement
-const tints: Record<string, HTMLCanvasElement> = {}
+let metrics: { ascent: number; descent: number; glyphs: Record<string, { at: Glyph; atlas: number }> }
+let images: HTMLImageElement[]
+// A colour's tint of each atlas, in the order start() loads them
+type Tint = HTMLCanvasElement[]
+const tints: Record<string, Tint> = {}
 
 const usesAtlas = (style: CSSStyleDeclaration) => style.fontFamily.startsWith('Grandia')
 
-// The atlas in one colour (white glyphs recoloured with source-in), cached per colour
-function tinted(colour: string): HTMLCanvasElement {
-  let tint = tints[colour]
-  if (!tint) {
-    tint = document.createElement('canvas')
-    tint.width = image.width
-    tint.height = image.height
+// The atlases in one colour (white glyphs recoloured with source-in), cached per colour
+function tinted(colour: string): Tint {
+  tints[colour] ??= images.map((image) => {
+    const tint = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
     const t = tint.getContext('2d') as CanvasRenderingContext2D
     t.drawImage(image, 0, 0)
     t.globalCompositeOperation = 'source-in'
     t.fillStyle = colour
     t.fillRect(0, 0, tint.width, tint.height)
-    tints[colour] = tint
-  }
-  return tint
+    return tint
+  })
+  return tints[colour]
 }
 
 // style.css's --text-shadow, "<x>px <y>px <colour>". Read from the variable because .bitmap-text turns the real
@@ -51,10 +52,10 @@ function shadowOf(style: CSSStyleDeclaration): Shadow {
 // One glyph with its pen position and the top of its line box in CSS pixels. Its origin is snapped to a whole device
 // pixel and it's scaled without smoothing, so it's always hard-edged; at 1x/2x every font pixel is a whole block,
 // while fractional scaling (1.25x...) makes some pixels a device pixel wider rather than letting it blur
-function glyph(tint: HTMLCanvasElement, char: string, x: number, top: number, scale: number): number {
+function glyph(tint: Tint, char: string, x: number, top: number, scale: number): number {
   const g = metrics.glyphs[char.charCodeAt(0)]
   if (!g) return 0
-  const [ax, w, h, left, ascent, advance] = g
+  const [ax, ay, w, h, left, ascent, advance] = g.at
   if (w && h) {
     const px = scale * devicePixelRatio
     // Baseline on a whole CSS pixel first, as Chrome places its own text (measured at 2x), so at whole ratios the
@@ -62,13 +63,13 @@ function glyph(tint: HTMLCanvasElement, char: string, x: number, top: number, sc
     const baseline = Math.round(Math.round(top + metrics.ascent * scale) * devicePixelRatio)
     const gx = Math.round(x * devicePixelRatio + left * px)
     const gy = Math.round(baseline - ascent * px)
-    ctx.drawImage(tint, ax, 0, w, h, gx, gy, Math.round(w * px), Math.round(h * px))
+    ctx.drawImage(tint[g.atlas], ax, ay, w, h, gx, gy, Math.round(w * px), Math.round(h * px))
   }
   return advance * scale
 }
 
 // A run of glyphs placed by draw(x, i), first in the shadow colour shifted by its offset, then in the text colour
-function withShadow(shadow: Shadow, colour: string, draw: (tint: HTMLCanvasElement, dx: number, dy: number) => void) {
+function withShadow(shadow: Shadow, colour: string, draw: (tint: Tint, dx: number, dy: number) => void) {
   if (shadow) draw(tinted(shadow.colour), shadow.x, shadow.y)
   draw(tinted(colour), 0, 0)
 }
@@ -84,9 +85,10 @@ function selectedRanges(): Range[] {
 }
 
 // Until the WOFF arrives the invisible text is laid out in the fallback font, so glyphs would land in the wrong
-// places; leave it blank instead, as browsers do with text whose web font is still loading
-const fontLoaded = (style: CSSStyleDeclaration) =>
-  document.fonts.check(`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)
+// places; leave it blank instead, as browsers do with text whose web font is still loading. By the text itself, as
+// Japanese has a WOFF of its own (style.css unicode-range)
+const fontLoaded = (style: CSSStyleDeclaration, text: string) =>
+  document.fonts.check(`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`, text)
 
 // An opaque element marked data-covers-text (the editor's sticky toolbar) hides what scrolls under it, but this canvas
 // sits above everything: skip what it covers, unless that is the cover's own text
@@ -108,7 +110,7 @@ function drawTextNodes(): void {
     // anything marked data-own-text (the rainbow Download)
     if (!text.trim() || !parent || parent.closest('script, style, dialog, [popover], [data-own-text]')) continue
     const style = getComputedStyle(parent)
-    if (style.visibility !== 'visible' || !usesAtlas(style) || !fontLoaded(style)) continue
+    if (style.visibility !== 'visible' || !usesAtlas(style) || !fontLoaded(style, text)) continue
     const scale = parseFloat(style.fontSize) / SIZE
     // Character boxes first, so the shadow pass and the text pass place glyphs identically
     const chars: { i: number; rect: DOMRect; selected: boolean }[] = []
@@ -140,7 +142,7 @@ function drawInputs(): void {
     const r = el.getBoundingClientRect()
     if (!text || !r.width || el.closest('dialog') || covered(el, r)) continue
     const style = getComputedStyle(el)
-    if (!usesAtlas(style) || !fontLoaded(style)) continue
+    if (!usesAtlas(style) || !fontLoaded(style, text)) continue
     const scale = parseFloat(style.fontSize) / SIZE
     const colour = el.value ? style.color : getComputedStyle(el, '::placeholder').color
     const left = r.left + n(style.borderLeftWidth) + n(style.paddingLeft)
@@ -227,9 +229,26 @@ let hooked = false
 export async function start(): Promise<void> {
   on = true
   loaded ??= (async () => {
-    image = new Image()
-    image.src = '/ui/Grandia24.png'
-    ;[metrics] = await Promise.all([fetch('/ui/Grandia24.json').then((r) => r.json()), image.decode()])
+    // The Latin atlas (ASCII and the PC's French and German letters), and for a Japanese page (strings.ts sets <html
+    // lang>) a second one of its 2000 glyphs. Each glyph remembers which it's in
+    const paths = ['/ui/Grandia24', ...(document.documentElement.lang === 'ja' ? ['/ui/Grandia24-ja'] : [])]
+    const atlases = await Promise.all(
+      paths.map(async (path) => {
+        const image = Object.assign(new Image(), { src: `${path}.png` })
+        const [meta] = await Promise.all([
+          fetch(`${path}.json`).then((r) => r.json() as Promise<Metrics>),
+          image.decode(),
+        ])
+        return { image, meta }
+      }),
+    )
+    images = atlases.map((a) => a.image)
+    const { ascent, descent } = atlases[0].meta
+    metrics = { ascent, descent, glyphs: {} }
+    // The first atlas holding a character draws it
+    atlases.forEach(({ meta }, atlas) => {
+      for (const [code, at] of Object.entries(meta.glyphs)) metrics.glyphs[code] ??= { at, atlas }
+    })
   })()
   await loaded
   if (!on) return // stopped while the atlas was loading

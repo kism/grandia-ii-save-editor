@@ -30,14 +30,17 @@ Regenerating the data ripped from the game (by hand, not in CI; needs uv and the
 
 ```bash
 uv run scripts/extract-assets.py "dump/Grandia II (USA)" "dump/Grandia II Anniversary Edition"
-git checkout public/ui/Grandia24.json public/ui/grandia.woff2   # rewritten every run; keep unless the font changed
+git checkout public/ui/Grandia24*.json public/ui/grandia*.woff2   # rewritten every run; keep unless the font changed
 pnpm format
 ```
 
 The first argument is the Dreamcast disc (`public/ui/`, favicons, `src/items.json`, `maps.json`, `magic.json`,
 `skills.json`, `abilities.json`). The second, the PC install, adds what comes from its uncompressed map scripts
-(`room-names.json`, `save-points.json`, `entrances.json`, `story.json`). `--all OUT_DIR` dumps every `/WINDOW`
-texture when hunting for new art.
+(`room-names.json`, `save-points.json`, `entrances.json`, `story.json`), the font's French, German and Japanese
+glyphs (`Grandia24-ja.*`, `grandia-ja.woff2`), and from its `content/data/text/<lang>/strings.txt` the game's text in
+each language (`src/i18n/<lang>.json`: item, magic and skill names and descriptions, rooms and areas, keyed by the
+English; the game keys most lines by FNV-1a of the English). `--all OUT_DIR` dumps every `/WINDOW` texture when
+hunting for new art.
 
 ## Architecture
 
@@ -115,7 +118,7 @@ outside the game go in an `edited/` folder, which it skips):
 - `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
 
 Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
-`dump/othersteam.txt`; release-era GameFAQs guides in `dump/gamefaqs/`). Known deviations from the guide: Tio's current
+`dump/internet_guides/other_steam_save_guide.txt`; release-era GameFAQs guides beside it). Known deviations from the guide: Tio's current
 exp is 0x4CC (not 0x3CC), and each character's equipped skill books start at +0x4D (a byte later than it says). Open
 questions about the data, and things to try in game, are in TODO.md.
 
@@ -170,8 +173,12 @@ check passes) and one skill slot, ability slots as a new game. Playwright loads 
 - UI text goes through `t()` (`src/strings.ts`), keyed by its English, with `{name}` placeholders rather than
   concatenation (word order varies): `t('Loaded {file}', { file })`. `index.html` text is marked `data-t` (its content,
   inline markup included, keyed by the English with spacing collapsed); titles, placeholders and aria-labels are
-  translated wherever they are. Wrap new strings the same way. Names the game has (items, magic, skills, rooms, story)
-  come from each disc's data, not `t()`. The pixel font only has the glyphs in `public/ui/Grandia24.json`: the canvas
-  silently skips any other character.
+  translated wherever they are. Wrap new strings the same way, and add them to `src/i18n/ui-{fr,de,ja}.ts` (hand
+  written, unreviewed): `tests/strings.test.ts` finds every `t('literal')`, `data-t` and `FIELDS` name and fails on a
+  missing one, or a placeholder or character (the canvas silently skips glyphs the game font lacks: Japanese has only
+  the game's ~1700 kanji) a translation gets wrong. Names the game has (items, magic, skills, rooms, areas) go through
+  `t()` too, from `src/i18n/<lang>.json`; numbered field names share a key (`{name} {n} Level`). The language is
+  `?lang=`, else the Language menu's choice, else the browser's; changing it reloads the page. A Japanese page loads
+  a second atlas and WOFF (`unicode-range`) and shows character names as text, not the drawn English ones.
 - Custom domains live only in `wrangler.jsonc` `routes` (deploys replace any added in the dashboard). Deploying and
   testing saves in Flycast/RetroArch are in README_dev.md.

@@ -12,7 +12,10 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <button type="button" id="look" aria-haspopup="dialog" data-t>Look</button>
+    <div id="corner">
+      <button type="button" id="language" aria-haspopup="dialog" data-t>Language</button>
+      <button type="button" id="look" aria-haspopup="dialog" data-t>Look</button>
+    </div>
     <main>
       <h1 data-t>Grandia II save editor</h1>
       <label id="drop" class="window">
@@ -80,6 +83,11 @@
     <dialog id="look-dialog" class="window picker" aria-labelledby="look-title">
       <h2 id="look-title" data-t>Look</h2>
       <div id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="language-dialog" class="window picker" aria-labelledby="language-title">
+      <h2 id="language-title" data-t>Language</h2>
+      <div id="language-list" role="radiogroup" aria-labelledby="language-title"></div>
       <button type="button" class="picker-close" data-t>Close</button>
     </dialog>
     <dialog id="changes-dialog" class="window picker" aria-labelledby="changes-title">

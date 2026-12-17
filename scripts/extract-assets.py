@@ -189,28 +189,74 @@ def frame(h: Image.Image, v: Image.Image) -> Image.Image:
     return img
 
 
-def font(glyphs: bytes, codes: bytes, out: Path) -> None:
-    """24x24 1bpp glyphs (72 bytes each), glyph i has the 2-byte code codes[2i:2i+2]; 0x20 XX is ASCII XX.
-    Writes grandia.woff2 and, for src/bitmapText.ts, Grandia24.png/.json: a strip of white glyphs plus
-    {ascent, descent, glyphs: {code: [x, width, height, left, ascent, advance]}} in font pixels, laid out exactly like
-    the WOFF so the overlay lands on the browser's layout of it.
-    ponytail: ASCII only, pixel-square outlines, so the WOFF only looks right at multiples of 24px."""
-    px, size = 100, 24
+Rows = list[list[int]]
+SIZE = 24  # the game font's cell, and its pixel size
+ATLAS_WIDTH = 1024  # an atlas wraps into rows: one strip of Japanese would pass browsers' 32767px canvas limit
+
+
+def glyph_rows(glyphs: bytes, i: int) -> Rows:
+    """Glyph i of a 24x24 1bpp font (72 bytes each), as rows of 0/1."""
+    g = glyphs[72 * i : 72 * i + 72]
+    return [[g[3 * y + x // 8] >> (7 - x % 8) & 1 for x in range(SIZE)] for y in range(SIZE)]
+
+
+def ascii_glyphs(glyphs: bytes, codes: bytes) -> dict[str, Rows]:
+    """The printable ASCII of a game font: glyph i has the 2-byte code codes[2i:2i+2], and 0x20 XX is ASCII XX."""
     bits = {}
     for i in range(len(codes) // 2):
         hi, lo = codes[2 * i], codes[2 * i + 1]
         if hi == 0x20 and 0x20 <= lo < 0x7F:
-            g = glyphs[72 * i : 72 * i + 72]
-            ch = '\u00a5' if lo == 0x5C else chr(lo)  # the game's backslash slot draws a yen sign
-            bits[ch] = [[g[3 * y + x // 8] >> (7 - x % 8) & 1 for x in range(size)] for y in range(size)]
-    base = max(y for y, row in enumerate(bits['H']) if any(row)) + 1
+            bits['\u00a5' if lo == 0x5C else chr(lo)] = glyph_rows(glyphs, i)  # its backslash slot draws a yen sign
+    return bits
+
+
+# The PC's French and German font (title_data/gr2f24m.frde.dat) is the English one with these glyphs, from 235 on,
+# redrawn as accented letters and punctuation (read off the glyphs by eye; the slots' codes are unrelated)
+FRDE = 'ÀÂÄÇÈÉÊÎÏÔÖÙÛÜßàâäçèéêëîïôöùûüŒœ–„…'
+
+
+def accented_glyphs(pc: Path) -> dict[str, Rows]:
+    glyphs = (pc / 'content' / 'data' / 'afs' / 'title_data' / 'gr2f24m.frde.dat').read_bytes()
+    return {ch: glyph_rows(glyphs, 235 + i) for i, ch in enumerate(FRDE)}
+
+
+def japanese_glyphs(pc: Path) -> dict[str, Rows]:
+    """The PC's Japanese font (title_data/gr2f24m.ja.dat, the Japan disc's too): glyph i has the little-endian Shift-JIS
+    code at zfont.ja.dat[2i], so each is a Unicode character. Not ASCII, which stays the English font's."""
+    td = pc / 'content' / 'data' / 'afs' / 'title_data'
+    glyphs, codes, bits = (td / 'gr2f24m.ja.dat').read_bytes(), (td / 'zfont.ja.dat').read_bytes(), {}
+    for i in range(len(codes) // 2):
+        code = struct.unpack_from('<H', codes, 2 * i)[0]
+        try:
+            ch = bytes([code >> 8, code & 0xFF]).decode('shift_jis')
+        except UnicodeDecodeError:
+            continue
+        if len(ch) == 1 and ord(ch) > 0x7F and ch not in bits:
+            bits[ch] = glyph_rows(glyphs, i)
+    return bits
+
+
+def font(bits: dict[str, Rows], base: int, out: Path, woff: str, atlas_name: str, fixed: bool = False) -> None:
+    """Writes the glyphs as a WOFF (woff) and, for src/bitmapText.ts, an atlas (atlas_name.png/.json): white glyphs in
+    rows up to ATLAS_WIDTH wide plus {ascent, descent, glyphs: {code: [x, y, width, height, left, ascent, advance]}} in
+    font pixels, laid out exactly like the WOFF so the overlay lands on the browser's layout of it. Proportional glyphs
+    are trimmed to their ink plus 1px each side; fixed ones (Japanese) keep their full cell, as the game spaces them.
+    base is the baseline row, the same for every font so they share line metrics. The no-break space and curly
+    apostrophes reuse the space and ' glyphs.
+    ponytail: pixel-square outlines, so the WOFF only looks right at multiples of 24px."""
+    size = SIZE
+    for alias, ch in (('\u00a0', ' '), ('\u2019', "'"), ('\u2018', "'")):
+        if ch in bits:
+            bits.setdefault(alias, bits[ch])
+    px = 100
     order, cmap, outlines, metrics = ['.notdef'], {}, {}, {}
-    strip, atlas = Image.new('RGBA', (len(bits) * (size + 1), size)), {}
-    ax = 0
+    strip, atlas = Image.new('RGBA', (ATLAS_WIDTH, -(-len(bits) * (size + 1) // ATLAS_WIDTH + 1) * (size + 1))), {}
+    ax = ay = 0
     for ch, rows in bits.items():
         name = f'u{ord(ch):04X}'
         ink = [x for row in rows for x in range(size) if row[x]]
-        dx = min(ink, default=1) - 1  # glyphs sit centered in fixed cells; trim to the ink plus 1px each side
+        # Proportional glyphs sit centred in fixed cells: trim to the ink plus 1px each side
+        dx = 0 if fixed else min(ink, default=1) - 1
         pen = TTGlyphPen(None)
         for y, row in enumerate(rows):
             x = 0
@@ -229,18 +275,21 @@ def font(glyphs: bytes, codes: bytes, out: Path) -> None:
         order.append(name)
         cmap[ord(ch)] = name
         outlines[name] = pen.glyph()
-        metrics[name] = ((max(ink) - dx + 2) * px, px) if ink else (size // 3 * px, 0)
+        advance = size if fixed else max(ink) - dx + 2 if ink else size // 3
+        metrics[name] = (advance * px, px if ink else 0)
         ys = [y for y, row in enumerate(rows) if any(row)]
         if ink:
             x0, x1, y0, y1 = min(ink), max(ink) + 1, ys[0], ys[-1] + 1
+            if ax + x1 - x0 > ATLAS_WIDTH:
+                ax, ay = 0, ay + size + 1
             for y in range(y0, y1):
                 for x in range(x0, x1):
                     if rows[y][x]:
-                        strip.putpixel((ax + x - x0, y - y0), (255, 255, 255, 255))
-            atlas[ord(ch)] = [ax, x1 - x0, y1 - y0, x0 - dx, base - y0, x1 - dx + 1]
+                        strip.putpixel((ax + x - x0, ay + y - y0), (255, 255, 255, 255))
+            atlas[ord(ch)] = [ax, ay, x1 - x0, y1 - y0, x0 - dx, base - y0, advance]
             ax += x1 - x0 + 1
         else:
-            atlas[ord(ch)] = [ax, 0, 0, 0, 0, size // 3]
+            atlas[ord(ch)] = [0, 0, 0, 0, 0, 0, advance]
     outlines['.notdef'], metrics['.notdef'] = TTGlyphPen(None).glyph(), (size // 2 * px, 0)
     fb = FontBuilder(size * px, isTTF=True)
     fb.setupGlyphOrder(order)
@@ -257,10 +306,10 @@ def font(glyphs: bytes, codes: bytes, out: Path) -> None:
     )
     fb.setupPost()
     fb.font.flavor = 'woff2'
-    fb.save(str(out / 'grandia.woff2'))
-    strip.crop((0, 0, ax, size)).save(out / 'Grandia24.png')
+    fb.save(str(out / woff))
+    strip.crop((0, 0, ATLAS_WIDTH if ay else ax, ay + size)).save(out / f'{atlas_name}.png')
     meta = {'ascent': base, 'descent': size - base, 'glyphs': {str(k): v for k, v in atlas.items()}}
-    (out / 'Grandia24.json').write_text(json.dumps(meta, separators=(',', ':')))
+    (out / f'{atlas_name}.json').write_text(json.dumps(meta, separators=(',', ':')))
 
 
 def save_icon(entry: bytes) -> Image.Image:
@@ -378,14 +427,14 @@ def room_names(pc: Path) -> dict[str, str]:
 
 
 STORY = re.compile(rb'\x09\x08\x00(..)', re.S)  # map script op: story progress (script variable 8) = u16
-GUIDE = Path(__file__).parent.parent / 'dump' / 'othersteam.txt'  # Cofeiini's Steam guide, gitignored
+GUIDE = Path(__file__).parent.parent / 'dump' / 'internet_guides' / 'other_steam_save_guide.txt'  # Cofeiini's Steam guide, gitignored
 
 
 def story_points(pc: Path) -> list[dict]:
     """Every story point, for src/story.json: the story is one counter (save 0xEBC, big endian), script variable 8,
     which map scripts set with 09 08 00 <u16> and test as ranges (09 08 a0 <from> 09 08 c0 <to>: from <= it < to). Each
     value with the rooms whose scripts set it (nearly always one), and the description Cofeiini's guide gives for some
-    of them ("Plot Events"), if dump/othersteam.txt is there."""
+    of them ("Plot Events"), if dump/internet_guides/other_steam_save_guide.txt is there."""
     rooms: dict[int, set[str]] = {}
     for mdt in sorted((pc / 'data' / 'afs' / 'map').glob('*/*.mdt')):
         if re.fullmatch(r'[0-9A-F]{4}', mdt.stem.upper()):
@@ -442,7 +491,72 @@ def entrances(pc: Path) -> dict[str, list[float]]:
     return out
 
 
-def assets(disc: Disc, out: Path) -> None:
+LANGUAGES = {'fr': 'utf-8-sig', 'de': 'utf-8-sig', 'ja': 'shift_jis'}  # PC text folders we can read, and encoding
+# ponytail: kr, sc and tc are in the PC install too, but as codes into their own fonts with no Unicode mapping
+
+
+def fnv1a(b: bytes) -> str:
+    h = 0x811C9DC5
+    for c in b:
+        h = (h ^ c) * 0x01000193 & 0xFFFFFFFF
+    return f'{h:x}'
+
+
+def strings_txt(pc: Path, lang: str, encoding: str) -> dict[str, str]:
+    """A language's content/data/text/<lang>/strings.txt: `id=text` lines, * starts a comment."""
+    raw = (pc / 'content' / 'data' / 'text' / lang / 'strings.txt').read_bytes().decode(encoding)
+    return {k.strip(): v for k, _, v in (line.partition('=') for line in raw.splitlines() if '=' in line and line[0] != '*')}
+
+
+def translations(disc: Disc, pc: Path) -> dict[str, dict[str, str]]:
+    """Each language's game text, for src/i18n/<lang>.json: {English as the editor shows it: translation}, which
+    strings.ts merges into t(). The PC's strings.txt keys item, magic and skill names and descriptions by FNV-1a of the
+    English text as stored (trimmed, '|' line breaks and all), and room names by mapid_AARR; a room or area translates
+    only where the PC's own English for that id is ours (ignoring case), which skips the rooms room_names() couldn't
+    name properly. Translations get the same spacing as their English (items(), named_records())."""
+    xls = afs(disc.file('/WINDOW/XLS_DATA.AFS'))
+    trim = lambda b: b.replace(b'\0', b' ').strip()
+    item_text = lambda s: re.sub(r'\s*\|\s*', ' ', s.replace('\u3000', ' ')).strip()
+    named_text = lambda s: re.sub(r'\s{2,}', '  ', s.replace('\u3000', ' ')).strip()
+    pairs = []  # (English as stored, how the editor shows text from that table)
+    for offset in range(ITEM_SAVE + 1, ITEM_LAST + 1):
+        r = xls[ITEM_TABLE][(offset - ITEM_SAVE) * 80 :][:80]
+        pairs += [(trim(r[:18]), item_text), (trim(r[18:58]), item_text)]
+    for table, size, name, desc in ((MAGIC_TABLE, 108, 2, 68), (SKILL_TABLE, 104, 0, 64)):
+        t = xls[table]
+        for i in range(len(t) // size):
+            r = t[i * size : (i + 1) * size]
+            pairs += [(trim(r[name : name + 18]), named_text), (trim(r[desc : desc + 40]), named_text)]
+    rooms = json.loads((Path(__file__).parent.parent / 'src' / 'room-names.json').read_text())
+    save_ts = (Path(__file__).parent.parent / 'src' / 'save.ts').read_text()
+    areas = save_ts[save_ts.index('export const AREAS') :]
+    areas = dict(re.findall(r"^\s+(\d+): ['\"](.+?)['\"],$", areas[: areas.index('}')], re.M))
+    en = strings_txt(pc, 'en', 'utf-8-sig')
+    out = {}
+    for lang, encoding in LANGUAGES.items():
+        text, table = strings_txt(pc, lang, encoding), {}
+        for b, show in pairs:
+            if b and fnv1a(b) in text:
+                table[show(b.decode('latin1'))] = show(text[fnv1a(b)])
+        for key, name in rooms.items():
+            if en.get(f'mapid_{key}', '').strip().lower() == name.lower() and f'mapid_{key}' in text:
+                table[name] = text[f'mapid_{key}'].strip()
+        for area, name in areas.items():
+            # A room named as the area, else one named "AREA, PART" (Japanese "AREA・PART") or "AREA 2", less the part
+            mine = [(k, v.strip()) for k, v in en.items() if k.startswith(f'mapid_{int(area):02X}') and k in text]
+            whole = [text[k].strip() for k, v in mine if v.lower() == name.lower()]
+            parts = [
+                re.sub(r'\s*[0-9０-９]+$', '', re.split(', |・', text[k].strip())[0]).strip()
+                for k, v in mine
+                if re.sub(' [0-9]+$', '', v.split(', ')[0]).lower() == name.lower()
+            ]
+            if whole or parts:
+                table[name] = (whole or parts)[0]
+        out[lang] = dict(sorted(table.items()))
+    return out
+
+
+def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     win = afs(disc.file('/WINDOW/F_WINTEX.AFS'))
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
     atlas = tex(2, palette(win[1]))
@@ -488,8 +602,15 @@ def assets(disc: Disc, out: Path) -> None:
     for name, (k, n) in FACES.items():
         e = faces[k]
         pvr(e[chunks(e, b'PVRT')[n] :], None).crop((0, 0, 96, 96)).save(out / f'face-{name}.png')
+    # The game's font: its ASCII, with the PC's French and German letters, and on its own (fetched only for Japanese
+    # text, style.css unicode-range) the PC's Japanese
     title = afs(disc.file('/WINDOW/TITLE_DATA.AFS'))
-    font(title[0], title[1], out)
+    latin = ascii_glyphs(title[0], title[1])
+    base = max(y for y, row in enumerate(latin['H']) if any(row)) + 1
+    if pc:
+        latin |= accented_glyphs(pc)
+        font(japanese_glyphs(pc), base, out, 'grandia-ja.woff2', 'Grandia24-ja', fixed=True)
+    font(latin, base, out, 'grandia.woff2', 'Grandia24')
     # Ryudo's save icon: native 32px for browser tabs, 512px with hard pixel edges for the web app manifest
     ryudo = save_icon(afs(disc.file('/WINDOW/SAVEICON.AFS'))[0])
     ryudo.save(out.parent / 'favicon.png')
@@ -512,7 +633,7 @@ if __name__ == '__main__':
     else:
         out = Path(__file__).parent.parent / 'public' / 'ui'
         out.mkdir(parents=True, exist_ok=True)
-        assets(disc, out)
+        assets(disc, out, Path(sys.argv[2]) if len(sys.argv) > 2 else None)
         if len(sys.argv) > 2:
             names = room_names(Path(sys.argv[2]))
             (out.parent.parent / 'src' / 'room-names.json').write_text(json.dumps(names, indent=1) + '\n')
@@ -522,3 +643,7 @@ if __name__ == '__main__':
             (out.parent.parent / 'src' / 'entrances.json').write_text(json.dumps(doors) + '\n')
             story = story_points(Path(sys.argv[2]))
             (out.parent.parent / 'src' / 'story.json').write_text(json.dumps(story, indent=1) + '\n')
+            i18n = out.parent.parent / 'src' / 'i18n'
+            i18n.mkdir(exist_ok=True)
+            for lang, table in translations(disc, Path(sys.argv[2])).items():
+                (i18n / f'{lang}.json').write_text(json.dumps(table, indent=1, ensure_ascii=False) + '\n')

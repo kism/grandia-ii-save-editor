@@ -1,7 +1,7 @@
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile } from './file'
-import { t } from './strings'
+import { LANGUAGES, loadLanguage, t } from './strings'
 import './tooltip'
 import {
   ABILITIES,
@@ -51,6 +51,8 @@ import {
 // index.html's text in the page's language (strings.ts): each [data-t] element's content, inline markup and all, keyed
 // by its English with the spacing collapsed, and every title, placeholder and aria-label. Touches only what has a
 // translation. Before anything below reads them (the options copy their titles)
+// Before anything is built: the page's language and its text (strings.ts)
+const language = await loadLanguage()
 const translatePage = () => {
   document.title = t(document.title)
   for (const el of document.querySelectorAll('[data-t]')) {
@@ -70,6 +72,29 @@ const LOOKS = [
   { id: 'reduce-motion', name: t('Reduce motion'), note: t('Outlined, and the background holds still') },
   { id: 'boring', name: t('Boring CSS'), note: t('A plain page in the system font') },
 ]
+// Beside it, the Language menu, the same kind of picker. Picking one reloads the page in it (the page is built once, in
+// one language), remembered and in the URL so a link keeps it. Leaving with edits not downloaded asks first
+// (beforeunload, below)
+const languageList = document.getElementById('language-list') as HTMLElement
+for (const [code, name] of Object.entries(LANGUAGES)) {
+  const radio = Object.assign(document.createElement('input'), {
+    type: 'radio',
+    name: 'language',
+    value: code,
+    checked: code === language,
+  })
+  radio.addEventListener('change', () => {
+    localStorage.setItem('lang', code)
+    const url = new URL(location.href)
+    url.searchParams.set('lang', code)
+    location.assign(url)
+  })
+  const label = Object.assign(document.createElement('label'), { className: 'option', lang: code })
+  label.append(radio, Object.assign(document.createElement('span'), { textContent: name }))
+  languageList.append(label)
+}
+const languageDialog = document.getElementById('language-dialog') as HTMLDialogElement
+document.getElementById('language')?.addEventListener('click', () => languageDialog.showModal())
 const lookDialog = document.getElementById('look-dialog') as HTMLDialogElement
 const lookRadios = LOOKS.map(({ id, name, note }, i) => {
   const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'look', value: id })
@@ -261,7 +286,8 @@ const inputs = FIELDS.map((f, i) => {
     if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
     // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text
     const row = CHARACTERS.indexOf(f.group)
-    if (row >= 0 && row < 6) legend.style.setProperty('--name-row', String(row))
+    // (the English names: a Japanese page shows the name as text)
+    if (row >= 0 && row < 6 && language !== 'ja') legend.style.setProperty('--name-row', String(row))
     group.append(legend)
     form.append(group)
   }
@@ -300,7 +326,7 @@ const inputs = FIELDS.map((f, i) => {
   // The game's own item description (items.json) as a tooltip, and its menu icon: cell `icon` of /ui/items.png
   const item = ITEMS[`0x${f.offset.toString(16)}`]
   if (item) {
-    label.title = item.description
+    label.title = t(item.description)
     // Its count as the item menu shows it, "x99" (digitSprites)
     input.dataset.prefix = 'x'
   }
@@ -481,8 +507,8 @@ const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCas
 const locationDialog = byId<HTMLDialogElement>('location-dialog')
 // A room's name, with its area's when the name doesn't already say it ("CARBO INN, Carbo Village")
 const placeName = (a: number, r: number) => {
-  const name = roomName(a, r)
-  const areaName = AREAS[a]
+  const name = roomName(a, r) && t(roomName(a, r) as string)
+  const areaName = AREAS[a] && t(AREAS[a])
   if (!name) return areaName ? t('{area}, unnamed room', { area: areaName }) : t('Unnamed room')
   return areaName && !name.toLowerCase().includes(areaName.toLowerCase())
     ? t('{room}, {area}', { room: name, area: areaName })
@@ -520,8 +546,10 @@ byId('location-open').addEventListener(
   ),
 )
 const showLocation = () => {
-  labelText(area).data = t('Area ({name})', { name: AREAS[area.valueAsNumber] ?? t('unnamed') })
-  labelText(room).data = t('Room ({name})', { name: roomName(area.valueAsNumber, room.valueAsNumber) ?? t('no name') })
+  const areaName = AREAS[area.valueAsNumber]
+  const name = roomName(area.valueAsNumber, room.valueAsNumber)
+  labelText(area).data = t('Area ({name})', { name: areaName ? t(areaName) : t('unnamed') })
+  labelText(room).data = t('Room ({name})', { name: name ? t(name) : t('no name') })
   const asLoaded = area.value === area.defaultValue && room.value === room.defaultValue
   room.setCustomValidity(
     asLoaded || roomExists(area.valueAsNumber, room.valueAsNumber) ? '' : t('The game has no such room in this area'),
@@ -572,8 +600,11 @@ type Slot = { field: (typeof FIELDS)[number]; input: HTMLInputElement }
 let equipping = { character: 0, slots: [] as Slot[], slot: 0 }
 const itemRow = (record: number, text?: string) => {
   const item = itemByRecord(record)
-  text ??= item?.name ?? t('Unknown item {record}', { record })
-  const button = Object.assign(document.createElement('button'), { type: 'button', title: item?.description ?? '' })
+  text ??= item ? t(item.name) : t('Unknown item {record}', { record })
+  const button = Object.assign(document.createElement('button'), {
+    type: 'button',
+    title: item ? t(item.description) : '',
+  })
   button.append(...(item ? [itemIcon(item.icon)] : []), text)
   return button
 }
@@ -585,7 +616,7 @@ const showSlots = () =>
         record,
         t('{slot}: {item}', {
           slot: t(field.name),
-          item: record ? (itemByRecord(record)?.name ?? t('item {record}', { record })) : t('nothing'),
+          item: record ? t(itemByRecord(record)?.name ?? t('item {record}', { record })) : t('nothing'),
         }),
       )
       button.ariaPressed = String(j === equipping.slot)
@@ -603,7 +634,7 @@ const showItems = () => {
   equipList.replaceChildren(
     ...records.map((record) => {
       const button = record ? itemRow(record) : itemRow(0, t('Nothing'))
-      const description = itemByRecord(record)?.description
+      const description = record ? t(itemByRecord(record)?.description ?? '') : ''
       if (description) button.append(Object.assign(document.createElement('small'), { textContent: description }))
       button.ariaCurrent = record === input.valueAsNumber ? 'true' : null
       button.addEventListener('click', () => {
@@ -686,7 +717,7 @@ const slotRow = (...children: (Node | string)[]) => {
 // one the game wouldn't put there is labelled as such). Without, any ability of the kind
 const openSlots = (title: string, group: string, prefix: string, kind: 'moves' | 'magic' | 'skills', n: number) => {
   const names: Names = kind === 'skills' ? SKILLS : ABILITIES
-  const label = (a: number) => (a ? (names[a]?.name ?? t('Unknown ({value})', { value: a })) : t('None'))
+  const label = (a: number) => (a ? t(names[a]?.name ?? t('Unknown ({value})', { value: a })) : t('None'))
   const ids = FIELDS.flatMap((f, i) =>
     f.group === group && f.picker && f.name.startsWith(`${prefix} `) && !f.name.endsWith(' Level')
       ? [{ name: f.name, id: inputs[i], level: inputFor(group, `${f.name} Level`) }]
@@ -696,7 +727,11 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
     title,
     ids.map(({ name, id, level }, j) => {
       const options = abilityOptions(kind, n, j, gameRules.checked)
-      const choices = options.map((a): [string, string, string] => [String(a), label(a), names[a]?.description ?? ''])
+      const choices = options.map((a): [string, string, string] => [
+        String(a),
+        label(a),
+        t(names[a]?.description ?? ''),
+      ])
       const current = id.valueAsNumber
       if (!options.includes(current))
         choices.push([String(current), t("{name} (not the game's)", { name: label(current) }), ''])
@@ -742,8 +777,8 @@ const openSkills = (c: string) => {
       if (skill && (level > 0 || !gameRules.checked))
         choices.push([
           `${BOOK_RECORD + i}:${j}`,
-          t('{skill} Lv {level} ({book})', { skill: skill.name, level, book: t(book) }),
-          skill.description,
+          t('{skill} Lv {level} ({book})', { skill: t(skill.name), level, book: t(book) }),
+          t(skill.description),
         ])
     }
   })
@@ -854,7 +889,7 @@ const rowButton = (group: string, item: string, text: string, onClick: () => voi
 }
 for (const [i, egg] of EGGS.entries())
   rowButton('Eggs', `${egg} Egg`, 'Magic', () =>
-    openSlots(t('{egg} Egg magic', { egg: t(egg) }), 'Mana Egg Magic', `${egg} Egg`, 'magic', i),
+    openSlots(t('{egg} magic', { egg: t(`${egg} Egg`) }), 'Mana Egg Magic', `${egg} Egg`, 'magic', i),
   )
 for (const [i, book] of BOOKS.entries())
   rowButton('Books', book, 'Skills', () => openSlots(t(book), 'Skill Books', book, 'skills', i))

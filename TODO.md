@@ -5,6 +5,8 @@
 - Mouseover indifidual elements showing the select.
 - Europe, Japan versions
 - Holding click on the +- buttons
+- In the character equipment screns, don't show the tooltip since its already in the table
+- For the spells and skills, they use different notation for their five levels. There should be some star graphics, at 5 stars there is a 'max indicator' at level zero just show a white hyphen
 
 ## Check in the game
 

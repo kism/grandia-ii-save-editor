@@ -4,6 +4,14 @@
   src: url("/ui/grandia.woff2") format("woff2");
 }
 
+/* The PC version's Japanese glyphs, a font of their own: the browser fetches it only for text in these ranges, which
+   hold its glyphs and none of grandia.woff2's */
+@font-face {
+  font-family: Grandia;
+  src: url("/ui/grandia-ja.woff2") format("woff2");
+  unicode-range: U+00A2, U+203B, U+2192, U+2212, U+25A0-266A, U+3000-30FF, U+4E00-9FFF, U+FF01-FF3F;
+}
+
 :root {
   color-scheme: dark;
   /* ponytail: the font is pixel squares on a 24px grid, so sizes stay at 24px to keep it crisp */
@@ -392,6 +400,7 @@ legend[data-face="mareg"] {
    (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
 form button,
 #look,
+#language,
 .picker-close,
 .change-reset {
   padding: 0.25em;
@@ -609,21 +618,23 @@ fieldset label .row-open ~ .spin {
   margin-left: 0;
 }
 
-/* The Look menu's button (main.ts): at the top of the page, scrolling away with it */
-#look {
+/* The Language and Look menus' buttons (main.ts): at the top of the page, scrolling away with it */
+#corner {
   position: absolute;
   top: 0.5em;
   right: 0.75em;
   z-index: 1;
+  display: flex;
+  gap: 0.5em;
 }
 
-/* The Look menu's window (main.ts): one row per look, its note under its name, the one in use in yellow as the
-   game marks what is chosen */
-#look-dialog {
+/* The Look and Language menus' windows (main.ts): one row per choice (a look's note under its name), the one in use in
+   yellow as the game marks what is chosen */
+:is(#look-dialog, #language-dialog) {
   width: min(28rem, 92vw);
 }
 
-#look-list {
+:is(#look-list, #language-list) {
   display: grid;
   gap: 0.25em;
   margin-bottom: 0.5em;
@@ -636,11 +647,11 @@ fieldset label .row-open ~ .spin {
 }
 
 /* A long note would otherwise squeeze the radio */
-#look-list input {
+:is(#look-list, #language-list) input {
   flex: none;
 }
 
-#look-list .option:has(:checked) {
+:is(#look-list, #language-list) .option:has(:checked) {
   color: #f8d850;
 }
 

@@ -9,6 +9,13 @@ const allowDangerous = async (page: Page) => {
   await page.getByLabel(/Allow dangerous edits/).check()
   await page.getByRole('dialog', { name: 'Dangerous edits' }).getByRole('button', { name: 'OK', exact: true }).click()
 }
+const allowDangerousFr = async (page: Page) => {
+  await page.getByLabel('Autoriser les modifications risquées').check()
+  await page
+    .getByRole('dialog', { name: 'Modifications risquées' })
+    .getByRole('button', { name: 'OK', exact: true })
+    .click()
+}
 // and then unticking "Game rules" lifts the game's limits
 const liftRules = async (page: Page) => {
   await allowDangerous(page)
@@ -234,6 +241,40 @@ test('the Look menu: borders by default, then still, fill only, or bare words, r
   await expect(html).toHaveAttribute('data-look', 'faithful')
   await page.getByRole('button', { name: 'Look' }).click()
   await expect(page.getByRole('radio', { name: /^Faithful/ })).toBeChecked()
+})
+
+test("the Language menu: the game's own names in French and Japanese, remembered, and linkable", async ({ page }) => {
+  await page.goto('/?lang=fr')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await expect(page.locator('#status')).toHaveText(/^G\.VMS chargé\. /)
+  await expect(page.getByLabel('Or', { exact: true })).toBeVisible()
+  // Item, area and room names from the PC version's French text
+  await expect(page.getByLabel('Élixir miracul.')).toBeVisible()
+  await allowDangerousFr(page)
+  await expect(page.getByText('Zone (VILLAGE DE CARBO)')).toBeVisible()
+  // Accented letters are the game font's, drawn on the canvas like the rest
+  expect(await page.evaluate(() => document.fonts.check('24px Grandia', 'Élixir'))).toBe(true)
+
+  // Picking a language reloads in it and remembers it over the browser's
+  await page.getByRole('button', { name: 'Langue' }).click()
+  await page.getByRole('radio', { name: '日本語' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
+  await expect(page).toHaveURL(/\?lang=ja$/)
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
+  await expect(page.getByRole('button', { name: '言語' })).toBeVisible()
+  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await expect(page.getByLabel('ゴールド', { exact: true })).toBeVisible()
+  // Japanese names show as text, not the drawn English ones
+  await expect(page.locator('legend[data-face="ryudo"]')).toHaveText(/リュード/)
+  await expect(page.locator('legend[data-face="ryudo"]')).not.toHaveCSS('--name-row', /./)
+  // The Japanese glyphs are their own font and atlas, loaded only for Japanese
+  expect(await page.evaluate(() => document.fonts.check('24px Grandia', 'リュード'))).toBe(true)
+
+  await page.getByRole('button', { name: '言語' }).click()
+  await page.getByRole('radio', { name: 'English' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
 
 test("the tab shows the loaded save's icon, and the site's again after a bad file", async ({ page }) => {
