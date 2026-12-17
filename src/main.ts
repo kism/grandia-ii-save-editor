@@ -1232,32 +1232,34 @@ form.addEventListener('submit', (e) => {
 if (import.meta.env.DEV) {
   fetch('/__saves').then(async (res) => {
     if (!res.ok || !res.headers.get('Content-Type')?.includes('json')) return
-    // Every file at once, each spinning the game's spiral until it is read and its save point name shows. More than
-    // six scroll, with the game's arrows
+    // Every save listed at once, each spinning the game's spiral until it is read and its save point name shows, read
+    // one after another down the list (slower than all at once, but they fill in in order). More than six scroll,
+    // with the game's arrows
     const list = byId<HTMLElement>('local-saves-list')
     const showArrows = scrollArrows(list)
     const names = (await res.json()) as string[]
     const url = (name: string) => `/__saves/${encodeURIComponent(name)}`
-    list.replaceChildren(
-      ...names.map((name) => {
-        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: name })
-        const loading = Object.assign(document.createElement('i'), { className: 'loading' })
-        loading.ariaHidden = 'true'
-        button.append(loading)
-        button.addEventListener('click', async () =>
-          open(new File([await (await fetch(url(name))).arrayBuffer()], name), true),
-        )
-        fetch(url(name))
-          .then(async (r) => {
-            const bytes = new Uint8Array(await r.arrayBuffer())
-            loading.replaceWith(` ${readName(load(openFile(bytes).vms))}`)
-          })
-          .catch(() => loading.remove())
-        return button
-      }),
-    )
+    const spinners = names.map((name) => {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: name })
+      const loading = Object.assign(document.createElement('i'), { className: 'loading' })
+      loading.ariaHidden = 'true'
+      button.append(loading)
+      button.addEventListener('click', async () =>
+        open(new File([await (await fetch(url(name))).arrayBuffer()], name), true),
+      )
+      list.append(button)
+      return loading
+    })
     byId('local-saves').hidden = false
     showArrows()
+    for (const [i, name] of names.entries()) {
+      try {
+        const bytes = new Uint8Array(await (await fetch(url(name))).arrayBuffer())
+        spinners[i].replaceWith(` ${readName(load(openFile(bytes).vms))}`)
+      } catch {
+        spinners[i].remove()
+      }
+    }
   })
 }
 

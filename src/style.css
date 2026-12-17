@@ -901,8 +901,10 @@ dialog.picker * {
   color: #f8d850;
 }
 
-.picker h2 {
-  /* Over the game's bar, as a window's legend */
+/* A picker's title, and the dev server's SAVES list's */
+:is(.picker, #local-saves) h2 {
+  /* Over the game's bar, as a window's legend, across the window (#local-saves lines its rows up at the start) */
+  align-self: stretch;
   /* Up into the window's top padding, so the title sits close under the frame as the game's do */
   margin: -6px -12px 4px;
   padding: 0 12px 2px;
