@@ -123,11 +123,25 @@ function drawTextNodes(): void {
       const isSelected = selected.some((s) => s.comparePoint(node, i) === 0 && s.comparePoint(node, i + 1) === 0)
       if (rect && !covered(parent, rect)) chars.push({ i, rect, selected: isSelected })
     }
+    // Inside a list that scrolls in the page (data-clips-text, main.ts's SAVES list), only what shows through it
+    const clip = parent.closest('[data-clips-text]')?.getBoundingClientRect()
+    ctx.save()
+    if (clip) {
+      ctx.beginPath()
+      ctx.rect(
+        clip.left * devicePixelRatio,
+        clip.top * devicePixelRatio,
+        clip.width * devicePixelRatio,
+        clip.height * devicePixelRatio,
+      )
+      ctx.clip()
+    }
     withShadow(shadowOf(style), style.color, (tint, dx, dy) => {
       const selectedTint = dx || dy ? tint : tinted(SELECTED)
       for (const c of chars)
         glyph(c.selected ? selectedTint : tint, text[c.i], c.rect.left + dx, c.rect.top + dy, scale)
     })
+    ctx.restore()
   }
 }
 

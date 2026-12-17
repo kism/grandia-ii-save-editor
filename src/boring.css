@@ -46,6 +46,21 @@ main {
   margin-top: 1em;
 }
 
+/* Six saves, then it scrolls (main.ts) */
+#local-saves-list {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.25em;
+  max-height: 12em;
+  overflow-y: auto;
+}
+
+/* The game theme's spinner while a save is read: here, nothing until its name shows */
+#local-saves .loading {
+  display: none;
+}
+
 form:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));

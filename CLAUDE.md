@@ -137,6 +137,8 @@ questions about the data, and things to try in game, are in TODO.md.
   - modal dialogs sit above the canvas and show their own text, so it skips them;
   - so does anything marked `data-own-text` (Download while edits are pending: its rainbow is a CSS animation,
     and redrawing the canvas each frame is too slow);
+  - a list that scrolls inside the page must carry `data-clips-text` (the SAVES list does), or the canvas draws its
+    hidden rows outside it;
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
     canvas draws the text underneath over it.
   - whole numbers aren't font text at all: `digitSprites` (`main.ts`) puts the game's tall grey digits

@@ -223,13 +223,14 @@ byId('language').prepend(itemIcon(45))
 byId('look').prepend(itemIcon(46))
 
 // The game's lists have no scrollbar: a yellow arrow on the top or bottom of the list's window frame, at the right,
-// says there is more that way (style.css, on the dialog). Returns the update, for after the list changes or its dialog
+// says there is more that way (style.css, on the dialog or window). Returns the update, for after the list changes or its dialog
 // opens
 const scrollArrows = (list: HTMLElement) => {
   const show = () => {
     const { scrollTop, clientHeight, scrollHeight } = list
-    list.closest('dialog')?.classList.toggle('more-above', scrollTop > 0)
-    list.closest('dialog')?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
+    const frame = list.closest('dialog, .window')
+    frame?.classList.toggle('more-above', scrollTop > 0)
+    frame?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
   }
   list.addEventListener('scroll', show)
   return show
@@ -1231,22 +1232,32 @@ form.addEventListener('submit', (e) => {
 if (import.meta.env.DEV) {
   fetch('/__saves').then(async (res) => {
     if (!res.ok || !res.headers.get('Content-Type')?.includes('json')) return
-    const list = byId<HTMLElement>('local-saves')
-    for (const name of (await res.json()) as string[]) {
-      const bytes = new Uint8Array(await (await fetch(`/__saves/${encodeURIComponent(name)}`)).arrayBuffer())
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.textContent = name
-      try {
-        button.textContent += ` ${readName(load(openFile(bytes).vms))}`
-      } catch {}
-      button.addEventListener('click', async () => {
-        const fresh = await (await fetch(`/__saves/${encodeURIComponent(name)}`)).arrayBuffer()
-        open(new File([fresh], name), true)
-      })
-      list.append(button)
-    }
-    list.hidden = false
+    // Every file at once, each spinning the game's spiral until it is read and its save point name shows. More than
+    // six scroll, with the game's arrows
+    const list = byId<HTMLElement>('local-saves-list')
+    const showArrows = scrollArrows(list)
+    const names = (await res.json()) as string[]
+    const url = (name: string) => `/__saves/${encodeURIComponent(name)}`
+    list.replaceChildren(
+      ...names.map((name) => {
+        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: name })
+        const loading = Object.assign(document.createElement('i'), { className: 'loading' })
+        loading.ariaHidden = 'true'
+        button.append(loading)
+        button.addEventListener('click', async () =>
+          open(new File([await (await fetch(url(name))).arrayBuffer()], name), true),
+        )
+        fetch(url(name))
+          .then(async (r) => {
+            const bytes = new Uint8Array(await r.arrayBuffer())
+            loading.replaceWith(` ${readName(load(openFile(bytes).vms))}`)
+          })
+          .catch(() => loading.remove())
+        return button
+      }),
+    )
+    byId('local-saves').hidden = false
+    showArrows()
   })
 }
 

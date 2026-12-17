@@ -601,6 +601,8 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     tex(8, palette(win[0])).crop((128, 0, 224, 144)).save(out / 'names.png')
     # The menu's VMU, marking the rooms in the location search whose save point gives a position
     tex(7, palette(win[0])).crop((4, 209, 22, 233)).save(out / 'save-point.png')
+    # The confusion status icon's spiral, spun while the dev server's SAVES list reads each save (main.ts)
+    tex(7, palette(win[0])).crop((78, 156, 104, 182)).save(out / 'loading.png')
     # and its figure on a pad, marking those placed at an entrance instead
     tex(7, palette(win[0])).crop((206, 1, 234, 33)).save(out / 'entrance.png')
     faces = afs(disc.file('/WINDOW/F_FACE_G.AFS'))

@@ -130,6 +130,18 @@ fieldset {
   margin-top: 1em;
 }
 
+/* Six rows (36px, 2px apart as in the windows), then it scrolls, with the game's arrows on the window (.picker's) */
+#local-saves-list {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 2px;
+  align-self: stretch;
+  max-height: calc(6 * 36px + 5 * 2px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
 form:not([hidden]) {
   display: grid;
   /* As narrow as the widest row allows (an item name, icon and count; Play Time and its frame count) */
@@ -784,13 +796,13 @@ dialog.picker * {
 /* The game's "more above / more below" arrows (main.ts scrollArrows), on the window's frame near its right corner as the
    game puts them: the up arrow resting on the top tube, the down one hanging from the bottom (measured off the game's
    item menu). Offsets are from the padding box, inside the 12px frame. A modal dialog clips what overflows it, so
-   this one doesn't */
+   this one doesn't. The dev server's SAVES list has them too */
 .picker {
   overflow: visible;
 }
 
-.picker::before,
-.picker::after {
+:is(.picker, #local-saves)::before,
+:is(.picker, #local-saves)::after {
   content: "";
   position: absolute;
   right: 8px;
@@ -800,27 +812,27 @@ dialog.picker * {
   visibility: hidden;
 }
 
-.picker::before {
+:is(.picker, #local-saves)::before {
   top: -33px;
   background: url("/ui/arrow-up.png");
   --bob: -8px;
 }
 
-.picker::after {
+:is(.picker, #local-saves)::after {
   bottom: -21px;
   background: url("/ui/arrow-down.png");
   --bob: 8px;
 }
 
-.picker.more-above::before,
-.picker.more-below::after {
+:is(.picker, #local-saves).more-above::before,
+:is(.picker, #local-saves).more-below::after {
   visibility: visible;
 }
 
 /* They bob outward and back, as in the game. ponytail: distance eyeballed, speed matched by eye */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-look="reduce-motion"]) .picker::before,
-  html:not([data-look="reduce-motion"]) .picker::after {
+  html:not([data-look="reduce-motion"]) :is(.picker, #local-saves)::before,
+  html:not([data-look="reduce-motion"]) :is(.picker, #local-saves)::after {
     animation: scroll-arrow-bob 0.4s linear infinite alternate;
   }
 }
@@ -1139,12 +1151,35 @@ html[data-keys] #slots-list .spin input:focus {
 }
 
 #local-saves button {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
   font: inherit;
   color: inherit;
   background: none;
   border: 0;
-  padding: 0.125em 0.25em;
+  padding: 0 0.25em;
   cursor: pointer;
+}
+
+/* A save still being read (main.ts): the game's confusion spiral, turning in eighths as a sprite would */
+#local-saves .loading {
+  width: 26px;
+  height: 26px;
+  margin-left: 0.5em;
+  background: url("/ui/loading.png");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-look="reduce-motion"]) #local-saves .loading {
+    animation: loading-spin 0.8s steps(8) infinite;
+  }
+}
+
+@keyframes loading-spin {
+  to {
+    rotate: 1turn;
+  }
 }
 
 #local-saves button:hover,
