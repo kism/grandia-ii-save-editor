@@ -20,8 +20,8 @@ pnpm typecheck               # tsc
 pnpm test                    # vitest run, unit tests in tests/
 pnpm test -t 'gold'         # a single test by name
 pnpm coverage                # vitest with coverage, lcov in coverage/
-pnpm build                   # scripts/build.sh: tsc, then vite build into dist/
-pnpm preview                 # serve dist/ in workerd, as it would run deployed
+pnpm build                   # scripts/build.sh: tsc, then vite build into .cloudflare/output/
+pnpm preview                 # serve the build in workerd, as it would run deployed
 pnpm e2e                     # playwright, against pnpm preview (build first)
 ```
 
@@ -45,28 +45,31 @@ Vite doesn't typecheck, so `pnpm build` runs `tsc` first.
 - **Vitest** runs `tests/**/*.test.ts` in Node. Keep logic in plain functions that don't touch the DOM so it can be
   tested here. The Cloudflare plugin is off under Vitest (see `vite.config.ts`).
 - **Playwright** runs `e2e/*.spec.ts` in Chromium against `pnpm preview` on port 4173. It starts the preview server
-  itself, or reuses one that's already running. It serves whatever is in `dist/`, so run `pnpm build` after changes.
+  itself, or reuses one that's already running. It serves the last build, so run `pnpm build` after changes.
   The first time, install the browser with `pnpm exec playwright install chromium`.
 
 ### Build-time values
 
-`scripts/build.sh` sets `VITE_SOURCE` to `<repo> @ <sha>`, which ends up in an HTML comment at the top of the page.
-`.env.development` is the fallback for `pnpm dev`.
+`vite.config.ts` sets `VITE_SOURCE` to `<repo> @ v<version> (<sha>)` for every build, which ends up in an HTML
+comment at the top of the page. `.env.development` is the fallback for `pnpm dev`.
 
 ## Deploying
 
 Link the repo in the Cloudflare dashboard (Workers & Pages → Create → Import a repository) with:
 
 - Build command: `pnpm run build`
-- Deploy command: `pnpm wrangler deploy`
-- Non-production branch deploy command: `pnpm wrangler versions upload`
+- Deploy command: `pnpm cf deploy --prebuilt`
+- Non-production branch deploy command: `pnpm cf previews deploy`
 
-`pnpm build` writes `dist/wrangler.json` and `.wrangler/deploy/config.json`, which point `wrangler deploy` at the built
-assets, so there's no `main` or `assets` in `wrangler.jsonc`. To check what would be uploaded without deploying:
+The Worker is configured in `cloudflare.config.ts` (the `cf` CLI's, from `cf migrate`; there is no Wrangler). `pnpm
+build` writes the Worker to `.cloudflare/output/v1/`, and `--prebuilt` deploys that as built. `cf previews deploy`
+builds again itself, as a preview, named after the branch. To check what would be uploaded without deploying:
 
 ```bash
-pnpm build && pnpm wrangler deploy --dry-run
+pnpm build && pnpm cf deploy --prebuilt --dry-run
 ```
+
+`pnpm run deploy` builds and deploys production from your own machine (`pnpm cf auth login` first).
 
 Production is served at <https://grandia-ii.autist.network>. Non-production branches get a Preview at
 `<branch>.grandia-ii-save-editor-preview.autist.network`, plus a per-version link at
@@ -74,8 +77,8 @@ Production is served at <https://grandia-ii.autist.network>. Non-production bran
 
 ### Custom domain
 
-The domains are the `routes` in `wrangler.jsonc`. Deploys replace every custom domain on the Worker with that list,
-so add domains there, not in the dashboard.
+The domains are `worker.domains` in `cloudflare.config.ts`. Deploys replace every custom domain on the Worker with
+that list, so add domains there, not in the dashboard.
 
 ## Editing a folder of saves in place
 

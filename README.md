@@ -43,5 +43,5 @@ AI Disclosure: Yes. I'll try and keep it tasteful.
 
 ## Deployment
 
-- `pnpm build` makes an assets-only Cloudflare Worker in `dist/`, with no backend.
-- Cloudflare builds the repository on each push and runs `pnpm wrangler deploy` for production.
+- `pnpm build` makes an assets-only Cloudflare Worker in `.cloudflare/output/`, with no backend.
+- Cloudflare builds the repository on each push and runs `pnpm cf deploy --prebuilt` for production.

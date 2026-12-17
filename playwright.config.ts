@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Runs against `vite preview`, which serves the build from dist/ in workerd, so `pnpm build` first
+// Runs against `vite preview`, which serves the last build (.cloudflare/output/) in workerd, so `pnpm build` first
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
