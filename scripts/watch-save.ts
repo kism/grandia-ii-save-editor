@@ -23,17 +23,17 @@ const saveName = (bytes: Buffer) => {
   }
 }
 
-const nextSequence = (savePath: string, historyDir: string) => {
-  if (!existsSync(historyDir)) return 1
-  const ext = extname(savePath)
-  const prefix = `${basename(savePath, ext)}_`
-  return (
-    readdirSync(historyDir).reduce((max, file) => {
-      if (!file.startsWith(prefix)) return max
-      const number = /^(\d+)_/.exec(file.slice(prefix.length))?.[1]
-      return number ? Math.max(max, Number(number)) : max
-    }, 0) + 1
-  )
+// The highest-numbered snapshot of this save, if any
+const latest = (savePath: string, historyDir: string) => {
+  let best = { sequence: 0, file: '' }
+  if (!existsSync(historyDir)) return best
+  const prefix = `${basename(savePath, extname(savePath))}_`
+  for (const file of readdirSync(historyDir)) {
+    if (!file.startsWith(prefix)) continue
+    const number = Number(/^(\d+)_/.exec(file.slice(prefix.length))?.[1] ?? 0)
+    if (number > best.sequence) best = { sequence: number, file: resolve(historyDir, file) }
+  }
+  return best
 }
 
 const snapshot = (savePath: string, historyDir: string, bytes: Buffer, sequence: number) => {
@@ -55,8 +55,11 @@ const snapshot = (savePath: string, historyDir: string, bytes: Buffer, sequence:
 
 const watchSave = async (savePath: string) => {
   const historyDir = resolve('save-history')
-  let baseline: Buffer<ArrayBufferLike> = readFileSync(savePath)
-  let sequence = nextSequence(savePath, historyDir)
+  // Compare against the last snapshot, not the save as found, so a save made while not watching (or the first save of
+  // a new game, which doesn't exist until then) is still kept
+  const last = latest(savePath, historyDir)
+  let baseline: Buffer<ArrayBufferLike> = last.file ? readFileSync(last.file) : Buffer.alloc(0)
+  let sequence = last.sequence + 1
   let candidate: Buffer | undefined
   let candidateSince = 0
   let missing = false

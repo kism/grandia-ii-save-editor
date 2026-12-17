@@ -67,4 +67,49 @@ describe('save watcher', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   }, 15000)
+
+  it('on start, snapshots a save that differs from the last snapshot, or appears later, but not a duplicate', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'save-watch-'))
+    const savePath = join(dir, 'GRANDIA2_000.VMS')
+    const snapshots = join(dir, 'save-history')
+    const script = fileURLToPath(new URL('../scripts/watch-save.ts', import.meta.url))
+    const run = async (until: (files: string[]) => boolean, during?: () => void) => {
+      const watcher = spawn(process.execPath, [script, savePath], { cwd: dir, stdio: 'ignore' })
+      try {
+        during?.()
+        const deadline = Date.now() + 3000
+        while (Date.now() < deadline && !until(readdirSync(dir).includes('save-history') ? readdirSync(snapshots) : []))
+          await delay(50)
+      } finally {
+        watcher.kill('SIGTERM')
+        await once(watcher, 'exit')
+      }
+      return readdirSync(snapshots).sort()
+    }
+
+    try {
+      // A new game: no save until the first one, and no history
+      let files = await run(
+        (f) => f.length > 0,
+        () => setTimeout(() => writeFileSync(savePath, vms()), 300),
+      )
+      expect(files).toHaveLength(1)
+      expect(files[0]).toMatch(/^GRANDIA2_000_000001_/)
+
+      // Unchanged since the last snapshot: nothing new
+      const quiet = Date.now() + 1800
+      files = await run(() => Date.now() > quiet)
+      expect(files).toHaveLength(1)
+
+      // Saved while not watching: kept on start
+      const changed = vms()
+      writeName(load(changed), 'Carbo Inn 10')
+      writeFileSync(savePath, changed)
+      files = await run((f) => f.length > 1)
+      expect(files).toHaveLength(2)
+      expect(files[1]).toMatch(/^GRANDIA2_000_000002_Carbo-Inn-10_/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }, 15000)
 })

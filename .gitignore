@@ -8,7 +8,6 @@ playwright-report/
 saves/
 dump
 __pycache__/
-save-history/
 # Throwaway Playwright specs (screenshots while working on the look)
 e2e/zz-*
 
