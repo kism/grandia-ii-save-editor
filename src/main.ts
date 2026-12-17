@@ -218,7 +218,9 @@ const itemIcon = (icon: number) => {
   span.style.setProperty('--icon-y', String(Math.floor(icon / 9)))
   return span
 }
-// The corner menus' icons, from the item menu's: the map for Language, a gem for Look
+// The corner menus' icons, from the item menu's: a book for Info, the map for Language, a gem for Look
+byId('info').prepend(itemIcon(51))
+byId('info').addEventListener('click', () => byId<HTMLDialogElement>('info-dialog').showModal())
 byId('language').prepend(itemIcon(45))
 byId('look').prepend(itemIcon(46))
 

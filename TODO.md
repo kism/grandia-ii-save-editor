@@ -2,7 +2,12 @@
 
 ## Kieran
 
+- Screenshots in repo for comparison, get bit-perfect screenshots from retroarch
 - HP, MP, SP, Coins using in-game graphics
+- Explain features in the readme, very brief with dotpoints.
+- Explain the process of creation (ripping assets, verifying)
+- Explain how to run dev, and the intended wrangler deployment.
+- All of this should be single sentences.
 
 ## Check in the game
 

@@ -6,6 +6,12 @@ const de: Record<string, string> = {
   'Grandia II save editor': 'Grandia II Spielstand-Editor',
   Language: 'Sprache',
   Look: 'Aussehen',
+  Info: 'Info',
+  "Made with Claude Opus 5.5, from my saves: a Dreamcast memory card, and cloud saves from a PC playthrough in 2015. I'm playing the Anniversary Edition again now and going through every save it writes.":
+    'Gemacht mit Claude Opus 5.5, aus meinen Spielständen: einer Dreamcast-Speicherkarte und Cloud-Spielständen eines PC-Durchgangs von 2015. Gerade spiele ich die Anniversary Edition noch einmal und untersuche jeden Spielstand, den sie schreibt.',
+  'My Steam guide': 'Mein Steam-Guide',
+  "Cofeiini's Steam guide": 'Cofeiinis Steam-Guide',
+  'Source code (GitHub)': 'Quellcode (GitHub)',
   'Drop a save file here (<code>.VMS</code>, <code>.dci</code> or a VMU image like <code>vmu_save_A1.bin</code>) or click to choose one':
     'Spielstand hier ablegen (<code>.VMS</code>, <code>.dci</code> oder ein VMU-Abbild wie <code>vmu_save_A1.bin</code>) oder klicken, um einen zu wählen',
   "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>). The file never leaves your browser: it's edited here and Download hands back the edited copy.":

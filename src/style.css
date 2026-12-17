@@ -440,6 +440,7 @@ legend[data-face="mareg"] {
 /* Every action button: the game's dark fill, and its selection bar when pointed at or focused (below). List rows
    (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
 form button,
+#info,
 #look,
 #language,
 .picker-close,
@@ -675,6 +676,15 @@ fieldset label .row-open ~ .spin {
    yellow as the game marks what is chosen */
 :is(#look-dialog, #language-dialog) {
   width: min(28rem, 92vw);
+}
+
+/* The Info window (main.ts): about the editor, and links in the game's yellow */
+#info-dialog {
+  width: min(36rem, 92vw);
+}
+
+#info-dialog a {
+  color: #f8d848;
 }
 
 :is(#look-list, #language-list) {

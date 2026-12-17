@@ -13,6 +13,7 @@
   </head>
   <body>
     <div id="corner">
+      <button type="button" id="info" aria-haspopup="dialog" data-t>Info</button>
       <button type="button" id="language" aria-haspopup="dialog" data-t>Language</button>
       <button type="button" id="look" aria-haspopup="dialog" data-t>Look</button>
     </div>
@@ -84,6 +85,22 @@
     <dialog id="look-dialog" class="window picker" aria-labelledby="look-title">
       <h2 id="look-title" data-t>Look</h2>
       <div id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="info-dialog" class="window picker" aria-labelledby="info-title">
+      <h2 id="info-title" data-t>Info</h2>
+      <p data-t>
+        Made with Claude Opus 5.5, from my saves: a Dreamcast memory card, and cloud saves from a PC playthrough in 2015.
+        I'm playing the Anniversary Edition again now and going through every save it writes.
+      </p>
+      <ul>
+        <!-- ponytail: TODO real Steam guide URLs -->
+        <li><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=TODO" data-t>My Steam guide</a></li>
+        <li>
+          <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=TODO" data-t>Cofeiini's Steam guide</a>
+        </li>
+        <li><a href="https://github.com/kism/grandia-ii-save-editor" data-t>Source code (GitHub)</a></li>
+      </ul>
       <button type="button" class="picker-close" data-t>Close</button>
     </dialog>
     <dialog id="language-dialog" class="window picker" aria-labelledby="language-title">
