@@ -496,8 +496,9 @@ fieldset label:hover:not(:has(.spin:hover, button:hover)),
 }
 
 /* A number pointed at: the bar behind its digits only, not the whole input box (sized for the field's largest value).
-   Out a few pixels past the sprites, with margins that cancel it so they don't move */
-.spin:hover > input:not([readonly], :has(~ .spin-step:hover)) ~ .digits {
+   Out a few pixels past the sprites, with margins that cancel it so they don't move. Not while focused, where it would
+   hide the selection behind the sprites */
+.spin:hover > input:not([readonly], :focus, :has(~ .spin-step:hover)) ~ .digits {
   margin: -4px -3px;
   padding: 4px 3px;
   background: linear-gradient(#1b7e3f, #1b5c80);

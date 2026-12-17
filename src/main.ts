@@ -96,6 +96,20 @@ addEventListener('pointerdown', () => delete document.documentElement.dataset.ke
 addEventListener('keydown', (e) => {
   if (e.key === 'Tab') document.documentElement.dataset.keys = ''
 })
+// Clicking into a box selects all of it, so typing replaces the value. The click's mouseup would collapse the
+// selection focus made, so it selects again then; a click in a box that already has focus places the caret as usual
+let justFocused: EventTarget | null = null
+const selectable = (t: EventTarget | null): t is HTMLInputElement =>
+  t instanceof HTMLInputElement && ['number', 'text', 'search'].includes(t.type)
+addEventListener('focusin', (e) => {
+  if (!selectable(e.target)) return
+  e.target.select()
+  justFocused = e.target
+})
+addEventListener('click', (e) => {
+  if (e.target === justFocused && selectable(e.target)) e.target.select()
+  justFocused = null
+})
 function applyLook(i: number) {
   lookRadios[i].checked = true
   document.documentElement.dataset.look = LOOKS[i].id
@@ -243,8 +257,9 @@ const inputs = FIELDS.map((f, i) => {
     step: f.type === 'f32' ? 'any' : '1',
     required: true,
   })
-  // Sized to the widest value it can hold (style.css): 2 digits for items, 10 for gold and positions
-  input.style.setProperty('--digits', f.type === 'f32' ? '10' : String(String(f.max).length))
+  // Sized to the widest value it can hold (style.css): 2 digits for items, 7 for gold, 10 for positions; while Game rules
+  // is ticked, the widest the game allows (applyRules)
+  input.style.setProperty('--digits', f.type === 'f32' ? '10' : String(String(limit(f, true)).length))
   // "Max HP" and the like join the row before (HP) as "HP value / max". Both get their own names, as the label's would
   // take in the slash and the values
   if (f.name.startsWith('Max ') && lastLabel) {
@@ -864,6 +879,7 @@ refresh.push(() => {
 const applyRules = () => {
   FIELDS.forEach((f, i) => {
     inputs[i].max = String(limit(f, gameRules.checked))
+    if (f.type !== 'f32') inputs[i].style.setProperty('--digits', String(inputs[i].max.length))
   })
   refreshAll()
   showIssues()
