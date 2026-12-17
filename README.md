@@ -12,17 +12,15 @@ A browser-only save editor for Grandia II, PC Anniversary Edition and Dreamcast:
 
 - Opens PC `.VMS` saves, Dreamcast `.VMS` and `.dci` files, and whole VMU images like Flycast's `vmu_save_A1.bin`.
 - The save never leaves your browser, and Download hands back the edited file in the same format it came in.
-- Edits gold, coins, Hard Mode, the save point name, and every item count.
-- Edits each character's level, EXP, HP, MP, SP, stats, equipment, moves, magic and skills.
-- Edits each Mana Egg's magic and each skill book's skills.
+- Edits most aspects of your save
 - Game rules (on by default) hold every value to what the game itself allows.
 - Allow dangerous edits unlocks moving to any room and setting the story progress.
-- Hide spoilers hides the characters you haven't met yet.
-- Changes and Issues list every edited and every invalid field, each with its own Reset.
-- Max! fills a whole window to the game's limits.
-- The look is built from the game's own window art, font and icons, with plainer looks in the Look menu.
+  - Experimental logic for matching story progress with save location
+- Spoiler toggle for characters you haven't met yet
+- Tracks changes you have made to your save, allows reverting
+- CSS faithfully scraped and recreated from game files
 - The editor is in English, French, German and Japanese.
-- An unedited download is byte for byte identical to the save it came from.
+  - Most text comes from the disc, accurate names
 
 ## How it was made
 
