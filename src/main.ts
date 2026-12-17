@@ -218,6 +218,9 @@ const itemIcon = (icon: number) => {
   span.style.setProperty('--icon-y', String(Math.floor(icon / 9)))
   return span
 }
+// The corner menus' icons, from the item menu's: the map for Language, a gem for Look
+byId('language').prepend(itemIcon(45))
+byId('look').prepend(itemIcon(46))
 
 // The game's lists have no scrollbar: a yellow arrow on the top or bottom of the list's window frame, at the right,
 // says there is more that way (style.css, on the dialog). Returns the update, for after the list changes or its dialog
@@ -384,7 +387,10 @@ const inputs = FIELDS.map((f, i) => {
 // Whole numbers as the game's menus draw them, right-aligned in its tall grey digits (digitCell), item counts led by
 // its x ("x99"). Sprites in the page over the input's see-through text, so they scroll with it rather than being drawn
 // on bitmapText.ts's canvas. data-digits marks an input showing them (style.css); anything else (being typed: "", "-",
-// "1e") shows as text. Values set from code fire no event, so the input's own value setter redraws them too
+// "1e") shows as text. Values set from code fire no event, so the input's own value setter redraws them too.
+// A move, magic or skill level (data-stars) shows as the magic and skill menus do: a star a level, the fifth with
+// "MAX" (/ui/star.png, star-max.png), and 0 as a white -. Past 5 (Game rules off), digits again
+const sprite = (className: string) => Object.assign(document.createElement('i'), { className })
 const digitSprites = (input: HTMLInputElement) => {
   const sprites = Object.assign(document.createElement('span'), { className: 'digits' })
   sprites.ariaHidden = 'true'
@@ -393,7 +399,11 @@ const digitSprites = (input: HTMLInputElement) => {
     input.toggleAttribute('data-digits', text !== '')
     if (sprites.dataset.shown === text) return
     sprites.dataset.shown = text
-    sprites.replaceChildren(...[...text].map((c) => digitCell(DIGIT_CELLS.indexOf(c))))
+    const level = input.dataset.stars !== undefined && /^[0-5]$/.test(text) ? Number(text) : -1
+    if (level === 0) sprites.replaceChildren(Object.assign(digitCell(DIGIT_CELLS.indexOf('-')), { className: 'none' }))
+    else if (level > 0)
+      sprites.replaceChildren(...Array.from({ length: level }, (_, i) => sprite(i === 4 ? 'star-max' : 'star')))
+    else sprites.replaceChildren(...[...text].map((c) => digitCell(DIGIT_CELLS.indexOf(c))))
   }
   const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as PropertyDescriptor
   Object.defineProperty(input, 'value', {
@@ -450,7 +460,10 @@ const spinButtons = (input: HTMLInputElement) => {
   spin.append(input, digitSprites(input), step(-1), step(1))
   return spin
 }
-for (const [i, input] of inputs.entries()) if (FIELDS[i].type !== 'f32') spinButtons(input)
+for (const [i, input] of inputs.entries()) {
+  if (FIELDS[i].picker && FIELDS[i].name.endsWith(' Level')) input.dataset.stars = ''
+  if (FIELDS[i].type !== 'f32') spinButtons(input)
+}
 
 // With game limits on, each character's level, EXP and Remaining EXP stay in step (save.ts LEVEL_EXP), as the game
 // keeps them. Typing EXP moves the level to match; typing a level moves EXP to that level's start. Remaining EXP is
@@ -743,6 +756,7 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
         required: true,
       })
       levelBox.ariaLabel = t('{name} level', { name: t(name) })
+      levelBox.dataset.stars = ''
       levelBox.addEventListener('input', () => setInput(level, levelBox.value))
       const row = slotRow(select, t('Lv'), levelBox)
       spinButtons(levelBox)

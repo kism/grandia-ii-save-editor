@@ -265,6 +265,11 @@ fieldset :where(.spin) > input[data-prefix] {
   width: calc((var(--digits, 8) + 1) * 1ch + 0.75em);
 }
 
+/* Room for a level's five stars and MAX (.digits .star) */
+fieldset :where(.spin) > input[data-stars] {
+  width: calc(4 * 16px + 64px + 0.5em);
+}
+
 /* A clicked text box has no focus box (main.ts html[data-keys]): only the row pointed at is lit */
 html:not([data-keys]) input:focus {
   outline: none;
@@ -305,6 +310,30 @@ input[data-digits]::selection {
   width: 12px;
   height: 23px;
   background: url("/ui/digits.png") calc(var(--cell) * -12px) 0;
+}
+
+/* A level's stars (main.ts digitSprites), 15px, centred on the digits' line; 0's - in white rather than grey */
+.digits .star,
+.digits .star-max {
+  width: 15px;
+  height: 15px;
+  margin: 4px 1px 0 0;
+  background: url("/ui/star.png");
+}
+
+.digits .star-max {
+  width: 64px;
+  background-image: url("/ui/star-max.png");
+}
+
+.digits .none {
+  filter: brightness(1.25);
+}
+
+/* Straight after their "Lv", as the game's "LV:★★" (the input's 2px border and 4px padding in) */
+input[data-stars] ~ .digits {
+  right: auto;
+  left: 6px;
 }
 
 /* HP's "value / max" (main.ts), its slash centred between the two */
@@ -1019,8 +1048,30 @@ fieldset:has(> legend[data-face]) > .window-actions {
   background: #202860;
 }
 
+/* Room for a level's five stars and MAX (.digits .star) */
+#slots-list .spin input[data-stars] {
+  width: calc(4 * 16px + 64px + 0.5em);
+}
+
 html[data-keys] #slots-list .spin input:focus {
   border-color: #8890c0;
+}
+
+/* The Language and Look buttons (#corner), each with its icon (main.ts), and the selection bar when pointed at as on
+   every button: their fill rule is an id's, which outweighs the general one */
+#corner button {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+#corner .item-icon {
+  margin: -0.25em 0;
+}
+
+#corner button:hover,
+#corner button:focus-visible {
+  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
 }
 
 .equip-open .item-icon:first-of-type {

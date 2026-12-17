@@ -168,6 +168,11 @@ fieldset.changed > legend {
   gap: 0.5em;
 }
 
+/* The game theme's icons on them (main.ts) */
+#corner .item-icon {
+  display: none;
+}
+
 :is(#look-list, #language-list) {
   display: grid;
   gap: 0.5em;

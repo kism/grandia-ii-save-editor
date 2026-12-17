@@ -593,6 +593,9 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     # The slash touches the minus: a column in, as the others sit
     digits.paste(glyphs((233, 225, 244, 248)), (12 * 13 + 1, 0))
     digits.save(out / 'digits.png')
+    # The star the magic and skill menus count a level in, and their "★MAX" for the last (main.ts digitSprites)
+    glyphs((2, 207, 17, 222)).save(out / 'star.png')
+    glyphs((2, 207, 66, 222)).save(out / 'star-max.png')
     # The characters' names as the menus draw them: 24px rows in CHARACTERS order (Ryudo to Mareg), beside the battle
     # tactics' words
     tex(8, palette(win[0])).crop((128, 0, 224, 144)).save(out / 'names.png')

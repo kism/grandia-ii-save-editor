@@ -140,7 +140,8 @@ questions about the data, and things to try in game, are in TODO.md.
     canvas draws the text underneath over it.
   - whole numbers aren't font text at all: `digitSprites` (`main.ts`) puts the game's tall grey digits
     (`public/ui/digits.png`, cells in `DIGIT_CELLS` order) over each spin input's see-through text, item counts as
-    "x99"; it hooks the input's `value` setter, so values set from code redraw too. `bitmapText.ts` skips
+    "x99", and move, magic and skill levels (`data-stars`) as the game's stars (`star.png`, the fifth `star-max.png`;
+    0 a white -); it hooks the input's `value` setter, so values set from code redraw too. `bitmapText.ts` skips
     `[data-digits]` inputs.
   - tooltips (`tooltip.ts`): any `title` shows in `#tooltip`, a game window that is a popover (top layer, so over
     the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
