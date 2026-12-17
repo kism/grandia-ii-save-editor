@@ -537,8 +537,10 @@ fieldset.changed > legend {
 
 /* Any row or option pointed at: the game's selection bar, as on buttons and picker rows. A row only by its name or
    empty space: pointed at a number or a button, that alone gets the bar (below, and the buttons' own rules). By the
-   number's .spin: pointing at a label puts its input in :hover too, but not the input's parent */
-fieldset label:hover:not(:has(.spin:hover, button:hover)),
+   number's .spin: pointing at a label puts its input in :hover too, but not the input's parent. A level's stars
+   (data-stars) aren't a number to point at, so they light the row, as do the pickers' rows (.slot-row) */
+fieldset label:hover:not(:has(.spin:not(:has(> input[data-stars])):hover, button:hover)),
+.slot-row:hover:not(:has(button:hover)),
 .option:hover {
   background: linear-gradient(#1b7e3f, #1b5c80);
 }
@@ -546,7 +548,7 @@ fieldset label:hover:not(:has(.spin:hover, button:hover)),
 /* A number pointed at: the bar behind its digits only, not the whole input box (sized for the field's largest value).
    Out a few pixels past the sprites, with margins that cancel it so they don't move. Not while focused, where it would
    hide the selection behind the sprites */
-.spin:hover > input:not([readonly], :focus, :has(~ .spin-step:hover)) ~ .digits {
+.spin:hover > input:not([readonly], [data-stars], :focus, :has(~ .spin-step:hover)) ~ .digits {
   margin: -4px -3px;
   padding: 4px 3px;
   background: linear-gradient(#1b7e3f, #1b5c80);
@@ -723,6 +725,9 @@ html.bitmap-text * {
 /* Search locations and story, equipment (main.ts): a game window, centred by the browser as a modal dialog. The open modal sits above
    the bitmap text canvas, so it shows its own (WOFF) text and shadow */
 .picker {
+  /* Over the viewport as a modal is: .window's position: relative would put it at the top of the page instead, and
+     opening it would scroll there */
+  position: fixed;
   /* The browser centres a modal with margin: auto, which .window's margin would undo */
   margin: auto;
   /* Over the dark backdrop, not the page: opaque, in the colours the see-through windows come out as */

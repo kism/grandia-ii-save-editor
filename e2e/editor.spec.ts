@@ -472,6 +472,13 @@ test("each character's Equipment picker offers what they can equip and sets the 
 test('the Moves and Mana Egg pickers set a slot and its level', async ({ page }) => {
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  // Opened from far down the page, the page stays where it is: the picker is over the viewport, not at the page's top
+  await page.locator('fieldset[data-group="Eggs"]').scrollIntoViewIfNeeded()
+  const scrolled = await page.evaluate(() => scrollY)
+  await page.getByRole('button', { name: 'Holy Egg magic' }).click()
+  await expect(page.getByRole('dialog', { name: 'Holy Egg magic' })).toBeVisible()
+  expect(await page.evaluate(() => scrollY)).toBe(scrolled)
+  await page.keyboard.press('Escape')
   await page.locator('fieldset[data-group="Ryudo"]').getByRole('button', { name: 'Moves' }).click()
   const moves = page.getByRole('dialog', { name: "Ryudo's moves" })
   // With game limits each slot holds what the game put there: only the level changes
