@@ -2,9 +2,9 @@
 
 ## Kieran
 
-- Make HP tooltip more concise
 - Mouseover indifidual elements showing the select.
 - Europe, Japan versions
+- Holding click on the +- buttons
 
 ## Check in the game
 

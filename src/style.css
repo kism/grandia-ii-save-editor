@@ -487,9 +487,15 @@ fieldset.changed > legend {
   cursor: pointer;
 }
 
-/* Any row or option pointed at: the game's selection bar, as on buttons and picker rows */
-fieldset label:hover,
+/* Any row or option pointed at: the game's selection bar, as on buttons and picker rows. A row only by its name or
+   empty space: pointed at a number or a button, that alone gets the bar (below, and the buttons' own rules). By the
+   number's .spin: pointing at a label puts its input in :hover too, but not the input's parent */
+fieldset label:hover:not(:has(.spin:hover, button:hover)),
 .option:hover {
+  background: linear-gradient(#1b7e3f, #1b5c80);
+}
+
+.spin:hover > input:not([readonly], :has(~ .spin-step:hover)) {
   background: linear-gradient(#1b7e3f, #1b5c80);
 }
 
