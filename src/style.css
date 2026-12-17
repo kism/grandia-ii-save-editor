@@ -768,6 +768,8 @@ dialog.picker * {
 .picker-list {
   display: flex;
   flex-direction: column;
+  /* Rows 2px apart, as in the windows (fieldset label) */
+  gap: 2px;
   height: 60vh;
   margin: 1em 0;
   overflow-y: auto;
@@ -825,14 +827,23 @@ dialog.picker * {
 }
 
 /* Not the - and + in a slot's level box (.spin-step), which keep their own look */
+/* 36px rows, as in the windows; flex, so an inline icon doesn't make the line a pixel taller */
 .picker-list button:not(.spin-step, .change-reset) {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
   font: inherit;
   color: inherit;
   text-align: left;
   background: none;
   border: 0;
-  padding: 0.125em 0.25em;
+  padding: 0 0.25em;
   cursor: pointer;
+}
+
+/* A row the search filtered out: display above would show it */
+.picker-list button[hidden] {
+  display: none;
 }
 
 /* The game's selection bar: green fading to blue, opaque */
@@ -1005,7 +1016,8 @@ fieldset:has(> legend[data-face]) > .window-actions {
   display: flex;
   align-items: center;
   gap: 0.5em;
-  padding: 0.125em 0.25em;
+  min-height: 36px;
+  padding: 0 0.25em;
 }
 
 #slots-list select,
@@ -1060,6 +1072,17 @@ fieldset:has(> legend[data-face]) > .window-actions {
 html:has(#game-rules:checked) input[data-stars] {
   pointer-events: none;
   caret-color: transparent;
+  caret-shape: auto;
+}
+
+/* Nor does it look like one when the picker opens on it (a dialog focuses its first control): no fill and no black
+   select-all, only the keyboard's focus border (html[data-keys]) */
+html:has(#game-rules:checked) input[data-stars]:focus {
+  background: none;
+}
+
+html:has(#game-rules:checked) input[data-stars]::selection {
+  background: transparent;
 }
 
 html[data-keys] #slots-list .spin input:focus {
