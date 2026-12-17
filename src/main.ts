@@ -601,10 +601,8 @@ let equipping = { character: 0, slots: [] as Slot[], slot: 0 }
 const itemRow = (record: number, text?: string) => {
   const item = itemByRecord(record)
   text ??= item ? t(item.name) : t('Unknown item {record}', { record })
-  const button = Object.assign(document.createElement('button'), {
-    type: 'button',
-    title: item ? t(item.description) : '',
-  })
+  // No tooltip: the list shows each item's description under it, and the slot's item is highlighted there
+  const button = Object.assign(document.createElement('button'), { type: 'button' })
   button.append(...(item ? [itemIcon(item.icon)] : []), text)
   return button
 }
