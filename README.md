@@ -6,7 +6,9 @@
 [![E2E](https://github.com/kism/grandia-ii-save-editor/actions/workflows/e2e.yml/badge.svg)](https://github.com/kism/grandia-ii-save-editor/actions/workflows/e2e.yml)
 [![codecov](https://codecov.io/gh/kism/grandia-ii-save-editor/graph/badge.svg)](https://codecov.io/gh/kism/grandia-ii-save-editor)
 
-A browser-only save editor for Grandia II, PC Anniversary Edition and Dreamcast: <https://grandia-ii.autist.network>
+https://grandia-ii.autist.network
+
+A browser-only save editor for Grandia II, PC Anniversary Edition and Dreamcast
 
 AI Disclosure: Yes. I'll try and keep it tasteful.
 

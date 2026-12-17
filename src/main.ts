@@ -165,7 +165,7 @@ applyLook(
     ? lookIndex('boring')
     : savedLook >= 0
       ? savedLook
-      : lookIndex('borders'),
+      : lookIndex('faithful'),
 )
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T

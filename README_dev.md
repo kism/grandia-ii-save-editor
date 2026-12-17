@@ -73,7 +73,7 @@ pnpm build && pnpm cf deploy --prebuilt --dry-run
 
 Production is served at <https://grandia-ii.autist.network>. Non-production branches get a Preview at
 `<branch>.grandia-ii-save-editor-preview.autist.network`, plus a per-version link at
-`<version>-autist-network-grandia-ii-save-editor.<subdomain>.workers.dev`.
+`<version>-grandia-ii.<subdomain>.workers.dev`.
 
 ### Custom domain
 

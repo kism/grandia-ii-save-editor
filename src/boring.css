@@ -344,3 +344,17 @@ fieldset.changed > legend {
   color: #000;
   pointer-events: none;
 }
+
+/* The Info window's last line: Close at the left, the version and repository at the right (wrapping under it, still
+   at the right, when narrow) */
+.info-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1em;
+}
+
+.info-footer p {
+  margin: 0 0 0 auto;
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="faithful">
   <!-- %VITE_SOURCE% -->
   <head>
     <meta charset="utf-8" />
@@ -105,8 +105,11 @@
           <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=1965181214" data-t>Cofeiini's Steam guide</a>
         </li>
       </ul>
-      <p><span id="version"></span> <a href="https://github.com/kism/grandia-ii-save-editor">kism/grandia-ii-save-editor</a></p>
-      <button type="button" class="picker-close" data-t>Close</button>
+      <!-- Close at the left as in every window, the version and repository at the right -->
+      <div class="info-footer">
+        <button type="button" class="picker-close" data-t>Close</button>
+        <p><span id="version"></span> <a href="https://github.com/kism/grandia-ii-save-editor">kism/grandia-ii-save-editor</a></p>
+      </div>
     </dialog>
     <dialog id="language-dialog" class="window picker" aria-labelledby="language-title">
       <h2 id="language-title" data-t>Language</h2>

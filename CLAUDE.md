@@ -150,8 +150,8 @@ questions about the data, and things to try in game, are in TODO.md.
     the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
     title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.
 - The Look menu (top-right button, a picker of radio rows; `html[data-look]`, remembered) runs from the game's look
-  to the plainest: `faithful` (buttons are bare words, as the game draws them), `borders` (fill and a 3px yellow
-  border; the default), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
+  to the plainest: `faithful` (buttons are bare words, as the game draws them; the default), `borders` (fill and a 3px
+  yellow border), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
   `--button-fill` and `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
   game's green-to-blue selection bar on hover and keyboard focus. The background drift and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.

@@ -64,10 +64,13 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   await expect(button).toHaveClass(/changed/)
   await steps.locator('.spin-step.down').click()
   await expect(gold).toHaveValue('68')
-  // Held, + repeats until released
+  // Held, + repeats until released. Watched from inside the page: each Playwright read of a value searches every label
+  // on the page, and polling that hogs the main thread so the repeat timer hardly runs (on CI it never got past 73)
   await steps.locator('.spin-step.up').hover()
   await page.mouse.down()
-  await expect.poll(async () => Number(await gold.inputValue())).toBeGreaterThan(75)
+  await page.waitForFunction(
+    () => Number(document.querySelector<HTMLInputElement>('fieldset[data-group="Currency"] label input')?.value) > 75,
+  )
   await page.mouse.up()
   const held = await gold.inputValue()
   await page.waitForTimeout(300)
@@ -218,7 +221,7 @@ const pickLook = async (page: Page, name: string) => {
   await menu.getByRole('radio', { name: new RegExp(`^${name}`) }).check()
 }
 
-test('the Look menu: borders by default, then still, fill only, or bare words, remembered', async ({ page }) => {
+test('the Look menu: bare words by default, then borders, or still, remembered', async ({ page }) => {
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   const html = page.locator('html')
@@ -231,21 +234,21 @@ test('the Look menu: borders by default, then still, fill only, or bare words, r
   const yellow = 'rgb(248, 216, 80)'
   const fill = 'rgb(32, 40, 96)'
   const none = 'rgba(0, 0, 0, 0)'
-  await expect(html).toHaveAttribute('data-look', 'borders')
-  expect(await look()).toEqual([yellow, fill, 'running'])
-  await page.getByRole('button', { name: 'Look' }).click()
-  await expect(page.getByRole('radio', { name: /^Buttons with borders/ })).toBeChecked()
-  await pickLook(page, 'Reduce motion')
-  expect(await look()).toEqual([yellow, fill, 'paused'])
-  await pickLook(page, 'Faithful')
   await expect(html).toHaveAttribute('data-look', 'faithful')
   expect(await look()).toEqual([none, none, 'running'])
+  await page.getByRole('button', { name: 'Look' }).click()
+  await expect(page.getByRole('radio', { name: /^Faithful/ })).toBeChecked()
+  await pickLook(page, 'Buttons with borders')
+  await expect(html).toHaveAttribute('data-look', 'borders')
+  expect(await look()).toEqual([yellow, fill, 'running'])
+  await pickLook(page, 'Reduce motion')
+  expect(await look()).toEqual([yellow, fill, 'paused'])
   await page.getByRole('dialog', { name: 'Look' }).getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('dialog', { name: 'Look' })).toBeHidden()
   await page.reload()
-  await expect(html).toHaveAttribute('data-look', 'faithful')
+  await expect(html).toHaveAttribute('data-look', 'reduce-motion')
   await page.getByRole('button', { name: 'Look' }).click()
-  await expect(page.getByRole('radio', { name: /^Faithful/ })).toBeChecked()
+  await expect(page.getByRole('radio', { name: /^Reduce motion/ })).toBeChecked()
 })
 
 test("the Language menu: the game's own names in French and Japanese, remembered, and linkable", async ({ page }) => {

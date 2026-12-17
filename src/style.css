@@ -19,8 +19,8 @@
     24px / 1.25 Grandia,
     system-ui,
     sans-serif;
-  /* Buttons as the Look menu (main.ts html[data-look]) has them: by default filled and outlined. The border is
-     always 3px, see-through when off, so changing look moves nothing */
+  /* Buttons as the Look menu (main.ts html[data-look]) has them: filled and outlined, unless faithful (the default,
+     index.html, below). The border is always 3px, see-through when off, so changing look moves nothing */
   --button-border: #f8d850;
   --button-fill: #202860;
 }
@@ -686,6 +686,20 @@ fieldset label .row-open ~ .spin {
 
 #info-dialog a {
   color: #f8d848;
+}
+
+/* The Info window's last line: Close at the left, the version and repository at the right (wrapping under it, still
+   at the right, when narrow) */
+.info-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1em;
+}
+
+.info-footer p {
+  margin: 0 0 0 auto;
 }
 
 :is(#look-list, #language-list) {
