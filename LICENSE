@@ -1,0 +1,39 @@
+MIT License
+
+Copyright (c) 2026 Kieran Gee
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Game files
+
+The MIT License above covers this project's own code only. It does not cover
+material taken from Grandia II, which belongs to the game's rights holders and
+is included only so the editor can show the game's own names, text and look:
+
+- public/ui/ (window art, fonts, icons, portraits, sprites)
+- public/favicon.png, public/favicon-dev.png and public/icon-512.png
+- src/items.json, src/magic.json, src/skills.json, src/abilities.json,
+  src/maps.json, src/room-names.json, src/save-points.json,
+  src/entrances.json and src/story.json
+- src/i18n/fr.json, src/i18n/de.json and src/i18n/ja.json
+
+The scripts that extract them (scripts/extract-assets.py and others) are this
+project's code and are under the MIT License.

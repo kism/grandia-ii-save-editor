@@ -8,6 +8,8 @@
 
 A browser-only save editor for Grandia II, PC Anniversary Edition and Dreamcast: <https://grandia-ii-save-editor.autist.network>
 
+AI Disclosure: Yes. I'll try and keep it tasteful.
+
 ## Features
 
 - Opens PC `.VMS` saves, Dreamcast `.VMS` and `.dci` files, and whole VMU images like Flycast's `vmu_save_A1.bin`.
