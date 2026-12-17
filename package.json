@@ -1,7 +1,7 @@
 {
   "name": "grandia-ii-save-editor",
   "private": true,
-  "license": "MIT",
+  "license": "SGI-B-2.0",
   "type": "module",
   "packageManager": "pnpm@12.11.2",
   "scripts": {
