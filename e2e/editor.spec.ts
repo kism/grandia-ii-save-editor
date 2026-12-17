@@ -217,8 +217,6 @@ test('the Look menu: borders by default, then still, fill only, or bare words, r
   await expect(page.getByRole('radio', { name: /^Buttons with borders/ })).toBeChecked()
   await pickLook(page, 'Reduce motion')
   expect(await look()).toEqual([yellow, fill, 'paused'])
-  await pickLook(page, 'Buttons with backgrounds')
-  expect(await look()).toEqual([none, fill, 'running'])
   await pickLook(page, 'Faithful')
   await expect(html).toHaveAttribute('data-look', 'faithful')
   expect(await look()).toEqual([none, none, 'running'])

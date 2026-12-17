@@ -49,7 +49,6 @@ import {
 // avoid that
 const LOOKS = [
   { id: 'faithful', name: 'Faithful', note: 'Buttons are bare words, as the game draws them' },
-  { id: 'backgrounds', name: 'Buttons with backgrounds', note: "The game's dark fill behind each button" },
   { id: 'borders', name: 'Buttons with borders', note: 'Filled and outlined in yellow' },
   { id: 'reduce-motion', name: 'Reduce motion', note: 'Outlined, and the background holds still' },
   { id: 'boring', name: 'Boring CSS', note: 'A plain page in the system font' },
@@ -905,7 +904,14 @@ async function open(file: File, local?: true) {
     unsaved = false
     showChanges()
     original = { ...opened, name: file.name, local }
-    downloadButton.textContent = local ? 'Save to the SAVES folder' : 'Download edited save'
+    // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
+    downloadButton.replaceChildren(
+      ...[...(local ? 'Save to the SAVES folder' : 'Download edited save')].map((c, i) => {
+        const span = Object.assign(document.createElement('span'), { textContent: c })
+        span.style.setProperty('--i', String(i))
+        return span
+      }),
+    )
     showIcon(view)
     form.hidden = false
     status.textContent = `Loaded ${opened.source ?? file.name}`
@@ -939,6 +945,7 @@ function showChanges() {
   for (const group of form.querySelectorAll('fieldset'))
     group.classList.toggle('changed', group.querySelector('label.changed') !== null)
   downloadButton.classList.toggle('changed', changed.size > 0)
+  downloadButton.toggleAttribute('data-own-text', changed.size > 0)
   resetButton.disabled = changed.size === 0
   changesButton.hidden = changedInputs.length === 0
   changesButton.textContent = `Changes (${changedInputs.length})`

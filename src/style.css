@@ -23,11 +23,6 @@
   background: #000;
 }
 
-/* reduce-motion keeps these defaults and only stills the page (below) */
-html[data-look="backgrounds"] {
-  --button-border: transparent;
-}
-
 /* As the game draws them: bare words, with the selection bar when pointed at */
 html[data-look="faithful"] {
   --button-border: transparent;
@@ -394,8 +389,35 @@ form button,
   cursor: pointer;
 }
 
+/* Edits not yet downloaded: each letter (a span, main.ts) cycles the rainbow at the grey text's lightness (oklch L
+   0.78), a step behind the one before it so the colours run left to right; brighter pointed at. Too slow to redraw the
+   whole bitmap text canvas each frame, so main.ts marks it data-own-text and it shows its own WOFF text */
+@property --hue {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes rainbow {
+  to {
+    --hue: 360;
+  }
+}
+
 form button.changed {
-  background: #1a7f37;
+  -webkit-text-fill-color: currentcolor;
+  text-shadow: var(--text-shadow);
+}
+
+form button.changed span {
+  color: oklch(0.78 0.1 var(--hue));
+  animation: rainbow 3s linear infinite paused;
+  /* Negative, so every letter is already under way; less for each one along, so it runs behind its left neighbour */
+  animation-delay: calc(var(--i) * 0.1s - 3s);
+}
+
+form button.changed:not(:disabled):is(:hover, :focus-visible) span {
+  color: oklch(0.92 0.14 var(--hue));
 }
 
 button.issue-entry {
@@ -608,7 +630,7 @@ fieldset label .row-open ~ .spin {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-look="reduce-motion"]) body {
+  html:not([data-look="reduce-motion"]) :is(body, form button.changed span) {
     animation-play-state: running;
   }
 }

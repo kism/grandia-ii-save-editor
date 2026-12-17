@@ -130,6 +130,8 @@ questions about the data, and things to try in game, are in TODO.md.
   - it can't draw shadow DOM, a `<select>`'s shown value or CSS `content`, so `#file` and the number inputs' `-`/`+`
     (`.spin-step`, CSS content so labels stay just the name) keep the WOFF text (`-webkit-text-fill-color: currentcolor`);
   - modal dialogs sit above the canvas and show their own text, so it skips them;
+  - so does anything marked `data-own-text` (Download while edits are pending: its rainbow is a CSS animation,
+    and redrawing the canvas each frame is too slow);
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
     canvas draws the text underneath over it.
   - whole numbers aren't font text at all: `digitSprites` (`main.ts`) puts the game's tall grey digits
@@ -140,10 +142,9 @@ questions about the data, and things to try in game, are in TODO.md.
     the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
     title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.
 - The Look menu (top-right button, a picker of radio rows; `html[data-look]`, remembered) runs from the game's look
-  to the plainest:
-  `faithful` (buttons are bare words, as the game draws them), `backgrounds` (the game's dark fill), `borders` (fill
-  and a 3px yellow border; the default), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over `--button-fill` and
-  `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
+  to the plainest: `faithful` (buttons are bare words, as the game draws them), `borders` (fill and a 3px yellow
+  border; the default), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
+  `--button-fill` and `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
   game's green-to-blue selection bar on hover and keyboard focus. The background drift and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
 - `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text. Any new layout

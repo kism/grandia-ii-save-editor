@@ -2,9 +2,9 @@
 
 ## Kieran
 
-- [x] Thematic tooltips
-- [x] List changes
-- [x] Consistent buttons
+- Make HP tooltip more concise
+- Mouseover indifidual elements showing the select.
+- Europe, Japan versions
 
 ## Check in the game
 
