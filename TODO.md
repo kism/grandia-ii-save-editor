@@ -3,7 +3,8 @@
 ## Kieran
 
 - Screenshots in repo for comparison, get bit-perfect screenshots from retroarch
-- HP, MP, SP, Coins using in-game graphics
+- ~~HP, MP, SP, Coins using in-game graphics~~
+  - Compare with screenshots
 
 ## Check in the game
 
