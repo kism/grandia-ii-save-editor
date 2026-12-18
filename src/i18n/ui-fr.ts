@@ -7,6 +7,14 @@ const fr: Record<string, string> = {
   Language: 'Langue',
   Look: 'Apparence',
   Info: 'Infos',
+  Saves: 'Sauvegardes',
+  'Example saves': "Sauvegardes d'exemple",
+  "From the editor's author's own playthrough of the PC version, newest first.":
+    "Tirées de la partie sur PC de l'auteur de l'éditeur, de la plus récente à la plus ancienne.",
+  'Save point': 'Point de sauvegarde',
+  'More info': "Plus d'infos",
+  'Search saves': 'Chercher une sauvegarde',
+  'After: {event}': 'Après : {event}',
   'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
     "Fait avec Claude Opus 5.5, testé avec des sauvegardes Dreamcast et les sauvegardes cloud d'une partie sur PC en 2015. Je rejoue en ce moment à l'Anniversary Edition, en gardant une copie de chaque version de ma sauvegarde.",
   'My Steam guide': 'Mon guide Steam',

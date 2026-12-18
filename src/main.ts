@@ -1,3 +1,4 @@
+import bundledSaves from 'virtual:bundled-saves'
 import { version } from '../package.json'
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
@@ -941,6 +942,76 @@ const storyLabel = (at: number, allRooms = false) => {
       : t('After: {event} at {where}', { event, where })
   return t('{text} ({hex})', { text, hex: at.toString(16).toUpperCase().padStart(4, '0') })
 }
+// Top right, Saves: the saves shipped with the site (scripts/bundled-saves.ts), what each holds read at build time,
+// in a search picker. A row reads "room · story event" (the event without its place, which the room already says),
+// then play time and Ryudo's level; More info (remembered) adds who has joined as the battle meter's heads, the
+// location as the location search words it, and the money. A row opens its save as if dropped, so unsaved edits ask
+// first
+const savesDialog = byId<HTMLDialogElement>('saves-dialog')
+const savesMore = byId<HTMLInputElement>('saves-more')
+const storyEvent = (at: number) => {
+  const point = storyPoint(at)
+  if (!point) return t('Before the story')
+  const event = point.event ?? t('A scene')
+  return point.exact ? event : t('After: {event}', { event })
+}
+const saveRows = bundledSaves.map((save) => {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'saves-row' })
+  const cell = (text: string, className = '') =>
+    Object.assign(document.createElement('span'), { textContent: text, className })
+  const name = roomName(save.area, save.room)
+  const more = cell('', 'saves-more')
+  for (const c of metCharacters(save.story)) {
+    const head = cell('', 'party-icon')
+    head.title = t(c)
+    head.style.setProperty('--i', String(CHARACTERS.indexOf(c)))
+    more.append(head)
+  }
+  // An amount, then the game's own label for it (public/ui/money-*.png), named for screen readers
+  const money = (v: number, label: string, name: string) => {
+    const span = cell(`${v.toLocaleString(language)} `)
+    const img = cell('', `money money-${label}`)
+    img.role = 'img'
+    img.ariaLabel = t(name)
+    span.append(img)
+    return span
+  }
+  more.append(
+    cell(`(${save.area}:${save.room}, ${hex(save.area)}:${hex(save.room)})`),
+    money(save.gold, 'g', 'Gold'),
+    money(save.special, 'sc', 'Special Coins'),
+    money(save.magic, 'mc', 'Magic Coins'),
+  )
+  button.append(
+    cell(`${name ? t(name) : save.point} · ${storyEvent(save.story)}`),
+    cell(formatFrames(save.frames)),
+    cell(String(save.level)),
+    more,
+  )
+  button.addEventListener('click', async () => {
+    savesDialog.close()
+    open(new File([await (await fetch(save.url)).arrayBuffer()], save.name))
+  })
+  return button
+})
+const openSaves = searchPicker('saves', saveRows, (i) => original?.name === bundledSaves[i].name)
+const savesList = byId('saves-list')
+const showSavesMore = () => {
+  savesDialog.classList.toggle('more', savesMore.checked)
+  savesList.dispatchEvent(new Event('scroll')) // the arrows (scrollArrows) follow the taller rows
+}
+savesMore.checked = localStorage.getItem('saves-more') === '1'
+savesMore.addEventListener('change', () => {
+  localStorage.setItem('saves-more', savesMore.checked ? '1' : '0')
+  showSavesMore()
+})
+showSavesMore()
+byId('saves').hidden = !bundledSaves.length
+// The title screen's quill, not a menu item: its own image over item-icon's box (style.css)
+const quill = itemIcon(0)
+quill.classList.add('saves-icon')
+byId('saves').prepend(quill)
+byId('saves').addEventListener('click', openSaves)
 // "Search story", under "Allow dangerous edits": any point the scripts set, in order (searchPicker).
 // ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
 const storyDialog = byId<HTMLDialogElement>('story-dialog')

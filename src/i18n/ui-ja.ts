@@ -8,6 +8,14 @@ const ja: Record<string, string> = {
   Language: '言語',
   Look: '見た目',
   Info: '情報',
+  Saves: 'セーブデータ',
+  'Example saves': 'セーブデータの例',
+  "From the editor's author's own playthrough of the PC version, newest first.":
+    'エディタの作者がPC版をプレイしたセーブデータです。新しい順に並んでいます。',
+  'Save point': 'セーブポイント',
+  'More info': 'くわしく',
+  'Search saves': 'セーブデータを検索',
+  'After: {event}': '後：{event}',
   'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
     'Claude Opus 5.5で作りました。ドリームキャストのセーブと、2015年にPCでプレイしたときのクラウドセーブでテストしています。今はアニバーサリーエディションをもう一度プレイして、セーブするたびにそのコピーを取っています。',
   'My Steam guide': '自分のSteamガイド',

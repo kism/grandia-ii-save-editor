@@ -237,6 +237,10 @@ fieldset label {
   image-rendering: pixelated;
 }
 
+.item-icon.saves-icon {
+  background: url("/ui/saves.png");
+}
+
 fieldset label:has(.item-icon) {
   justify-content: flex-start;
 }
@@ -440,6 +444,7 @@ legend[data-face="mareg"] {
 /* Every action button: the game's dark fill, and its selection bar when pointed at or focused (below). List rows
    (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
 form button,
+#saves,
 #info,
 #look,
 #language,
@@ -978,6 +983,97 @@ dialog.picker * {
   padding-left: 1em;
   font: inherit;
   color: #b8c0e8;
+}
+
+/* The Saves window (main.ts): a search picker whose rows line up under a header. More info (#saves-dialog.more) adds
+   a second line to each: the battle meter's heads (party-icons.png, 26px cells at their own size), the location and
+   the money */
+#saves-dialog {
+  width: min(48rem, 92vw);
+}
+
+.saves-tools {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+#saves-dialog .saves-tools .option {
+  flex: none;
+}
+
+/* Shorter than the other pickers' lists: the note, search and header above it take room too */
+#saves-list {
+  height: 50vh;
+}
+
+.saves-row,
+#saves-list button.saves-row {
+  display: grid;
+  grid-template-columns: 1fr 6em 3em;
+  gap: 0 1em;
+  /* The list is a fixed-height flex column: rows would shrink into each other instead of scrolling */
+  flex: none;
+  padding: 0 0.25em;
+}
+
+/* A row the search filtered out: the display above would show it */
+#saves-list button.saves-row[hidden] {
+  display: none;
+}
+
+.saves-row > :not(:first-child, .saves-more) {
+  text-align: right;
+}
+
+.saves-head {
+  color: #f8d848;
+}
+
+.saves-more {
+  display: none;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.25em 1em;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+  color: #b8c0e8;
+}
+
+#saves-dialog.more .saves-more {
+  display: flex;
+}
+
+/* G, SC and MC as the battle results draw them, after the amount */
+.money {
+  display: inline-block;
+  height: 24px;
+  vertical-align: middle;
+  background: no-repeat;
+  image-rendering: pixelated;
+}
+
+.money-g {
+  width: 18px;
+  background-image: url("/ui/money-g.png");
+}
+
+.money-sc {
+  width: 24px;
+  background-image: url("/ui/money-sc.png");
+}
+
+.money-mc {
+  width: 24px;
+  background-image: url("/ui/money-mc.png");
+}
+
+.party-icon {
+  width: 26px;
+  height: 26px;
+  margin-right: -0.75em;
+  background: url("/ui/party-icons.png") calc(var(--i) * -26px) 0;
+  image-rendering: pixelated;
 }
 
 /* The character window's Equipment button shows what is equipped: the window's width, icons side by side (without

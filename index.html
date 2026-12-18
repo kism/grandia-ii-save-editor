@@ -13,6 +13,7 @@
   </head>
   <body>
     <div id="corner">
+      <button type="button" id="saves" aria-haspopup="dialog" hidden data-t>Saves</button>
       <button type="button" id="info" aria-haspopup="dialog" data-t>Info</button>
       <button type="button" id="language" aria-haspopup="dialog" data-t>Language</button>
       <button type="button" id="look" aria-haspopup="dialog" data-t>Look</button>
@@ -85,6 +86,20 @@
     <dialog id="look-dialog" class="window picker" aria-labelledby="look-title">
       <h2 id="look-title" data-t>Look</h2>
       <div id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <!-- The saves shipped with the site (scripts/bundled-saves.ts, main.ts): one row each, a click opens it -->
+    <dialog id="saves-dialog" class="window picker" aria-labelledby="saves-title">
+      <h2 id="saves-title" data-t>Example saves</h2>
+      <p data-t>From the editor's author's own playthrough of the PC version, newest first.</p>
+      <div class="saves-tools">
+        <input id="saves-search" type="search" placeholder="Search saves" autocomplete="off" />
+        <label class="option"><input type="checkbox" id="saves-more" /> <span data-t>More info</span></label>
+      </div>
+      <div class="saves-row saves-head" aria-hidden="true">
+        <span data-t>Save point</span><span data-t>Play Time</span><span data-t>Level</span>
+      </div>
+      <div id="saves-list" class="picker-list"></div>
       <button type="button" class="picker-close" data-t>Close</button>
     </dialog>
     <dialog id="info-dialog" class="window picker" aria-labelledby="info-title">

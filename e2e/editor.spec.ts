@@ -849,3 +849,21 @@ test('Max puts a window at the game limits, through the same checks as typing', 
   expect(out[0xd71]).toBe(1)
   expect(new DataView(out.buffer, out.byteOffset).getUint32(0x2c0, true)).toBe(9_999_999)
 })
+
+test('Saves opens a save shipped with the site', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Saves' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Example saves' })
+  const rows = dialog.locator('#saves-list button:visible')
+  await dialog.getByPlaceholder('Search saves').fill('garmia')
+  await expect(rows).toHaveCount(3)
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('#name')).toHaveValue('GARMIA TOWER, 3RD FLOOR')
+  // More info: the location and money of each save
+  await page.getByRole('button', { name: 'Saves' }).click()
+  await expect(dialog.getByText('(40:49, 0x28:0x31)').first()).toBeHidden()
+  await dialog.getByLabel('More info').check()
+  await expect(dialog.getByText('(40:49, 0x28:0x31)').first()).toBeVisible()
+  await expect(dialog.getByText('593').first()).toBeVisible()
+})

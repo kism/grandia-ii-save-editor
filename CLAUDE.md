@@ -35,7 +35,7 @@ git checkout public/ui/Grandia24*.json public/ui/grandia*.woff2   # rewritten ev
 pnpm format
 ```
 
-The first argument is the Dreamcast disc (`public/ui/`, favicons, `src/items.json`, `maps.json`, `magic.json`,
+The first argument is the Dreamcast disc (`public/ui/`, the battle meter's heads in `party-icons.png`, favicons, `src/items.json`, `maps.json`, `magic.json`,
 `skills.json`, `abilities.json`). The second, the PC install, adds what comes from its uncompressed map scripts
 (`room-names.json`, `save-points.json`, `entrances.json`, `story.json`), the font's French, German and Japanese
 glyphs (`Grandia24-ja.*`, `grandia-ja.woff2`), and from its `content/data/text/<lang>/strings.txt` the game's text in
@@ -98,6 +98,14 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
 - "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
   shows (King Roan replaces him from his goodbye). "Show every item" shows the `extra` (non hand-picked) items. Both
   re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.
+
+### Bundled saves
+
+`save-history/` (committed) ships with the site: `scripts/bundled-saves.ts` is a Vite plugin serving
+`virtual:bundled-saves`, each save as a hashed `?url` asset plus what the Saves window (top right, `#saves-dialog`)
+shows about it, read at build time with `save.ts` as plain numbers so the page words them in its language. A save
+that won't load fails the build. The window is a `searchPicker`; "More info" (remembered) adds each save's party
+(`metCharacters`, as `party-icons.png` heads), location and money.
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 

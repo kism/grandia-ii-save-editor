@@ -7,6 +7,14 @@ const de: Record<string, string> = {
   Language: 'Sprache',
   Look: 'Aussehen',
   Info: 'Info',
+  Saves: 'Spielstände',
+  'Example saves': 'Beispiel-Spielstände',
+  "From the editor's author's own playthrough of the PC version, newest first.":
+    'Aus dem eigenen Durchlauf des Editor-Autors auf PC, die neuesten zuerst.',
+  'Save point': 'Speicherpunkt',
+  'More info': 'Mehr Infos',
+  'Search saves': 'Spielstände suchen',
+  'After: {event}': 'Nach: {event}',
   'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
     'Gemacht mit Claude Opus 5.5, getestet mit Dreamcast-Spielständen und Cloud-Spielständen eines PC-Durchgangs von 2015. Gerade spiele ich die Anniversary Edition noch einmal und behalte eine Kopie jeder Version meines Spielstands.',
   'My Steam guide': 'Mein Steam-Guide',

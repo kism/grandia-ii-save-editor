@@ -358,3 +358,81 @@ fieldset.changed > legend {
 .info-footer p {
   margin: 0 0 0 auto;
 }
+
+/* The Saves window (main.ts): rows lined up under a header; More info adds a line of heads, location and money */
+.saves-tools {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+#saves-dialog .saves-tools .option {
+  flex: none;
+}
+
+.saves-row,
+#saves-list button.saves-row {
+  display: grid;
+  grid-template-columns: 1fr 6em 3em;
+  gap: 0 1em;
+  /* The list is a fixed-height flex column: rows would shrink into each other instead of scrolling */
+  flex: none;
+}
+
+/* A row the search filtered out: the display above would show it */
+#saves-list button.saves-row[hidden] {
+  display: none;
+}
+
+.saves-row > :not(:first-child, .saves-more) {
+  text-align: right;
+}
+
+.saves-head {
+  font-weight: bold;
+}
+
+.saves-more {
+  display: none;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.25em 1em;
+  flex-wrap: wrap;
+  color: #555;
+}
+
+#saves-dialog.more .saves-more {
+  display: flex;
+}
+
+/* G, SC and MC as the battle results draw them, after the amount */
+.money {
+  display: inline-block;
+  height: 24px;
+  vertical-align: middle;
+  background: no-repeat;
+  image-rendering: pixelated;
+}
+
+.money-g {
+  width: 18px;
+  background-image: url("/ui/money-g.png");
+}
+
+.money-sc {
+  width: 24px;
+  background-image: url("/ui/money-sc.png");
+}
+
+.money-mc {
+  width: 24px;
+  background-image: url("/ui/money-mc.png");
+}
+
+.party-icon {
+  width: 26px;
+  height: 26px;
+  margin-right: -0.75em;
+  background: url("/ui/party-icons.png") calc(var(--i) * -26px) 0;
+  image-rendering: pixelated;
+}

@@ -13,6 +13,9 @@
       load (Garlan Inn PC save: Ryudo 2098 / 1298 with Life Up 5 shows 2098/2098; Elena 2015 / 1263 shows 2015/2063). Max
       sets both to 9999 and the game shows 9999/9999 even with Life Up, so it caps there.
 - [x] Golden Potion and Indigo Potion: the game's item table settles it (0xB41 Indigo, 0xB4B Golden).
+- [ ] Party in the Saves window: its More info heads follow `metCharacters` (the guide's join points), so early saves
+      show Ryudo alone while Elena travels with him. Use the save's own party once 0xFB4 is understood: in this
+      playthrough its 0x40 bit came and went with Elena following, and dropped while she fought in Garmia Tower.
 - [ ] King Roan: the guide has no story point for his return, so his window replaces Roan's from Roan's goodbye
       (0x62D4). Note the story progress (big-endian u16 at 0xEBC) of a save just after King Roan rejoins and use it in
       `save.ts` `JOINS`. Also: whether Tio or Mareg leave for good at some point, so they could hide again.

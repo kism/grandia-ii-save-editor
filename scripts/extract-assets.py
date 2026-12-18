@@ -154,9 +154,11 @@ def dump(disc: Disc, path: str, out: Path) -> None:
     pals = [palette(e) for e in entries if e[:4] == b'PVPL']
     stem = Path(path).stem.lower()
     for k, e in enumerate(entries):
+        own = chunks(e, b'PVPL')
+        pal = palette(e[own[0] :]) if own else pals[0] if pals else None
         for n, at in enumerate(chunks(e, b'PVRT')):
             try:
-                pvr(e[at:], pals[0] if pals else None).save(out / f'{stem}-{k:02}-{n:02}.png')
+                pvr(e[at:], pal).save(out / f'{stem}-{k:02}-{n:02}.png')
             except (ValueError, struct.error) as err:
                 print(f'{stem} {k} {n}: {err}', file=sys.stderr)
 
@@ -605,6 +607,20 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     tex(7, palette(win[0])).crop((78, 156, 104, 182)).save(out / 'loading.png')
     # and its figure on a pad, marking those placed at an entrance instead
     tex(7, palette(win[0])).crop((206, 1, 234, 33)).save(out / 'entrance.png')
+    # The battle action meter's chibi heads: /BTL/SYS.AFS entry 16 (the PC's sys/2d_icon.dat) carries its own palette,
+    # and its fourth PVRT holds them at the top right, 3 by 2 on a 34px pitch (Ryudo, Elena, Millenia; Roan, Tio,
+    # Mareg), each within 26px. One strip in CHARACTERS order for the Saves window's More info (main.ts); King Roan has
+    # no head of his own, so he gets Roan's
+    icons = afs(disc.file('/BTL/SYS.AFS'))[16]
+    sheet = pvr(icons[chunks(icons, b'PVRT')[3] :], palette(icons[chunks(icons, b'PVPL')[0] :]))
+    heads = Image.new('RGBA', (26 * 7, 26))
+    for n, cell in enumerate([0, 1, 2, 3, 4, 5, 3]):
+        x, y = 147 + 34 * (cell % 3), 34 * (cell // 3)
+        heads.paste(sheet.crop((x, y, x + 26, y + 26)), (26 * n, 0))
+    heads.save(out / 'party-icons.png')
+    # Below them, the battle results' money labels, 24px tall like the font: after an amount in More info
+    for name, box in {'g': (158, 137, 176, 161), 'sc': (131, 137, 155, 161), 'mc': (105, 137, 129, 161)}.items():
+        sheet.crop(box).save(out / f'money-{name}.png')
     faces = afs(disc.file('/WINDOW/F_FACE_G.AFS'))
     for name, (k, n) in FACES.items():
         e = faces[k]
@@ -612,6 +628,12 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     # The game's font: its ASCII, with the PC's French and German letters, and on its own (fetched only for Japanese
     # text, style.css unicode-range) the PC's Japanese
     title = afs(disc.file('/WINDOW/TITLE_DATA.AFS'))
+    # The feather quill (/WINDOW/TITLE_DATA.AFS entry 8, the title screen's), centred in a 26px item icon cell: the
+    # Saves button's icon (main.ts)
+    quill = Image.new('RGBA', (26, 26))
+    pal = palette(next(e for e in title if e[:4] == b'PVPL'))
+    quill.paste(pvr(title[8][chunks(title[8], b'PVRT')[0] :], pal).crop((106, 132, 128, 154)), (2, 2))
+    quill.save(out / 'saves.png')
     latin = ascii_glyphs(title[0], title[1])
     base = max(y for y, row in enumerate(latin['H']) if any(row)) + 1
     if pc:
@@ -637,6 +659,7 @@ if __name__ == '__main__':
         out.mkdir(parents=True, exist_ok=True)
         for f in ('F_WINTEX', 'F_FACE_G', 'TITLE_DATA'):
             dump(disc, f'/WINDOW/{f}.AFS', out)
+        dump(disc, '/BTL/SYS.AFS', out)  # the battle screen's art (the action meter's icons)
     else:
         out = Path(__file__).parent.parent / 'public' / 'ui'
         out.mkdir(parents=True, exist_ok=True)
