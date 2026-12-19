@@ -163,31 +163,42 @@ def dump(disc: Disc, path: str, out: Path) -> None:
                 print(f'{stem} {k} {n}: {err}', file=sys.stderr)
 
 
-BEND = 21  # how far in from the frame's edges its corners' arcs are centred: the tube's outer radius is BEND - 6
+# The outer edge of each corner, as the menus round it: how far in from the frame's side each of its first rows starts
+# (row 0 is the outline's), measured off the game's status window. The same down the side, as it's symmetric
+ROUND = [10, 8, 6, 5, 5, 3, 2, 1, 1, 1]
 
 
-def frame(h: Image.Image, v: Image.Image) -> Image.Image:
-    """9-slice for CSS border-image, slice 24, from the 16x12 horizontal and 12x16 vertical tube tiles: tubes 6px in
-    from each edge that bend round each corner in a quarter circle, as the game's own windows do (the atlas only has
-    ball joints for corners)."""
+def frame(top: Image.Image, left: Image.Image, bottom: Image.Image, right: Image.Image) -> Image.Image:
+    """9-slice for CSS border-image, slice 24, as the game draws its menu windows: a 12px tube 6px in from each edge,
+    lit on the top and left (their own tiles) and dark on the bottom and right, meeting at each corner on a 45-degree
+    mitre, the outside rounded (ROUND). The game draws each tile a pixel wider than it is, one stripe doubled, and its
+    innermost (black) stripe then sits under the window's fill, so the inside edge is the dark purple one."""
+
+    # Each side's stripes from the outside in, as the screen shows them (12 of the tile's: one doubled, the last gone)
+    def stripes(tile: Image.Image, horizontal: bool, outside_last: bool, doubled: int) -> list:
+        px = [tile.getpixel((0, i) if horizontal else (i, 0)) for i in range(12)]
+        if outside_last:
+            px.reverse()
+        return px[: doubled + 1] + px[doubled:11]
+
+    sides = {
+        'top': stripes(top, True, False, 3),
+        'left': stripes(left, False, False, 3),
+        'bottom': stripes(bottom, True, True, 4),
+        'right': stripes(right, False, True, 4),
+    }
+    inset = lambda d: ROUND[d] if d < len(ROUND) else 0
     img = Image.new('RGBA', (64, 64))
     for y in range(64):
         for x in range(64):
-            lx, ly = min(x, 63 - x), min(y, 63 - y)  # distance in from the nearest vertical and horizontal edge
-            if lx < BEND and ly < BEND:
-                # 0 at the tube's outer edge to 11 at its inner; past the elbow's ends the tile beyond takes over
-                t = int(BEND - 6 - ((BEND - 0.5 - lx) ** 2 + (BEND - 0.5 - ly) ** 2) ** 0.5)
-                horizontal = ly < lx or (ly == lx and y < 32)
-            else:
-                horizontal = ly < lx
-                t = (ly if horizontal else lx) - 6
-            if not 0 <= t < 12:
+            a, b = min(x, 63 - x) - 6, min(y, 63 - y) - 6  # in from the tube's outer edge, across and down
+            if a < 0 or b < 0 or (a >= 12 and b >= 12) or a < inset(b):
                 continue
-            # The tiles are lit from one side, so the bottom and right tubes read them from the inner edge
-            if horizontal:
-                img.putpixel((x, y), h.getpixel(((x - 24) % 16, t if y < 32 else 11 - t)))
-            else:
-                img.putpixel((x, y), v.getpixel((t if x < 32 else 11 - t, (y - 24) % 16)))
+            horizontal = b < a or (a == b and y < 32)
+            side = ('top' if y < 32 else 'bottom') if horizontal else ('left' if x < 32 else 'right')
+            # The rounded outside keeps its outline: the first pixel in from it, either way
+            t = 0 if a - 1 < inset(b) or b - 1 < inset(a) else (b if horizontal else a)
+            img.putpixel((x, y), sides[side][min(t, 11)])
     return img
 
 
@@ -565,7 +576,10 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
     atlas = tex(2, palette(win[1]))
     tube = atlas.crop((64, 16, 80, 28))
-    frame(tube, atlas.crop((48, 16, 60, 32))).save(out / 'frame.png')
+    # The lit tiles for the top and left, the plain ones (tube, and its upright twin) for the bottom and right
+    frame(atlas.crop((80, 4, 96, 16)), atlas.crop((116, 0, 128, 16)), tube, atlas.crop((48, 16, 60, 32))).save(
+        out / 'frame.png'
+    )
     tube.save(out / 'tube.png')  # the bar under a window's title
     # The menus' background, an embossed emblem on purple stone, laid like bricks as the game does: each row half a tile
     # along. One tile then the next row's two halves, so CSS can repeat it
