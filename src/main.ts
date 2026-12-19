@@ -970,12 +970,17 @@ const saveRows = bundledSaves.map((save) => {
     more.append(head)
   }
   // An amount, then the game's own label for it (public/ui/money-*.png), named for screen readers
+  // An amount as the game's Power Up menu shows money: its tall grey digits (digitCell) with the label against the
+  // last. The number stays as text, for screen readers and the boring look (style.css hides it)
   const money = (v: number, label: string, name: string) => {
-    const span = cell(`${v.toLocaleString(language)} `)
+    const span = cell('', 'money-amount')
+    const digits = cell('', 'money-digits')
+    digits.ariaHidden = 'true'
+    digits.append(...[...String(v)].map((c) => digitCell(DIGIT_CELLS.indexOf(c))))
     const img = cell('', `money money-${label}`)
     img.role = 'img'
     img.ariaLabel = t(name)
-    span.append(img)
+    span.append(cell(`${v.toLocaleString(language)} `, 'money-text'), digits, img)
     return span
   }
   more.append(

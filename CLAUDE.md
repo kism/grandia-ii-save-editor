@@ -24,6 +24,7 @@ scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
 node scripts/watch-save.ts <save>  # copy each new version of a save into gitignored save-history/ while playing
 node scripts/diff-saves.ts save-history/  # what changed between consecutive saves (or <a> <b>); unlabelled bytes are unknown
 uv run scripts/menu-matte.py A.png B.png OUT.png  # a game menu without the scene behind it, from two screenshots (see its help)
+node scripts/compare-shots.ts [name]  # with pnpm dev running: a reference/ screenshot crop beside the editor's counterpart, zoomed, into gitignored compare/
 ```
 
 First Playwright run: `pnpm exec playwright install chromium`.
@@ -115,7 +116,8 @@ a Dreamcast save's header and icon.
 `virtual:bundled-saves`, each save as a hashed `?url` asset plus what the Saves window (top right, `#saves-dialog`)
 shows about it, read at build time with `save.ts` as plain numbers so the page words them in its language. A save
 that won't load fails the build. The window is a `searchPicker`; "More info" (remembered) adds each save's party
-(`metCharacters`, as `party-icons.png` heads), location and money.
+(`metCharacters`, as `party-icons.png` heads), location and money (the game's digits with G, SC or MC against them,
+as its Power Up menu draws money; the number as hidden text for screen readers, shown in `boring`).
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
@@ -148,6 +150,9 @@ questions about the data, and things to try in game, are in TODO.md.
 
 ### Look: `src/style.css`, `src/bitmapText.ts`, `src/boring.css`
 
+- `reference/` holds Flycast screenshots of the game's menus (640x480 core frames, LFS). `scripts/compare-shots.ts`
+  puts a crop of one beside the editor's counterpart at the same scale (`SHOTS`: reference, crop box, how to open the
+  editor's part); the aim is a closer look, not 1:1.
 - The theme is built from the game's own art in `public/ui/` (window frame, stone fill, portraits via
   `legend[data-face]`, icons). The font is 24px pixel squares: keep text sizes at multiples of 24px.
 - `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays

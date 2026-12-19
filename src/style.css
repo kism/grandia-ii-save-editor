@@ -327,7 +327,8 @@ input[data-digits]::selection {
 }
 
 .digits i,
-.slash i {
+.slash i,
+.money-digits i {
   width: 12px;
   height: 23px;
   background: url("/ui/digits.png") calc(var(--cell) * -12px) 0;
@@ -1050,6 +1051,26 @@ dialog.picker * {
 }
 
 #saves-dialog.more .saves-more {
+  display: flex;
+}
+
+/* An amount in the game's digits, its G, SC or MC against the last one and on the same bottom line, as the Power Up
+   menu draws money (main.ts money). Its text is for screen readers only */
+.money-amount {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.money-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.money-digits {
   display: flex;
 }
 

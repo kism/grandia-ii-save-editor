@@ -411,6 +411,11 @@ fieldset.changed > legend {
   display: flex;
 }
 
+/* The amount as text, not the game's digits (main.ts money) */
+.money-digits {
+  display: none;
+}
+
 /* G, SC and MC as the battle results draw them, after the amount */
 .money {
   display: inline-block;
