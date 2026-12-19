@@ -22,13 +22,18 @@ import { chromium, type Locator, type Page } from '@playwright/test'
 const BASE = process.env.BASE ?? 'http://localhost:5173'
 const ZOOM = Number(process.env.ZOOM ?? 2)
 const OUT = 'compare'
+// PIXEL_TEXT=0: with the Look menu's "Pixel-perfect text" off (the WOFF text), into <name>-woff.png
+const WOFF = process.env.PIXEL_TEXT === '0'
 // Kept groups smaller than this are scene pixels that happened to match in every frame. Measured on the reference sets:
 // specks are mostly 1-3 pixels, the smallest real parts (a full stop, an apostrophe, bits of the window's edge that
 // repeat in both columns of the item list) 4 or more
 const SPECK = 4
 
 // The newest save of the playthrough in save-history/, so the windows hold real values
-const SAVE = `save-history/${readdirSync('save-history').sort().at(-1)}`
+const SAVE = `save-history/${readdirSync('save-history')
+  .filter((f) => /\.vms$/i.test(f))
+  .sort()
+  .at(-1)}`
 
 // Every frame of a set, oldest first: "upgrade-magic-1" is reference/Grandia II (USA)-upgrade-magic-1-<date>-<time>.png
 const frames = (set: string) =>
@@ -238,6 +243,7 @@ if (import.meta.main) {
   try {
     // One CSS pixel a screen pixel, as the game's 640x480 frames are
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
+    await context.addInitScript((on) => localStorage.setItem('pixel-text', on), WOFF ? '0' : '1')
     for (const name of names.length ? names : Object.keys(SHOTS)) {
       const page = await context.newPage()
       await page.goto(BASE)
@@ -249,8 +255,9 @@ if (import.meta.main) {
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(300)
       const png = await compose(page, SHOTS[name], await overBlackAndWhite(page, target))
-      writeFileSync(`${OUT}/${name}.png`, png)
-      console.log(`${OUT}/${name}.png`)
+      const file = `${OUT}/${name}${WOFF ? '-woff' : ''}.png`
+      writeFileSync(file, png)
+      console.log(file)
       await page.close()
     }
   } finally {

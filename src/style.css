@@ -69,6 +69,12 @@ textarea {
   font: inherit;
 }
 
+/* Nor the window's text shadow: the browser's own button style sets none, which only shows with "Pixel-perfect text"
+   off (the canvas draws --text-shadow itself) */
+button {
+  text-shadow: inherit;
+}
+
 /* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
    game's is (fixed), drifting up and left in every look but reduce-motion (main.ts) */
 body {
