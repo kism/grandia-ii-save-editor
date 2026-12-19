@@ -1,6 +1,7 @@
 // Read and patch files inside a raw 128 KB Dreamcast VMU image (Flycast's vmu_save_A1.bin). The editor opens a whole
 // card through this (file.ts), and scripts/vmu.ts is a CLI over it.
-// ponytail: replace rewrites a file in place at the same size; importDci adds a data file but not a mini-game (0xCC).
+// ponytail: replace rewrites a file in place at the same size; importDci and addFile add a data file, not a mini-game
+// (0xCC).
 import { DCI_HEADER, isDci, swapWords } from './save.ts'
 
 export const BLOCK = 512
@@ -64,6 +65,42 @@ export function importDci(img: Uint8Array, dci: Uint8Array): string {
   img.set(dci.subarray(0, 32), slot)
   img.set([free[0] & 0xff, free[0] >> 8], slot + 2)
   return name
+}
+
+export function freeBlocks(img: Uint8Array): number {
+  slots(img) // checks it's a VMU image
+  const fat = u16(img, ROOT * BLOCK + 0x46) * BLOCK
+  let free = 0
+  for (let b = 0; b < u16(img, ROOT * BLOCK + 0x50); b++) if (u16(img, fat + b * 2) === 0xfffc) free++
+  return free
+}
+
+// A new data file, as the BIOS writes one: its directory entry (data file, not copy protected, the time in BCD with
+// the weekday from Monday = 0), then importDci. Checked against a card the game saved to: byte for byte the same
+export function addFile(img: Uint8Array, name: string, file: Uint8Array, date = new Date()): void {
+  const bcd = (n: number) => ((n / 10) << 4) | (n % 10)
+  const entry = new Uint8Array(32)
+  entry[0] = 0x33
+  entry.set(new TextEncoder().encode(name.padEnd(12, ' ').slice(0, 12)), 4)
+  const year = date.getFullYear()
+  entry.set(
+    [
+      Math.floor(year / 100),
+      year % 100,
+      date.getMonth() + 1,
+      date.getDate(),
+      date.getHours(),
+      date.getMinutes(),
+      date.getSeconds(),
+      (date.getDay() + 6) % 7,
+    ].map(bcd),
+    0x10,
+  )
+  entry[0x18] = file.length / BLOCK
+  const dci = new Uint8Array(32 + file.length)
+  dci.set(entry)
+  dci.set(swapWords(file), 32)
+  importDci(img, dci)
 }
 
 function chain(img: Uint8Array, name: string): number[] {

@@ -14,6 +14,10 @@
 
 :root {
   color-scheme: dark;
+  /* The game's selection bar, green fading to blue: every hover and focus uses this. border-box, so on a button with a
+     see-through border it covers the border too; sized to the padding box it would repeat there as green and blue
+     strips at the top and bottom */
+  --selection-bar: linear-gradient(#1b7e3f, #1b5c80) border-box;
   /* ponytail: the font is pixel squares on a 24px grid, so sizes stay at 24px to keep it crisp */
   font:
     24px / 1.25 Grandia,
@@ -181,7 +185,8 @@ form:not([hidden]) {
   border-top: 2px solid #8890c0;
 }
 
-#changes-list {
+#changes-list,
+#card-list {
   padding: 0;
   list-style: none;
 }
@@ -511,6 +516,11 @@ button.issue-entry {
   overflow-wrap: anywhere;
 }
 
+/* The VMU window (main.ts): the save takes the room, its buttons pack at the right */
+#card-list .change-value {
+  flex: 1;
+}
+
 button.change-reset {
   flex: none;
   padding-block: 0.125em;
@@ -519,8 +529,7 @@ button.change-reset {
 /* Any button pointed at: the game's selection bar (the pickers' and the file button's own rules do the same) */
 button:not(:disabled):hover,
 button:not(:disabled):focus-visible {
-  /* Over the border too: sized to the padding box, it would repeat into the see-through border as a green strip */
-  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  background: var(--selection-bar);
 }
 
 #reset:disabled {
@@ -561,7 +570,7 @@ fieldset.changed > legend {
 fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hover)),
 .slot-row:hover:not(:has(button:hover)),
 .option:hover {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 /* A number pointed at: the bar behind its digits only, not the whole input box (sized for the field's largest value).
@@ -570,7 +579,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
 .spin:hover > input:not([readonly], [data-stars], :focus, :has(~ .spin-step:hover)) ~ .digits {
   margin: -4px -3px;
   padding: 4px 3px;
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 .option input {
@@ -636,7 +645,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
 /* The game's selection bar while pointed at or pressed */
 .spin-step:hover,
 .spin-step:active {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 /* Not while the input can't be stepped: Remaining EXP worked out from EXP, or a book or egg showing as a checkbox */
@@ -896,7 +905,7 @@ dialog.picker * {
 /* The game's selection bar: green fading to blue, opaque */
 .picker-list button:not(.spin-step):hover,
 .picker-list button:focus-visible {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 /* Where picking a room puts you (main.ts): the game's VMU for a save point, its figure on a pad for an entrance.
@@ -965,7 +974,7 @@ dialog.picker * {
 
 #equip-slots button:hover,
 #equip-slots button[aria-pressed="true"] {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 #equip-list {
@@ -1243,7 +1252,7 @@ html[data-keys] #slots-list .spin input:focus {
 
 #corner button:hover,
 #corner button:focus-visible {
-  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  background: var(--selection-bar);
 }
 
 .equip-open .item-icon:first-of-type {
@@ -1270,7 +1279,7 @@ html[data-keys] #slots-list .spin input:focus {
 }
 
 #file::file-selector-button:hover {
-  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  background: var(--selection-bar);
 }
 
 #local-saves button {
@@ -1307,5 +1316,5 @@ html[data-keys] #slots-list .spin input:focus {
 
 #local-saves button:hover,
 #local-saves button:focus-visible {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }

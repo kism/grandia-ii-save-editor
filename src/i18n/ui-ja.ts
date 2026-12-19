@@ -238,5 +238,33 @@ const ja: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'サイラム城・裏庭',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '「ポフの実」を手に入れた。',
+  // The VMU window (main.ts)
+  'No save called {name} on this VMU': 'このVMUに{name}はありません',
+  'Replaced {save} with {file}. Download to keep it':
+    '{save}を{file}に置き換えました。ダウンロードして保存してください',
+  'Could not replace {save}: {reason}': '{save}を置き換えられません：{reason}',
+  '{save}: {point}': '{save}：{point}',
+  '{save} (open)': '{save}（編集中）',
+  Edit: '編集',
+  'Edit {save}': '{save}を編集',
+  'Example save': 'サンプル',
+  'Replace {save} with an example save': '{save}をサンプルのセーブに置き換える',
+  'Pick the save to put in place of {save}': '{save}と置き換えるセーブを選んでください',
+  File: 'ファイル',
+  'Replace {save} with a file': '{save}をファイルで置き換える',
+  'That save is {size} bytes, this one {expected}': 'そのセーブは{size}バイト、こちらは{expected}バイトです',
+  VMU: 'VMU',
+  'Dreamcast saves': 'ドリームキャストのセーブ',
+  "A replacement keeps the slot's icon and takes the other save's game data, PC saves too. An empty slot gets a new save. Download to keep it.":
+    '置き換えるとスロットのアイコンはそのままで、ゲームのデータだけが入れ替わります（PCのセーブも可）。空きスロットには新しいセーブが入ります。ダウンロードして保存してください。',
+  'Edit another save on this VMU, or replace one with an example save or a file':
+    'このVMUの別のセーブを編集、またはサンプルのセーブやファイルで置き換える',
+  'Put {file} in {save}. Download to keep it': '{file}を{save}に入れました。ダウンロードして保存してください',
+  'Could not put {file} in {save}: {reason}': '{file}を{save}に入れられません：{reason}',
+  'Slot {n} ({save})': 'スロット{n}（{save}）',
+  '{save}: empty': '{save}：空き',
+  'Put an example save in {save}': '{save}にサンプルのセーブを入れる',
+  'Pick the save to put in {save}': '{save}に入れるセーブを選んでください',
+  'Put a file in {save}': '{save}にファイルを入れる',
 }
 export default ja

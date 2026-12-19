@@ -895,6 +895,20 @@ export function writeName(view: DataView, name: string) {
   for (let i = 0; i < 32; i++) view.setUint8(LONG_DESC + i, desc.charCodeAt(i))
 }
 
+// Another save's game data under this one's header (a Dreamcast save keeps its icon): a PC save, or one from another
+// card, taking this save's place. The header's description follows the new save point name and the CRC is redone
+export function replaceData(target: Uint8Array, source: Uint8Array): Uint8Array<ArrayBuffer> {
+  load(source)
+  const out = target.slice()
+  const view = load(out)
+  if (source.length !== out.length)
+    throw new Error(t('That save is {size} bytes, this one {expected}', { size: source.length, expected: out.length }))
+  out.set(source.subarray(DATA), DATA)
+  writeName(view, readName(view))
+  updateCrc(view)
+  return out
+}
+
 // Play time counts 30 frames a second (a PC save the load screen shows as 18:52:05 holds 2037750)
 // 2901870 frames -> "26:52:09"
 export function formatFrames(frames: number) {

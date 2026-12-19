@@ -63,6 +63,7 @@
           <button type="submit" id="download">Download edited save</button>
           <button type="button" id="reset" title="Put every field back as the save had it" disabled data-t>Reset all</button>
           <button type="button" id="changes" aria-haspopup="dialog" hidden>Changes</button>
+          <button type="button" id="card" aria-haspopup="dialog" title="Edit another save on this VMU, or replace one with an example save or a file" hidden data-t>VMU</button>
           <button type="button" id="issues" aria-controls="issues-list" aria-expanded="false" hidden>Issues</button>
           <ul id="issues-list" hidden></ul>
         </div>
@@ -92,6 +93,8 @@
     <dialog id="saves-dialog" class="window picker" aria-labelledby="saves-title">
       <h2 id="saves-title" data-t>Example saves</h2>
       <p data-t>From the editor's author's own playthrough of the PC version, newest first.</p>
+      <!-- While picking a replacement for a Dreamcast save (main.ts, the VMU window) -->
+      <p id="saves-replacing" hidden></p>
       <div class="saves-tools">
         <input id="saves-search" type="search" placeholder="Search saves" autocomplete="off" />
         <label class="option"><input type="checkbox" id="saves-more" /> <span data-t>More info</span></label>
@@ -129,6 +132,15 @@
     <dialog id="language-dialog" class="window picker" aria-labelledby="language-title">
       <h2 id="language-title" data-t>Language</h2>
       <div id="language-list" role="radiogroup" aria-labelledby="language-title"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <!-- A Dreamcast save's window (main.ts): the Grandia II saves on its VMU image (or the one file), each to edit or to
+         replace with an example save or a file -->
+    <dialog id="card-dialog" class="window picker" aria-labelledby="card-title">
+      <h2 id="card-title" data-t>Dreamcast saves</h2>
+      <p data-t>A replacement keeps the slot's icon and takes the other save's game data, PC saves too. An empty slot gets a new save. Download to keep it.</p>
+      <ul id="card-list" class="picker-list"></ul>
+      <input type="file" id="card-file" hidden />
       <button type="button" class="picker-close" data-t>Close</button>
     </dialog>
     <dialog id="changes-dialog" class="window picker" aria-labelledby="changes-title">

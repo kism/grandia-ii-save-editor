@@ -236,5 +236,32 @@ const de: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'BURG VON CYRUM, HINTERHOF',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '"Flaumnuss" erhalten.',
+  // The VMU window (main.ts)
+  'No save called {name} on this VMU': 'Kein Spielstand {name} auf dieser VMU',
+  'Replaced {save} with {file}. Download to keep it': '{save} durch {file} ersetzt. Zum Behalten herunterladen',
+  'Could not replace {save}: {reason}': '{save} konnte nicht ersetzt werden: {reason}',
+  '{save}: {point}': '{save}: {point}',
+  '{save} (open)': '{save} (offen)',
+  Edit: 'Bearbeiten',
+  'Edit {save}': '{save} bearbeiten',
+  'Example save': 'Beispiel',
+  'Replace {save} with an example save': '{save} durch einen Beispielspielstand ersetzen',
+  'Pick the save to put in place of {save}': 'Wähle den Spielstand, der {save} ersetzen soll',
+  File: 'Datei',
+  'Replace {save} with a file': '{save} durch eine Datei ersetzen',
+  'That save is {size} bytes, this one {expected}': 'Dieser Spielstand hat {size} Bytes, der andere {expected}',
+  VMU: 'VMU',
+  'Dreamcast saves': 'Dreamcast-Spielstände',
+  "A replacement keeps the slot's icon and takes the other save's game data, PC saves too. An empty slot gets a new save. Download to keep it.":
+    'Beim Ersetzen bleibt das Symbol des Platzes, die Spieldaten kommen vom anderen Spielstand, auch von PC-Spielständen. Ein leerer Platz bekommt einen neuen Spielstand. Zum Behalten herunterladen.',
+  'Edit another save on this VMU, or replace one with an example save or a file':
+    'Einen anderen Spielstand auf dieser VMU bearbeiten oder einen durch einen Beispielspielstand oder eine Datei ersetzen',
+  'Put {file} in {save}. Download to keep it': '{file} in {save} gelegt. Zum Behalten herunterladen',
+  'Could not put {file} in {save}: {reason}': '{file} konnte nicht in {save} gelegt werden: {reason}',
+  'Slot {n} ({save})': 'Platz {n} ({save})',
+  '{save}: empty': '{save}: leer',
+  'Put an example save in {save}': 'Einen Beispielspielstand in {save} legen',
+  'Pick the save to put in {save}': 'Wähle den Spielstand für {save}',
+  'Put a file in {save}': 'Eine Datei in {save} legen',
 }
 export default de

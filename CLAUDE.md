@@ -66,7 +66,13 @@ hunting for new art.
 
 `openFile` turns whatever was dropped into the VMS inside plus a `pack()` that puts an edited copy back into the same
 kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS word-swapped), or a 128 KB VMU image
-(edits the first `GRANDIA2*` file). A `.VMI` is pointed at its `.VMS`. `scripts/vmu.ts` is a CLI over `vmu.ts`.
+(the `GRANDIA2*` file `pick` names, else the first; `card` lists them all, and `empty`, the game's free slots). The
+game's 10 save slots are files `GRANDIA2_000`-`GRANDIA2_009` (`SLOTS`; `"%s%03d"` in `/BIN/GR2TITLE.BIN`, which tries
+0-9), any of them may be missing, and each is 9 blocks. `addFile` (`vmu.ts`) writes a new one as the game does: blocks
+from the top of free space down and a directory entry with the time in BCD, checked byte for byte against a card the
+game saved to (`tests/vmu.test.ts`, with the gitignored `dump/` cards). A `.VMI` is pointed at its `.VMS`.
+`scripts/vmu.ts` is a CLI over `vmu.ts`. `replaceData` (`save.ts`) puts another save's game data, PC or Dreamcast, under
+a Dreamcast save's header and icon.
 
 ### `src/main.ts`: the UI
 
@@ -82,7 +88,10 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
   reappears only if its value is invalid, so the browser's validation can point at it.
 - Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
   yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
-  (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
+  (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills), `#card-dialog` (VMU, in the
+  toolbar for a Dreamcast save, and opening by itself for a VMU image: each of the game's 10 slots on the card, to edit, or to
+  replace or fill from the Saves window or a file (an empty slot gets a new file, under the source's header if it's a
+  Dreamcast save, else under the card's first Grandia save's, for the icon); the card then reopens at it, `original.replaced` keeping Download lit). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
   hidden rows in Eggs and Books, where each row has its picker button.
 - Each window's title bar has, at the right, "Reset" (only while the window has changes; puts it back as loaded)
   and "Max!", which sets everything there to the game's limit (always `gameMax`, even with Game rules off) through
@@ -167,7 +176,8 @@ questions about the data, and things to try in game, are in TODO.md.
   to the plainest: `faithful` (buttons are bare words, as the game draws them; the default), `borders` (fill and a 3px
   yellow border), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
   `--button-fill` and `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
-  game's green-to-blue selection bar on hover and keyboard focus. The background drift and the pickers' bobbing
+  game's green-to-blue selection bar on hover and keyboard focus: always `background: var(--selection-bar)`, never the
+  gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background drift and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
 - `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text. Any new layout
   needs a rule in both sheets.

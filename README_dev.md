@@ -98,8 +98,14 @@ Ctrl-C.
 
 ## Testing saves in Flycast (RetroArch)
 
-Flycast keeps the whole VMU as one 128 KB image. The editor opens and downloads that image directly (it edits the
-first `GRANDIA2*` file on it), so you can drop it in, download, and copy it back. `scripts/vmu.ts` does the same from
+Flycast keeps the whole VMU as one 128 KB image. The editor opens and downloads that image directly, so you can drop
+it in, download, and copy it back. Opening one shows its VMU window (also the VMU button in the toolbar): the game's 10
+save slots on the card (`GRANDIA2_000` is slot 1, `GRANDIA2_009` slot 10), each to edit, or to replace or fill with an
+example save or any file (a PC save, or an editor download). A replacement keeps that save's Dreamcast header and icon
+and takes the other's game data; an empty slot gets a new file, written as the game would, while the card has 9 free
+blocks. With several VMU images
+(the shared one and per-game ones), `SAVES="$HOME/Library/Application Support/RetroArch/system/dc" pnpm dev` lists
+that folder's, and saving writes back into the one you chose. `scripts/vmu.ts` does the same from
 the command line. Either way it only replaces a file that is already on the VMU, at the same size, so make a real save
 in the emulator first.
 

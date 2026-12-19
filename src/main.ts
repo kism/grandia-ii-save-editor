@@ -2,8 +2,9 @@ import bundledSaves from 'virtual:bundled-saves'
 import { version } from '../package.json'
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
-import { type Opened, openFile } from './file'
+import { type Opened, openFile, SLOTS } from './file'
 import { LANGUAGES, loadLanguage, t } from './strings'
+import { addFile } from './vmu'
 import './tooltip'
 import {
   ABILITIES,
@@ -32,6 +33,7 @@ import {
   read,
   readName,
   remainingExp,
+  replaceData,
   roomExists,
   roomName,
   roomPosition,
@@ -989,8 +991,11 @@ const saveRows = bundledSaves.map((save) => {
     more,
   )
   button.addEventListener('click', async () => {
+    const target = replacing
     savesDialog.close()
-    open(new File([await (await fetch(save.url)).arrayBuffer()], save.name))
+    const file = new File([await (await fetch(save.url)).arrayBuffer()], save.name)
+    if (target) replaceSave(target, file)
+    else open(file)
   })
   return button
 })
@@ -1012,6 +1017,132 @@ const quill = itemIcon(0)
 quill.classList.add('saves-icon')
 byId('saves').prepend(quill)
 byId('saves').addEventListener('click', openSaves)
+
+// A Dreamcast save's VMU window (toolbar VMU): the Grandia II saves on its VMU image, or the one .VMS or .dci, each to
+// edit, or to replace with an example save (the Saves window, picking for it) or a file. The replacement keeps the
+// target's header and icon (replaceData), and the card reopens at that save with Download lit until it's downloaded
+const cardButton = byId<HTMLButtonElement>('card')
+const cardDialog = byId<HTMLDialogElement>('card-dialog')
+const cardList = byId('card-list')
+const cardFile = byId<HTMLInputElement>('card-file')
+const showCardArrows = scrollArrows(cardList)
+// Which save the Saves window is picking a replacement for, while it is
+let replacing: string | undefined
+const savesReplacing = byId('saves-replacing')
+savesDialog.addEventListener('close', () => {
+  replacing = undefined
+  savesReplacing.hidden = true
+})
+
+// Into an empty slot (card.empty) the save goes as a new file, under its own header if it's a Dreamcast save, else
+// under the first Grandia II save's on the card (for the icon)
+async function replaceSave(target: string, source: File) {
+  if (!original) return
+  const { card, local, name } = original
+  const fresh = !!card?.empty.includes(target)
+  try {
+    const from = openFile(new Uint8Array(await source.arrayBuffer())).vms
+    let file: Uint8Array<ArrayBuffer>
+    if (card && fresh) {
+      file = card.raw.slice()
+      addFile(file, target, replaceData(isPc(load(from)) ? openFile(card.raw, card.saves[0]).vms : from, from))
+    } else {
+      const into = card ? openFile(card.raw, target) : original
+      file = into.pack(replaceData(into.vms, from))
+    }
+    if (await open(new File([file], name), { local, pick: card && target, replaced: true }))
+      status.textContent = fresh
+        ? t('Put {file} in {save}. Download to keep it', { save: target, file: source.name })
+        : t('Replaced {save} with {file}. Download to keep it', { save: target, file: source.name })
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : String(e)
+    status.textContent = fresh
+      ? t('Could not put {file} in {save}: {reason}', { save: target, file: source.name, reason })
+      : t('Could not replace {save}: {reason}', { save: target, reason })
+  }
+}
+
+function openCard() {
+  if (!original) return
+  const { card, local, name: fileName, vms } = original
+  const button = (text: string, label: string, onClick: () => void) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'change-reset' })
+    b.textContent = text
+    b.ariaLabel = label
+    b.addEventListener('click', () => {
+      cardDialog.close()
+      onClick()
+    })
+    return b
+  }
+  // A card's saves and empty slots in slot order
+  const rows = card ? [...card.saves, ...card.empty].sort() : [fileName]
+  cardList.replaceChildren(
+    ...rows.map((save) => {
+      const item = Object.assign(document.createElement('li'), { className: 'change-entry' })
+      const empty = !!card?.empty.includes(save)
+      const current = !card || save === card.name
+      // As the game's save menu numbers it, and its save point name as its load menu shows it
+      const slot = SLOTS.indexOf(save)
+      const label = slot < 0 ? save : t('Slot {n} ({save})', { n: slot + 1, save })
+      let point = ''
+      try {
+        if (!empty) point = readName(load(card ? openFile(card.raw, save).vms : vms))
+      } catch {}
+      const text = empty
+        ? t('{save}: empty', { save: label })
+        : point
+          ? t('{save}: {point}', { save: label, point })
+          : label
+      item.append(
+        Object.assign(document.createElement('span'), {
+          className: 'change-value',
+          textContent: current ? t('{save} (open)', { save: text }) : text,
+        }),
+      )
+      if (!current && !empty)
+        item.append(
+          button(t('Edit'), t('Edit {save}', { save }), () =>
+            open(new File([card.raw], fileName), { local, pick: save, replaced: original?.replaced }),
+          ),
+        )
+      if (bundledSaves.length)
+        item.append(
+          button(
+            t('Example save'),
+            empty ? t('Put an example save in {save}', { save }) : t('Replace {save} with an example save', { save }),
+            () => {
+              openSaves()
+              replacing = save
+              savesReplacing.textContent = empty
+                ? t('Pick the save to put in {save}', { save })
+                : t('Pick the save to put in place of {save}', { save })
+              savesReplacing.hidden = false
+            },
+          ),
+        )
+      item.append(
+        button(
+          t('File'),
+          empty ? t('Put a file in {save}', { save }) : t('Replace {save} with a file', { save }),
+          () => {
+            cardFile.dataset.target = save
+            cardFile.value = ''
+            cardFile.click()
+          },
+        ),
+      )
+      return item
+    }),
+  )
+  cardDialog.showModal()
+  showCardArrows()
+}
+cardButton.addEventListener('click', openCard)
+cardFile.addEventListener('change', () => {
+  const file = cardFile.files?.[0]
+  if (file && cardFile.dataset.target) replaceSave(cardFile.dataset.target, file)
+})
 // "Search story", under "Allow dangerous edits": any point the scripts set, in order (searchPicker).
 // ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
 const storyDialog = byId<HTMLDialogElement>('story-dialog')
@@ -1107,28 +1238,32 @@ function showIcon(view?: DataView) {
 }
 
 // The opened file's VMS, and how to pack the edit back into the same kind of file (file.ts)
-let original: (Opened & { name: string; local?: true }) | undefined
+// replaced: a save on it was replaced (the VMU window), so it differs from the file even with no field changed
+let original: (Opened & { name: string; local?: true; replaced?: boolean }) | undefined
 
-async function open(file: File, local?: true) {
+// local: from the SAVES folder. pick: which save on a VMU image. replaced: the file is the card as the VMU window left
+// it, so only field edits ask before they're dropped. Returns whether the file loaded
+type OpenOptions = { local?: true; pick?: string; replaced?: boolean }
+async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
+  const fieldsChanged = [nameInput, ...inputs].some((input) => input.value !== input.defaultValue)
   if (
-    unsaved &&
+    (replaced ? fieldsChanged : unsaved) &&
     !confirm(t("Discard your changes to {file}? They haven't been downloaded.", { file: original?.name ?? '' }))
   ) {
     fileInput.value = ''
-    return
+    return false
   }
   try {
-    const opened = openFile(new Uint8Array(await file.arrayBuffer()))
+    const opened = openFile(new Uint8Array(await file.arrayBuffer()), pick)
     const view = load(opened.vms)
     // defaultValue is what the file had, so the form can tell when something differs from it
     FIELDS.forEach((f, i) => {
       inputs[i].defaultValue = inputs[i].value = String(read(view, f))
     })
     nameInput.defaultValue = nameInput.value = readName(view)
+    original = { ...opened, name: file.name, local, replaced }
     refreshAll()
-    unsaved = false
-    showChanges()
-    original = { ...opened, name: file.name, local }
+    unsaved = showChanges()
     // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
     downloadButton.replaceChildren(
       ...[...(local ? t('Save to the SAVES folder') : t('Download edited save'))].map((c, i) => {
@@ -1144,12 +1279,19 @@ async function open(file: File, local?: true) {
     if (!local) status.textContent += t('. Keep a copy of the original: the download has the same name')
     if (!crcMatches(view))
       status.textContent += t(". Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it")
+    // A Dreamcast save has the VMU window, which opens by itself for a fresh VMU image: it may hold several
+    cardButton.hidden = isPc(view)
+    if (opened.card && !pick) openCard()
+    return true
   } catch (e) {
     showIcon()
     form.hidden = true
     status.textContent = e instanceof Error ? e.message : String(e)
-  } // Where saves live, until one is open
-  byId('help').hidden = !form.hidden
+    return false
+  } finally {
+    // Where saves live, until one is open
+    byId('help').hidden = !form.hidden
+  }
 }
 
 // What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
@@ -1172,8 +1314,9 @@ function showChanges() {
     const reset = group.querySelector<HTMLButtonElement>('.window-reset')
     if (reset) reset.hidden = !group.classList.contains('changed')
   }
-  downloadButton.classList.toggle('changed', changed.size > 0)
-  downloadButton.toggleAttribute('data-own-text', changed.size > 0)
+  const pending = changed.size > 0 || !!original?.replaced
+  downloadButton.classList.toggle('changed', pending)
+  downloadButton.toggleAttribute('data-own-text', pending)
   resetButton.disabled = changed.size === 0
   changesButton.hidden = changedInputs.length === 0
   changesButton.textContent = t('Changes ({n})', { n: changedInputs.length })
@@ -1206,7 +1349,7 @@ function showChanges() {
     showChangesArrows()
   }
   showIssues()
-  return changed.size > 0
+  return pending
 }
 function showIssues() {
   const invalid = [...form.querySelectorAll<HTMLInputElement>(':invalid')].filter((input) => input.willValidate)
@@ -1321,7 +1464,7 @@ if (import.meta.env.DEV) {
       loading.ariaHidden = 'true'
       button.append(loading)
       button.addEventListener('click', async () =>
-        open(new File([await (await fetch(url(name))).arrayBuffer()], name), true),
+        open(new File([await (await fetch(url(name))).arrayBuffer()], name), { local: true }),
       )
       list.append(button)
       return loading
@@ -1348,6 +1491,7 @@ async function saveLocal(name: string, bytes: Uint8Array<ArrayBuffer>) {
   const { path, backup } = await res.json()
   // The file now holds what the form shows, so nothing differs from it any more
   for (const input of [nameInput, ...inputs]) input.defaultValue = input.value
+  if (original) original.replaced = false
   unsaved = showChanges()
   status.textContent = t('Saved over {path} (the original is in {backup})', { path, backup })
 }

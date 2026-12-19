@@ -236,5 +236,32 @@ const fr: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'CHÂTEAU DE CYRUM, ARRIÈRE-COUR',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '"Noix velue" obtenue.',
+  // The VMU window (main.ts)
+  'No save called {name} on this VMU': 'Aucune sauvegarde {name} sur cette VMU',
+  'Replaced {save} with {file}. Download to keep it': '{save} remplacée par {file}. Téléchargez pour la garder',
+  'Could not replace {save}: {reason}': 'Impossible de remplacer {save} : {reason}',
+  '{save}: {point}': '{save} : {point}',
+  '{save} (open)': '{save} (ouverte)',
+  Edit: 'Modifier',
+  'Edit {save}': 'Modifier {save}',
+  'Example save': 'Exemple',
+  'Replace {save} with an example save': "Remplacer {save} par une sauvegarde d'exemple",
+  'Pick the save to put in place of {save}': 'Choisissez la sauvegarde à mettre à la place de {save}',
+  File: 'Fichier',
+  'Replace {save} with a file': 'Remplacer {save} par un fichier',
+  'That save is {size} bytes, this one {expected}': 'Cette sauvegarde fait {size} octets, celle-ci {expected}',
+  VMU: 'VMU',
+  'Dreamcast saves': 'Sauvegardes Dreamcast',
+  "A replacement keeps the slot's icon and takes the other save's game data, PC saves too. An empty slot gets a new save. Download to keep it.":
+    "Le remplacement garde l'icône de l'emplacement et prend les données de jeu de l'autre sauvegarde, même d'une sauvegarde PC. Un emplacement vide reçoit une nouvelle sauvegarde. Téléchargez pour la garder.",
+  'Edit another save on this VMU, or replace one with an example save or a file':
+    "Modifier une autre sauvegarde de cette VMU, ou en remplacer une par une sauvegarde d'exemple ou un fichier",
+  'Put {file} in {save}. Download to keep it': '{file} placée dans {save}. Téléchargez pour la garder',
+  'Could not put {file} in {save}: {reason}': 'Impossible de placer {file} dans {save} : {reason}',
+  'Slot {n} ({save})': 'Emplacement {n} ({save})',
+  '{save}: empty': '{save} : vide',
+  'Put an example save in {save}': "Placer une sauvegarde d'exemple dans {save}",
+  'Pick the save to put in {save}': 'Choisissez la sauvegarde à placer dans {save}',
+  'Put a file in {save}': 'Placer un fichier dans {save}',
 }
 export default fr
