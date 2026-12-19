@@ -17,9 +17,9 @@
 - [ ] Party in the Saves window: its More info heads follow `metCharacters` (the guide's join points), so early saves
       show Ryudo alone while Elena travels with him. Use the save's own party once 0xFB4 is understood: in this
       playthrough its 0x40 bit came and went with Elena following, and dropped while she fought in Garmia Tower.
-- [ ] King Roan: the guide has no story point for his return, so his window replaces Roan's from Roan's goodbye
-      (0x62D4). Note the story progress (big-endian u16 at 0xEBC) of a save just after King Roan rejoins and use it in
-      `save.ts` `JOINS`. Also: whether Tio or Mareg leave for good at some point, so they could hide again.
+- [x] King Roan: rejoins at 0x8DCC ("Fought Valmar Young", Cyrum Kingdom after Valmar's Moon, per the GameFAQs
+      walkthroughs in `dump/gamefaqs/`); neither Roan shows from his goodbye (0x62D4) until then.
+- [ ] Mareg dies before that return (GameFAQs walkthroughs), so he could hide again: find the story point.
 - [x] PC saves: the load menu shows a renamed save point, so it reads the name from the data, not the header's copies
       at 0x12 and 0x70 (which `writeName` leaves alone).
 

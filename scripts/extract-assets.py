@@ -435,7 +435,8 @@ def room_names(pc: Path) -> dict[str, str]:
             continue
         for m in re.finditer(rb'\x17\x80.[\x20\x21]([\x20-\x7e]{2,40}?)\x17\x00\x02', mdt.read_bytes(), re.S):
             name = m.group(1).decode()
-            if not name.startswith('to ') and name not in ('BACK', 'FORWARD'):
+            # A message can come first, also ending 02: '"Poff Nut" acquired.' in Agear, St. Heim and Cyrum
+            if not name.startswith('to ') and name not in ('BACK', 'FORWARD') and '"' not in name:
                 out[key] = name
                 break
     return out

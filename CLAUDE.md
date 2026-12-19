@@ -109,7 +109,7 @@ a Dreamcast save's header and icon.
   (`LEVEL_EXP`, the disc's table), and pickers offer only what the game allows,
   their fixed slots as plain names, levels as stars stepped with - + only (no typing, `beforeinput`).
 - "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
-  shows (King Roan replaces him from his goodbye). "Show every item" shows the `extra` (non hand-picked) items. Both
+  shows (neither between his goodbye and King Roan's return). "Show every item" shows the `extra` (non hand-picked) items. Both
   re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.
 
 ### Bundled saves

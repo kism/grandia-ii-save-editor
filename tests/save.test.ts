@@ -138,8 +138,9 @@ describe('save', () => {
     // The real Carbo Inn save: Elena just joined
     expect(metCharacters(0x3200)).toEqual(['Ryudo', 'Elena'])
     expect(metCharacters(0x3d54)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Roan', 'Mareg'])
-    // Roan says goodbye to become king
-    expect(metCharacters(0x62d4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Mareg', 'King Roan'])
+    // Roan says goodbye to become king, and comes back as King Roan after Valmar's Moon
+    expect(metCharacters(0x62d4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Mareg'])
+    expect(metCharacters(0x8dcc)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Tio', 'Mareg', 'King Roan'])
     expect(metCharacters(0x9ac4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Tio', 'Mareg', 'King Roan'])
   })
 
@@ -157,7 +158,7 @@ describe('save', () => {
     expect(storyPoint(0x3201)).toMatchObject({ at: 0x3200, exact: false })
     expect(storyPoint(9999)).toBeUndefined()
     // Every character's join point is one the scripts set
-    for (const at of [0x3200, 0x3520, 0x35e8, 0x3d54, 0x62d4, 0x6338]) expect(storyPoint(at)?.exact).toBe(true)
+    for (const at of [0x3200, 0x3520, 0x35e8, 0x3d54, 0x62d4, 0x6338, 0x8dcc]) expect(storyPoint(at)?.exact).toBe(true)
   })
 
   it('knows which rooms exist from the map files on the disc, and names every area the guide does', () => {

@@ -256,8 +256,8 @@ export const ROOMS = Object.entries(maps as Record<string, number[]>).flatMap(([
 
 // Story progress: a big-endian u16 at 0xEBC that only goes up as the plot moves on. Cofeiini's guide lists some values,
 // including when each character joins. Roan says goodbye at 0x62D4 to become king, and from then on his block is
-// history: King Roan's is the one that can come back.
-// ponytail: King Roan's own return isn't in the guide, so he shows from Roan's goodbye; find it if that spoils much
+// history: King Roan's is the one that comes back, fighting Valmar's monsters in Cyrum Kingdom after Valmar's Moon
+// (0x8DCC, "Fought Valmar Young"; from the GameFAQs walkthroughs). Neither shows in between.
 export const storyProgress = (view: DataView) => view.getUint16(0xebc, false)
 // The story is that one counter: every value the map scripts set it to (story.json, 388 of them), with the rooms that
 // set it (area, room) and the guide's description where it has one. storyPoint is the last one reached: `exact` when
@@ -278,11 +278,12 @@ const JOINS: Record<string, number> = {
   Roan: 0x35e8,
   Mareg: 0x3d54,
   Tio: 0x6338,
-  'King Roan': 0x62d4,
+  'King Roan': 0x8dcc,
 }
+const ROAN_LEAVES = 0x62d4
 // Who to show without spoilers: everyone who has joined by now, and only one Roan
 export const metCharacters = (progress: number) =>
-  CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= JOINS['King Roan']))
+  CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= ROAN_LEAVES))
 export const FIELDS: Field[] = [
   // The game's caps (from play): 7 digits of gold, 5 of each kind of coin. In the Power Up menu's order
   u32('Currency', 'Special Coins', 0x2c4, 99_999),
