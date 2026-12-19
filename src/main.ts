@@ -130,12 +130,23 @@ function applyCss(on: boolean) {
     if (el.sheet) el.sheet.disabled = on
   if (on) {
     document.head.append(boringStyle)
-    stopBitmapText()
-  } else {
-    boringStyle.remove()
-    startBitmapText()
-  }
+  } else boringStyle.remove()
+  pixelText.disabled = on
+  applyPixelText()
 }
+// "Pixel-perfect text": bitmapText.ts's canvas, with the game theme only. Remembered; off by default on touch screens,
+// where redrawing it as the page moves is slow
+const pixelText = document.getElementById('pixel-text') as HTMLInputElement
+pixelText.checked =
+  (localStorage.getItem('pixel-text') ?? (matchMedia('(pointer: coarse)').matches ? '0' : '1')) === '1'
+function applyPixelText() {
+  if (pixelText.checked && !boring) startBitmapText()
+  else stopBitmapText()
+}
+pixelText.addEventListener('change', () => {
+  localStorage.setItem('pixel-text', pixelText.checked ? '1' : '0')
+  applyPixelText()
+})
 // A text box is :focus-visible however it was focused, so html[data-keys] tells Tab from a click: a clicked box shows
 // no focus box, only the bar on the row pointed at; one reached from the keyboard keeps it (style.css)
 addEventListener('pointerdown', () => delete document.documentElement.dataset.keys)

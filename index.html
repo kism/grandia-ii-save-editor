@@ -89,6 +89,15 @@
     <dialog id="look-dialog" class="window picker" aria-labelledby="look-title">
       <h2 id="look-title" data-t>Look</h2>
       <div id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
+      <!-- Apart from the looks (main.ts): bitmapText.ts's canvas, off by default on touch screens -->
+      <div id="look-options">
+        <label class="option"
+          ><input type="checkbox" id="pixel-text" />
+          <span
+            ><span data-t>Pixel-perfect text</span><small data-t>The game's font drawn on a canvas; slow on phones</small></span
+          ></label
+        >
+      </div>
       <button type="button" class="picker-close" data-t>Close</button>
     </dialog>
     <!-- The saves shipped with the site (scripts/bundled-saves.ts, main.ts): one row each, a click opens it -->

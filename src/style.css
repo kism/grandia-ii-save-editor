@@ -807,24 +807,24 @@ fieldset label .row-open ~ .spin {
   margin: 0 0 0 auto;
 }
 
-:is(#look-list, #language-list) {
+:is(#look-list, #look-options, #language-list) {
   display: grid;
   gap: 0.25em;
   margin-bottom: 0.5em;
 }
 
-#look-list small {
+:is(#look-list, #look-options) small {
   display: block;
   font: inherit;
   color: #b8c0e8;
 }
 
 /* A long note would otherwise squeeze the radio */
-:is(#look-list, #language-list) input {
+:is(#look-list, #look-options, #language-list) input {
   flex: none;
 }
 
-:is(#look-list, #language-list) .option:has(:checked) {
+:is(#look-list, #look-options, #language-list) .option:has(:checked) {
   color: #f8d850;
 }
 

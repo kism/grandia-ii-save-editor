@@ -76,6 +76,8 @@ const fr: Record<string, string> = {
   'Reduce motion': 'Moins de mouvement',
   'Outlined, and the background holds still': 'Encadrés, et le fond reste immobile',
   'Boring CSS': 'CSS sobre',
+  'Pixel-perfect text': 'Texte au pixel près',
+  "The game's font drawn on a canvas; slow on phones": 'La police du jeu dessinée sur un canevas ; lent sur téléphone',
   'A plain page in the system font': 'Une page simple dans la police du système',
 
   // Windows and fields

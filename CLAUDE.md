@@ -188,6 +188,8 @@ questions about the data, and things to try in game, are in TODO.md.
   game's green-to-blue selection bar on hover and keyboard focus: always `background: var(--selection-bar)`, never the
   gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background drift and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
+- Under the looks, "Pixel-perfect text" (`#pixel-text`, remembered; off by default on touch screens, where the canvas
+  is slow) turns `bitmapText.ts` on or off; the WOFF text shows without it.
 - `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text. Any new layout
   needs a rule in both sheets.
 

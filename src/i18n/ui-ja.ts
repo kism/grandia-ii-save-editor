@@ -77,6 +77,8 @@ const ja: Record<string, string> = {
   'Reduce motion': '動きを減らす',
   'Outlined, and the background holds still': '枠つき、背景は動かない',
   'Boring CSS': 'シンプルなCSS',
+  'Pixel-perfect text': 'ドットのもじ',
+  "The game's font drawn on a canvas; slow on phones": 'ゲームのフォントでえがく。スマホではおそい',
   'A plain page in the system font': 'システムのフォントで普通のページ',
 
   // Windows and fields
