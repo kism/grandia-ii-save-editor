@@ -151,8 +151,11 @@ questions about the data, and things to try in game, are in TODO.md.
 ### Look: `src/style.css`, `src/bitmapText.ts`, `src/boring.css`
 
 - `reference/` holds Flycast screenshots of the game's menus (640x480 core frames, LFS). `scripts/compare-shots.ts`
-  puts a crop of one beside the editor's counterpart at the same scale (`SHOTS`: reference, crop box, how to open the
-  editor's part); the aim is a closer look, not 1:1.
+  puts a crop of one beside the editor's counterpart at the same scale, each lifted off its background by the two-shot
+  rule (the game's from a set of frames over the moving scene, dropping any brightened by RetroArch's screenshot flash, and specks under
+  `SPECK` pixels;
+  the editor's shot over black and over white), so only opaque parts show (`SHOTS`: frame set, crop box, how to open
+  the editor's part). The aim is a closer look, not 1:1.
 - The theme is built from the game's own art in `public/ui/` (window frame, stone fill, portraits via
   `legend[data-face]`, icons). The font is 24px pixel squares: keep text sizes at multiples of 24px.
 - `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays

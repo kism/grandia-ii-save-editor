@@ -7,6 +7,28 @@ import { stamp } from './saves-dir.ts'
 const POLL_MS = 250
 const STABLE_MS = 1000
 
+// Each snapshot's time gets the next hue, a jump big enough to tell consecutive saves apart at a glance; 50 doesn't
+// divide 360, so the hues drift round the whole wheel rather than repeating a few
+const HUE_STEP = 50
+
+// The time on a background of this hue, in the colours the terminal has (none when piped or NO_COLOR)
+const stampHue = (hue: number) => {
+  const time = ` ${new Date().toTimeString().slice(0, 8)} `
+  const depth = process.stdout.hasColors?.(2 ** 24) ? 24 : process.stdout.hasColors?.(256) ? 8 : 0
+  if (!depth) return time
+  const channel = (n: number) => {
+    const k = (n + hue / 60) % 6
+    return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1))))
+  }
+  const [r, g, b] = [channel(5), channel(3), channel(1)]
+  const fg = 0.299 * r + 0.587 * g + 0.114 * b > 128 ? 30 : 97
+  const bg =
+    depth === 24
+      ? `48;2;${r};${g};${b}`
+      : `48;5;${16 + 36 * Math.round(r / 51) + 6 * Math.round(g / 51) + Math.round(b / 51)}`
+  return `\x1b[${bg};${fg}m${time}\x1b[0m`
+}
+
 const hasCode = (error: unknown, code: string) => error instanceof Error && 'code' in error && error.code === code
 
 // A file the editor can't read (another game's save, a VMU without one) is still kept, just not named
@@ -64,6 +86,7 @@ const watchSave = async (savePath: string) => {
   let candidateSince = 0
   let missing = false
   let stopping = false
+  let hue = 0
 
   const stop = () => {
     stopping = true
@@ -100,7 +123,8 @@ const watchSave = async (savePath: string) => {
         sequence = saved.sequence + 1
         baseline = candidate
         candidate = undefined
-        console.log(`Saved snapshot ${saved.path}`)
+        console.log(`${stampHue(hue)} Saved snapshot ${saved.path}`)
+        hue = (hue + HUE_STEP) % 360
       }
     }
   } finally {
