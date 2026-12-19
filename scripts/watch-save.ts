@@ -51,7 +51,8 @@ const latest = (savePath: string, historyDir: string) => {
   if (!existsSync(historyDir)) return best
   const prefix = `${basename(savePath, extname(savePath))}_`
   for (const file of readdirSync(historyDir)) {
-    if (!file.startsWith(prefix)) continue
+    // Not the sidecar notes (<save>.md) beside a snapshot
+    if (!file.startsWith(prefix) || extname(file) !== extname(savePath)) continue
     const number = Number(/^(\d+)_/.exec(file.slice(prefix.length))?.[1] ?? 0)
     if (number > best.sequence) best = { sequence: number, file: resolve(historyDir, file) }
   }

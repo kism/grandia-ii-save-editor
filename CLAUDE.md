@@ -23,6 +23,7 @@ pnpm e2e -g 'Equipment'  # a single e2e test by name
 scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
 node scripts/watch-save.ts <save>  # copy each new version of a save into gitignored save-history/ while playing
 node scripts/diff-saves.ts save-history/  # what changed between consecutive saves (or <a> <b>); unlabelled bytes are unknown
+                         # a <save>.md beside a save (what happened in play, what it explains) prints with its diff
 uv run scripts/menu-matte.py A.png B.png OUT.png  # a game menu without the scene behind it, from two screenshots (see its help)
 node scripts/compare-shots.ts [name]  # with pnpm dev running: a reference/ screenshot crop beside the editor's counterpart, zoomed, into gitignored compare/
 ```

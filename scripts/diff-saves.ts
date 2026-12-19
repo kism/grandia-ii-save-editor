@@ -1,11 +1,11 @@
 // What changed between saves, with every byte no FIELDS row explains listed as unknown: how to find the flags in TODO.md
 // (boss flags, chests). node scripts/diff-saves.ts <a> <b>, or <dir> for each consecutive pair (save-history/ names
 // sort in order)
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { openFile } from '../src/file.ts'
 import flags from '../src/flags.json' with { type: 'json' }
-import { FIELDS, type Field, load, roomName, storyPoint, storyProgress } from '../src/save.ts'
+import { FIELDS, type Field, load, NAME_LENGTH, NAME_OFFSET, roomName, storyPoint, storyProgress } from '../src/save.ts'
 
 // The header below 0x280 (description, CRC, icon) changes with every save
 const DATA = 0x280
@@ -45,11 +45,22 @@ const diff = (pathA: string, pathB: string) => {
   const a = open(pathA)
   const b = open(pathB)
   console.log(`\n${basename(pathA)} -> ${basename(pathB)}\n  ${where(a)} -> ${where(b)}`)
+  // Notes on what happened in play, beside a save worth a second look
+  if (existsSync(`${pathB}.md`)) console.log(readFileSync(`${pathB}.md`, 'utf8').trim().replace(/^/gm, '  | '))
   console.log(`  pickups ${collected(a)} -> ${collected(b)} of ${PICKUPS.length}`)
   const end = Math.min(a.byteLength, b.byteLength)
   const seen = new Set<Field>()
   for (let at = DATA; at < end; at++) {
     if (a.getUint8(at) === b.getUint8(at)) continue
+    if (at >= NAME_OFFSET && at < NAME_OFFSET + NAME_LENGTH) {
+      const name = (view: DataView) =>
+        new TextDecoder('latin1')
+          .decode(new Uint8Array(view.buffer, view.byteOffset + NAME_OFFSET, NAME_LENGTH))
+          .replace(/\0.*/s, '')
+      console.log(`  ${hex(NAME_OFFSET)} save point name: ${name(a)} -> ${name(b)}`)
+      at = NAME_OFFSET + NAME_LENGTH - 1
+      continue
+    }
     const f = owner.get(at)
     if (f) {
       if (!seen.has(f)) console.log(`  ${hex(f.offset)} ${f.group}: ${f.name} ${read(a, f)} -> ${read(b, f)}`)
@@ -86,7 +97,7 @@ const diff = (pathA: string, pathB: string) => {
 const args = process.argv.slice(2)
 if (args.length === 1 && statSync(args[0]).isDirectory()) {
   const files = readdirSync(args[0])
-    .filter((f) => !f.startsWith('.'))
+    .filter((f) => /\.vms$/i.test(f))
     .sort()
     .map((f) => resolve(args[0], f))
   for (let i = 1; i < files.length; i++) diff(files[i - 1], files[i])

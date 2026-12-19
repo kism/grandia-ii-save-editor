@@ -760,8 +760,8 @@ export const FIELDS: Field[] = [
   ...bookSkills,
 ]
 
-const NAME_OFFSET = 0x294
-const NAME_LENGTH = 0x20
+export const NAME_OFFSET = 0x294
+export const NAME_LENGTH = 0x20
 // Past story progress (0xEBC, 2 bytes), the furthest anything the editor reads reaches. Real saves are 0x1200
 export const MIN_SIZE = 0xebe
 export const PC_SIZE = 9 * 512
