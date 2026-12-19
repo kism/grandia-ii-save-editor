@@ -580,6 +580,9 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     menu = tex(9, palette(win[0]))
     menu.crop((217, 70, 248, 100)).save(out / 'arrow-up.png')
     menu.crop((149, 103, 180, 133)).save(out / 'arrow-down.png')
+    # The status screen's HP, MP and SP in red, blue and green: before a character's pair of values (style.css .stat)
+    for name, (x0, x1) in {'hp': (1, 29), 'mp': (33, 65), 'sp': (70, 95)}.items():
+        menu.crop((x0, 187, x1, 205)).save(out / f'stat-{name}.png')
     # The tall grey digits the menus draw numbers in ("x99", "9999/9999"), 12px cells 23px tall: the item menu's small x
     # (from the row above, sat on their baseline), then 0 to 9, + - and /. The rows just above and below each crop must
     # be empty, or it cuts a glyph

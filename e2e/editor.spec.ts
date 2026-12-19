@@ -58,7 +58,7 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   await gold.fill('68')
   await expect(button).not.toHaveClass(/changed/)
   // The game font's - and + step it as typing would
-  const steps = page.locator('fieldset[data-group="Currency"] label').first()
+  const steps = page.locator('fieldset[data-group="Currency"] label', { has: gold })
   await steps.locator('.spin-step.up').click()
   await expect(gold).toHaveValue('69')
   await expect(button).toHaveClass(/changed/)
@@ -69,7 +69,10 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   await steps.locator('.spin-step.up').hover()
   await page.mouse.down()
   await page.waitForFunction(
-    () => Number(document.querySelector<HTMLInputElement>('fieldset[data-group="Currency"] label input')?.value) > 75,
+    () =>
+      Number(
+        document.querySelector<HTMLInputElement>('fieldset[data-group="Currency"] label:last-of-type input')?.value,
+      ) > 75,
   )
   await page.mouse.up()
   const held = await gold.inputValue()

@@ -335,7 +335,7 @@ input[data-digits]::selection {
    23px cells */
 .digits {
   position: absolute;
-  right: calc(2px + 1.5em + 4px);
+  right: calc(2px + 1.5em + 4px + var(--unit, 0px));
   top: calc(50% - 12px);
   display: flex;
   pointer-events: none;
@@ -382,6 +382,30 @@ input[data-stars] ~ .digits {
 .pair {
   display: inline-flex;
   align-items: center;
+}
+
+/* HP, MP and SP as the status screen draws them (main.ts): its art in place of the text, which stays for copying and
+   screen readers at size 0, so bitmapText.ts draws nothing for it */
+.stat {
+  height: 18px;
+  font-size: 0;
+  background: no-repeat;
+  image-rendering: pixelated;
+}
+
+.stat-hp {
+  width: 28px;
+  background-image: url("/ui/stat-hp.png");
+}
+
+.stat-mp {
+  width: 32px;
+  background-image: url("/ui/stat-mp.png");
+}
+
+.stat-sp {
+  width: 25px;
+  background-image: url("/ui/stat-sp.png");
 }
 
 /* That slash: the digits' in place of the text, which stays for copying at size 0 (so bitmapText.ts draws nothing for
@@ -658,7 +682,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   min-width: 0;
   flex-shrink: 1;
   /* Room for the two buttons and a gap before them, on top of fieldset input's width (inputs size their content box) */
-  padding-right: calc(1.5em + 4px);
+  padding-right: calc(1.5em + 4px + var(--unit, 0px));
   appearance: textfield;
   /* The row's 26px with its 2px border (fieldset label); its width is worked out as content, so the box stays that */
   height: 22px;
@@ -715,6 +739,16 @@ input[hidden] ~ .spin-step {
    they line up with the numbers above, taken out of its width so the row still fits beside the label */
 .spin input[readonly] {
   width: calc(var(--digits, 8) * 1ch + 0.75em - 1.5em - 2px);
+}
+
+/* Money: its SC, MC or G (main.ts) between the amount and the - +: --unit is its width, which the input makes room for
+   and the digits move left by (.spin input, .digits) */
+.spin:has(> .money) {
+  --unit: 24px;
+}
+
+.spin:has(> .money-g) {
+  --unit: 18px;
 }
 
 /* A book or egg showing as a checkbox: nothing left in the wrapper, so no gap for it either */
@@ -1152,6 +1186,14 @@ dialog.picker * {
 .money-mc {
   width: 24px;
   background-image: url("/ui/money-mc.png");
+}
+
+/* A Currency amount's (main.ts), between its digits and the - + (.spin:has(> .money)) */
+.spin > .money {
+  position: absolute;
+  right: calc(2px + 1.5em + 4px);
+  top: calc(50% - 12px);
+  pointer-events: none;
 }
 
 .party-icon {

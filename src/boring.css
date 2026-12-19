@@ -461,6 +461,11 @@ fieldset.changed > legend {
   background-image: url("/ui/money-mc.png");
 }
 
+/* Money's SC, MC or G after the amount (main.ts) */
+.spin > .money {
+  margin-left: 4px;
+}
+
 .party-icon {
   width: 26px;
   height: 26px;

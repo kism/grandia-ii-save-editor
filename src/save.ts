@@ -284,10 +284,10 @@ const JOINS: Record<string, number> = {
 export const metCharacters = (progress: number) =>
   CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= JOINS['King Roan']))
 export const FIELDS: Field[] = [
-  // The game's caps (from play): 7 digits of gold, 5 of each kind of coin
-  u32('Currency', 'Gold', 0x2c0, 9_999_999),
+  // The game's caps (from play): 7 digits of gold, 5 of each kind of coin. In the Power Up menu's order
   u32('Currency', 'Special Coins', 0x2c4, 99_999),
   u32('Currency', 'Magic Coins', 0x2c8, 99_999),
+  u32('Currency', 'Gold', 0x2c0, 9_999_999),
   { ...u32('Metadata', 'Play Time', 0x290), frames: true },
   { group: 'Metadata', name: 'Hard Mode', offset: 0x2b6, type: 'u8', max: 1 },
   // Story progress (big endian), set through main.ts's list of the story points the scripts set

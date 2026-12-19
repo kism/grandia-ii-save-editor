@@ -343,7 +343,12 @@ const inputs = FIELDS.map((f, i) => {
     input.dataset.prefix = 'x'
   }
   const text = document.createTextNode(t(f.name))
-  label.append(text, input)
+  // HP, MP and SP in the status screen's coloured letters, where the page's word is the game's (style.css .stat)
+  if (['HP', 'MP', 'SP'].includes(f.name) && t(f.name) === f.name) {
+    const stat = Object.assign(document.createElement('span'), { className: `stat stat-${f.name.toLowerCase()}` })
+    stat.append(text)
+    label.append(stat, input)
+  } else label.append(text, input)
   if (item?.icon) label.prepend(itemIcon(item.icon))
   // Equipment, moves and magic are set through pickers below, so their number rows stay hidden: unless the value is
   // invalid (on load, or when the browser blocks a download over it), so it can be seen and fixed
@@ -483,9 +488,18 @@ const spinButtons = (input: HTMLInputElement) => {
   spin.append(input, digitSprites(input), step(-1), step(1))
   return spin
 }
+// Money's SC, MC or G after the amount, as the Power Up menu draws it (style.css .spin > .money)
+const MONEY: Record<string, string> = { 'Special Coins': 'sc', 'Magic Coins': 'mc', Gold: 'g' }
 for (const [i, input] of inputs.entries()) {
-  if (FIELDS[i].picker && FIELDS[i].name.endsWith(' Level')) input.dataset.stars = ''
-  if (FIELDS[i].type !== 'f32') spinButtons(input)
+  const f = FIELDS[i]
+  if (f.picker && f.name.endsWith(' Level')) input.dataset.stars = ''
+  if (f.type === 'f32') continue
+  const spin = spinButtons(input)
+  if (f.group === 'Currency' && MONEY[f.name]) {
+    const unit = Object.assign(document.createElement('i'), { className: `money money-${MONEY[f.name]}` })
+    unit.ariaHidden = 'true'
+    spin.append(unit)
+  }
 }
 
 // With game limits on, each character's level, EXP and Remaining EXP stay in step (save.ts LEVEL_EXP), as the game
