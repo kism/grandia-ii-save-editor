@@ -494,12 +494,16 @@ test('numbers show in the game\'s digit sprites, item counts as "x99", each cut 
       vms((v) => v.setUint32(0x2c0, 305, true)),
     ),
   )
-  // Each sprite's cell in /ui/digits.png: x, then each digit's (digit + 1)
+  // Each sprite's cell in /ui/digits.png: x, then each digit's (digit + 1); -1 for an item count's blank tens
   const cells = (input: ReturnType<Page['getByLabel']>) =>
     input
       .locator('xpath=..')
       .locator('.digits i')
-      .evaluateAll((is) => is.map((i) => Number((i as HTMLElement).style.getPropertyValue('--cell'))))
+      .evaluateAll((is) =>
+        is.map((i) =>
+          i.classList.contains('blank') ? -1 : Number((i as HTMLElement).style.getPropertyValue('--cell')),
+        ),
+      )
   // Loaded: Gold as is
   const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
   expect(await cells(gold)).toEqual([4, 1, 6])
@@ -507,8 +511,9 @@ test('numbers show in the game\'s digit sprites, item counts as "x99", each cut 
   const elixir = page.getByLabel('Miracle Elixir')
   await elixir.fill('19')
   expect(await cells(elixir)).toEqual([0, 2, 10])
+  // One digit right-aligned in two, as the item menu's "x 5"
   await elixir.fill('5')
-  expect(await cells(elixir)).toEqual([0, 6])
+  expect(await cells(elixir)).toEqual([0, -1, 6])
   // Not a whole number yet: no sprites, the text shows
   await elixir.fill('')
   expect(await cells(elixir)).toEqual([])

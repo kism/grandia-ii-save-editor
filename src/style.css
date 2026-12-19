@@ -217,10 +217,18 @@ fieldset label {
   justify-content: space-between;
   align-items: center;
   gap: 1em;
+  /* 26px a row, as the game's item list (its status screen packs 24): no space between, the number's box sized to it
+     (.spin input) */
+  line-height: 26px;
   /* Out past the text into the window's padding, so the selection bar (below) reaches a little beyond it, as the
      game's does; the padding puts the text back where it was */
-  margin: 2px -0.25em;
+  margin: 0 -0.25em;
   padding: 0 0.25em;
+}
+
+/* A row with a text box (the save point name, X, Y and Z) is the box's height: a little apart, so boxes don't touch */
+fieldset label:has(> input) {
+  margin-block: 2px;
 }
 
 #story-row {
@@ -353,6 +361,11 @@ input[data-digits]::selection {
 .digits .star-max {
   width: 64px;
   background-image: url("/ui/star-max.png");
+}
+
+/* An item count's empty tens (main.ts digitSprites): a digit's width, nothing drawn */
+.digits .blank {
+  background: none;
 }
 
 .digits .none {
@@ -614,6 +627,9 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   /* Room for the two buttons and a gap before them, on top of fieldset input's width (inputs size their content box) */
   padding-right: calc(1.5em + 4px);
   appearance: textfield;
+  /* The row's 26px with its 2px border (fieldset label); its width is worked out as content, so the box stays that */
+  height: 22px;
+  padding-block: 0;
 }
 
 .spin input::-webkit-inner-spin-button,

@@ -404,7 +404,9 @@ const digitSprites = (input: HTMLInputElement) => {
   const sprites = Object.assign(document.createElement('span'), { className: 'digits' })
   sprites.ariaHidden = 'true'
   const show = () => {
-    const text = /^\d+$/.test(input.value) ? (input.dataset.prefix ?? '') + input.value : ''
+    // An item count as the item menu shows it: its x, then the number right-aligned in two digits ("x 5", "x14")
+    const value = input.dataset.prefix ? input.value.padStart(2, ' ') : input.value
+    const text = /^\d+$/.test(input.value) ? (input.dataset.prefix ?? '') + value : ''
     input.toggleAttribute('data-digits', text !== '')
     if (sprites.dataset.shown === text) return
     sprites.dataset.shown = text
@@ -412,7 +414,10 @@ const digitSprites = (input: HTMLInputElement) => {
     if (level === 0) sprites.replaceChildren(Object.assign(digitCell(DIGIT_CELLS.indexOf('-')), { className: 'none' }))
     else if (level > 0)
       sprites.replaceChildren(...Array.from({ length: level }, (_, i) => sprite(i === 4 ? 'star-max' : 'star')))
-    else sprites.replaceChildren(...[...text].map((c) => digitCell(DIGIT_CELLS.indexOf(c))))
+    else
+      sprites.replaceChildren(
+        ...[...text].map((c) => (c === ' ' ? sprite('blank') : digitCell(DIGIT_CELLS.indexOf(c)))),
+      )
   }
   const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as PropertyDescriptor
   Object.defineProperty(input, 'value', {
