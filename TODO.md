@@ -76,11 +76,14 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
 
 - [ ] Obstacle flags: in Durham Cave, bits in 0x10A4-0x10A5 and 0x10C4-0x10C5 set as rocks were moved and paths
       cleared (#18-#20). Per area, one bit each? Two bits of 0x10C4 cleared again after the Minotaur (#21). Baked
-      Plains used 0x10A4 bit 3 and 0x10A8-0x10A9, cleared after Beast Man (#27-#28).
-- [ ] 0x2CC (u32?) only ever rises, about once per fight: battle count? Fight exactly one battle and save to check.
-      But it also rose by 2 while shopping in Liligue (#30), with no EXP.
-- [ ] 0x2D0 rose at #2, #10, Beast Man (#28) and by 2 in Liligue with 0x2CC (#30), not at the Minotaur.
-- [ ] 0x2D8 rose at #3, #10, #17 and #26, each after a save was loaded: load count, or game overs? Load and save at once.
+      Plains used 0x10A4 bit 3 and 0x10A8-0x10A9, cleared after Beast Man (#27-#28); Liligue Cave 0x10A4, 0x10A8 and
+      0x10C4-0x10C6, cleared on leaving (#34-#36). So 0x10A4-0x10C7 is probably the current area's, reset on leaving.
+- [x] 0x2CC (u32?) is the battle count: +1 per fight, the two tutorial fights in Liligue's item shop included (#30).
+- [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28) and once per Liligue tutorial fight (#30), but not
+      at the Minotaur, Valmar's Tongue (#36) or random fights. Fights that end by event rather than a win? Did Beast Man end in a cutscene?
+- [ ] 0x2D8 rose at #3, #10, #17, #26 and #32, each after a save was loaded: load count, or game overs? Load and save at once.
+- [ ] `flags.json` 0x10D0 bit 0, the guide's "Approached Valmar's Tongue (New Valmar, Room of Chaos)", was set in
+      Liligue Cave before the first Valmar's Tongue (#35). Wrong location in the guide, or shared with the rematch?
 - [ ] Agear's Poff Nut isn't in the guide's Collected Items; its flag is probably 0xF36 bit 1 or 0x10D5 bit 3 (#26).
 - [ ] Skill slots follow level: 1 below 10, 2 from 10 (every character, levels 1-16). Every 10 levels up to 6 at 50?
       If so, Game rules could tie them to level like EXP.
