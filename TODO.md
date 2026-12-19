@@ -75,9 +75,13 @@
 From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` prints them):
 
 - [ ] Obstacle flags: in Durham Cave, bits in 0x10A4-0x10A5 and 0x10C4-0x10C5 set as rocks were moved and paths
-      cleared (#18-#20). Per area, one bit each? Two bits of 0x10C4 cleared again after the Minotaur (#21).
+      cleared (#18-#20). Per area, one bit each? Two bits of 0x10C4 cleared again after the Minotaur (#21). Baked
+      Plains used 0x10A4 bit 3 and 0x10A8-0x10A9, cleared after Beast Man (#27-#28).
 - [ ] 0x2CC (u32?) only ever rises, about once per fight: battle count? Fight exactly one battle and save to check.
-- [ ] 0x2D8 rose at #3, #10 and #17, each after a save was loaded: load count, or game overs? Load and save at once.
+      But it also rose by 2 while shopping in Liligue (#30), with no EXP.
+- [ ] 0x2D0 rose at #2, #10, Beast Man (#28) and by 2 in Liligue with 0x2CC (#30), not at the Minotaur.
+- [ ] 0x2D8 rose at #3, #10, #17 and #26, each after a save was loaded: load count, or game overs? Load and save at once.
+- [ ] Agear's Poff Nut isn't in the guide's Collected Items; its flag is probably 0xF36 bit 1 or 0x10D5 bit 3 (#26).
 - [ ] Skill slots follow level: 1 below 10, 2 from 10 (every character, levels 1-16). Every 10 levels up to 6 at 50?
       If so, Game rules could tie them to level like EXP.
 - Probably: 0x2B4 (u16) the music playing (0xFFFF none), 0x2EC camera distance (0x888 in inns), 0x2F0 facing angle
