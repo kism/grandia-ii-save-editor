@@ -18,6 +18,8 @@
      see-through border it covers the border too; sized to the padding box it would repeat there as green and blue
      strips at the top and bottom */
   --selection-bar: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  /* The menus' white text, as the game draws it (205 grey on its frames; reference/, scripts/compare-shots.ts) */
+  --text: #cdcdcd;
   /* ponytail: the font is pixel squares on a 24px grid, so sizes stay at 24px to keep it crisp */
   font:
     24px / 1.25 Grandia,
@@ -74,7 +76,7 @@ body {
   background: #4d4c8c url("/ui/window.png") fixed;
   image-rendering: pixelated;
   animation: page-drift 8s steps(256) infinite paused;
-  color: #b8b8b8;
+  color: var(--text);
 }
 
 main {
@@ -206,7 +208,7 @@ legend {
   border-bottom: 12px solid transparent;
   border-image: url("/ui/tube.png") 0 0 12 / 0 0 12px repeat;
   /* White, as the game's window titles */
-  color: #b8b8b8;
+  color: var(--text);
 }
 
 fieldset label {
@@ -250,6 +252,11 @@ fieldset label:has(.item-icon) {
   justify-content: flex-start;
 }
 
+/* The icon right against the item's name, as the item menu draws it: its margin takes back the row's whole gap */
+fieldset label > .item-icon {
+  margin-right: -1em;
+}
+
 fieldset label[hidden] {
   display: none;
 }
@@ -262,7 +269,7 @@ fieldset input {
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
   background: #0008;
-  color: #b8b8b8;
+  color: var(--text);
   border: 2px solid #8890c0;
   --text-shadow: none;
   text-shadow: none;
@@ -458,7 +465,7 @@ form button,
 .change-reset {
   padding: 0.25em;
   background: var(--button-fill);
-  color: #b8b8b8;
+  color: var(--text);
   border: 3px solid var(--button-border);
   cursor: pointer;
 }
@@ -785,7 +792,7 @@ html.bitmap-text * {
   /* Over the dark backdrop, not the page: opaque, in the colours the see-through windows come out as */
   background: linear-gradient(#262668, #2a4a6a) padding-box;
   width: min(44rem, 92vw);
-  color: #b8b8b8;
+  color: var(--text);
   -webkit-text-fill-color: currentcolor;
 }
 
@@ -806,7 +813,7 @@ dialog.picker * {
   max-width: min(24em, 90vw);
   margin: 0;
   background: linear-gradient(#262668, #2a4a6a) padding-box;
-  color: #b8b8b8;
+  color: var(--text);
   -webkit-text-fill-color: currentcolor;
   text-shadow: var(--text-shadow);
   pointer-events: none;
@@ -817,7 +824,7 @@ dialog.picker * {
   width: 100%;
   font: inherit;
   background: #0008;
-  color: #b8b8b8;
+  color: var(--text);
   border: 2px solid #8890c0;
   text-shadow: none;
 }
@@ -951,7 +958,7 @@ dialog.picker * {
   border-bottom: 12px solid transparent;
   border-image: url("/ui/tube.png") 0 0 12 / 0 0 12px repeat;
   font: inherit;
-  color: #b8b8b8;
+  color: var(--text);
 }
 
 /* Equipment: the six slots, picked one at a time, over the list of what can go in it */
@@ -1193,7 +1200,7 @@ fieldset:has(> legend[data-face]) > .window-actions {
 #slots-list select,
 #slots-list input {
   font: inherit;
-  color: #b8b8b8;
+  color: var(--text);
   background: #0008;
   border: 2px solid #8890c0;
   text-shadow: none;
@@ -1294,7 +1301,7 @@ html[data-keys] #slots-list .spin input:focus {
   margin-right: 0.5em;
   padding: 0.25em;
   background: var(--button-fill);
-  color: #b8b8b8;
+  color: var(--text);
   border: 3px solid var(--button-border);
   cursor: pointer;
 }
