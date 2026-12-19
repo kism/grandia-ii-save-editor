@@ -90,8 +90,9 @@ a Dreamcast save's header and icon.
 - Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
   yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
   (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills), `#card-dialog` (VMU, in the
-  toolbar for a Dreamcast save, and opening by itself for a VMU image: each of the game's 10 slots on the card, to edit, or to
-  replace or fill from the Saves window or a file (an empty slot gets a new file, under the source's header if it's a
+  toolbar for a Dreamcast save, and opening by itself for a VMU image, which shows nothing until a save is picked there
+  (`picking`; `#card-pick` reopens it): each of the game's 10 slots on the card, to edit, download as a `.VMS`, or
+  (on a line under it after the game's up arrow, `.card-into`) to replace or fill from the Saves window or a file (an empty slot gets a new file, under the source's header if it's a
   Dreamcast save, else under the card's first Grandia save's, for the icon); the card then reopens at it, `original.replaced` keeping Download lit). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
   hidden rows in Eggs and Books, where each row has its picker button.
 - Each window's title bar has, at the right, "Reset" (only while the window has changes; puts it back as loaded)

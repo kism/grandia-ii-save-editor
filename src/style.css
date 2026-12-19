@@ -470,6 +470,7 @@ legend[data-face="mareg"] {
 /* Every action button: the game's dark fill, and its selection bar when pointed at or focused (below). List rows
    (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
 form button,
+#card-pick,
 #saves,
 #info,
 #look,
@@ -540,6 +541,38 @@ button.issue-entry {
 /* The VMU window (main.ts): the save takes the room, its buttons pack at the right */
 #card-list .change-value {
   flex: 1;
+}
+
+/* A slot's Example save and File: what goes into it, so on a line of their own under it, after the game's up arrow
+   (the pickers' scroll arrow) pointing at the slot, bobbing as those do */
+#card-list .change-entry {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+#card-list .change-entry + .change-entry {
+  margin-top: 12px;
+}
+
+.card-into {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.5em;
+  padding-left: 1em;
+}
+
+.card-into i {
+  width: 31px;
+  height: 30px;
+  background: url("/ui/arrow-up.png");
+  --bob: -6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-look="reduce-motion"]) .card-into i {
+    animation: scroll-arrow-bob 0.4s linear infinite alternate;
+  }
 }
 
 button.change-reset {

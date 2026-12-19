@@ -38,6 +38,8 @@
         <div id="local-saves-list" data-clips-text></div>
       </nav>
       <p id="status" role="status"></p>
+      <!-- A VMU image waits for a save to be picked (main.ts): this brings its VMU window back -->
+      <button type="button" id="card-pick" aria-haspopup="dialog" hidden data-t>Pick a save</button>
       <form id="editor" hidden>
         <!-- Short names; the detail is each one's tooltip. Their own grid puts them in a row when there is room -->
         <div class="options">

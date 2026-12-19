@@ -4,7 +4,7 @@ import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { type Opened, openFile, SLOTS } from './file'
 import { LANGUAGES, loadLanguage, t } from './strings'
-import { addFile } from './vmu'
+import { addFile, extract } from './vmu'
 import './tooltip'
 import {
   ABILITIES,
@@ -1035,6 +1035,9 @@ const cardButton = byId<HTMLButtonElement>('card')
 const cardDialog = byId<HTMLDialogElement>('card-dialog')
 const cardList = byId('card-list')
 const cardFile = byId<HTMLInputElement>('card-file')
+const cardPick = byId<HTMLButtonElement>('card-pick')
+// A VMU image open with no save picked yet (open)
+let picking = false
 const showCardArrows = scrollArrows(cardList)
 // Which save the Saves window is picking a replacement for, while it is
 let replacing: string | undefined
@@ -1075,12 +1078,12 @@ async function replaceSave(target: string, source: File) {
 function openCard() {
   if (!original) return
   const { card, local, name: fileName, vms } = original
-  const button = (text: string, label: string, onClick: () => void) => {
+  const button = (text: string, label: string, onClick: () => void, close = true) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'change-reset' })
     b.textContent = text
     b.ariaLabel = label
     b.addEventListener('click', () => {
-      cardDialog.close()
+      if (close) cardDialog.close()
       onClick()
     })
     return b
@@ -1091,7 +1094,7 @@ function openCard() {
     ...rows.map((save) => {
       const item = Object.assign(document.createElement('li'), { className: 'change-entry' })
       const empty = !!card?.empty.includes(save)
-      const current = !card || save === card.name
+      const current = !card || (!picking && save === card.name)
       // As the game's save menu numbers it, and its save point name as its load menu shows it
       const slot = SLOTS.indexOf(save)
       const label = slot < 0 ? save : t('Slot {n} ({save})', { n: slot + 1, save })
@@ -1116,8 +1119,31 @@ function openCard() {
             open(new File([card.raw], fileName), { local, pick: save, replaced: original?.replaced }),
           ),
         )
-      if (bundledSaves.length)
+      // The card's copy, as a .VMS: what this editor opens, and what the VMU window can put back in a slot.
+      // ponytail: the open save's edits aren't in it; the toolbar's Download has them
+      if (card && !empty)
         item.append(
+          button(
+            t('Download'),
+            t('Download {save}', { save }),
+            () => {
+              const a = document.createElement('a')
+              a.href = URL.createObjectURL(new Blob([new Uint8Array(extract(card.raw, save))]))
+              a.download = `${save}.VMS`
+              a.click()
+              URL.revokeObjectURL(a.href)
+            },
+            false,
+          ),
+        )
+      // What can go into the slot, on a line of its own under it after the game's up arrow (style.css .card-into)
+      const into = Object.assign(document.createElement('span'), { className: 'card-into' })
+      const arrow = document.createElement('i')
+      arrow.ariaHidden = 'true'
+      into.append(arrow)
+      item.append(into)
+      if (bundledSaves.length)
+        into.append(
           button(
             t('Example save'),
             empty ? t('Put an example save in {save}', { save }) : t('Replace {save} with an example save', { save }),
@@ -1131,7 +1157,7 @@ function openCard() {
             },
           ),
         )
-      item.append(
+      into.append(
         button(
           t('File'),
           empty ? t('Put a file in {save}', { save }) : t('Replace {save} with a file', { save }),
@@ -1149,6 +1175,7 @@ function openCard() {
   showCardArrows()
 }
 cardButton.addEventListener('click', openCard)
+cardPick.addEventListener('click', openCard)
 cardFile.addEventListener('change', () => {
   const file = cardFile.files?.[0]
   if (file && cardFile.dataset.target) replaceSave(cardFile.dataset.target, file)
@@ -1265,6 +1292,20 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
   }
   try {
     const opened = openFile(new Uint8Array(await file.arrayBuffer()), pick)
+    // A VMU image may hold several saves: nothing shows until one is picked in its VMU window (Pick a save reopens it)
+    picking = !!opened.card && !pick
+    cardPick.hidden = !picking
+    if (picking) {
+      // So the fields left from the last save count as unchanged (replaceSave asks before discarding changes)
+      for (const input of [nameInput, ...inputs]) input.value = input.defaultValue
+      original = { ...opened, name: file.name, local }
+      unsaved = false
+      showIcon()
+      form.hidden = true
+      status.textContent = t('Pick a save on {file}', { file: file.name })
+      openCard()
+      return true
+    }
     const view = load(opened.vms)
     // defaultValue is what the file had, so the form can tell when something differs from it
     FIELDS.forEach((f, i) => {
@@ -1291,11 +1332,11 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
       status.textContent += t(". Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it")
     // A Dreamcast save has the VMU window, which opens by itself for a fresh VMU image: it may hold several
     cardButton.hidden = isPc(view)
-    if (opened.card && !pick) openCard()
     return true
   } catch (e) {
     showIcon()
     form.hidden = true
+    cardPick.hidden = true
     status.textContent = e instanceof Error ? e.message : String(e)
     return false
   } finally {

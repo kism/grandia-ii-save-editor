@@ -162,6 +162,27 @@ button.issue-entry {
   flex: 1;
 }
 
+#card-list .change-entry {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+#card-list .change-entry + .change-entry {
+  margin-top: 12px;
+}
+
+.card-into {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.5em;
+  padding-left: 1em;
+}
+
+.card-into i::before {
+  content: "↑";
+}
+
 button.change-reset {
   flex: none;
   padding-block: 0.125em;

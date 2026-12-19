@@ -326,15 +326,27 @@ test('opens the Grandia save in a whole VMU image and downloads the whole image'
   const card = emptyVmu()
   importDci(card, dci(vms((v) => v.setUint32(0x2c0, 77, true))))
   await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', card))
-  await expect(page.locator('#status')).toHaveText(/^Loaded GRANDIA2_000 from the VMU image\. Keep a copy/)
-  // A VMU image opens its VMU window first
+  // A VMU image opens its VMU window, and nothing shows until a save is picked there
+  await expect(page.locator('#status')).toHaveText('Pick a save on vmu_save_A1.bin')
   const vmu = page.getByRole('dialog', { name: 'Dreamcast saves' })
   // Its one save, then the game's other nine slots, empty
-  await expect(vmu.getByRole('listitem').first()).toHaveText('Slot 1 (GRANDIA2_000): CARBO INN (open)Example saveFile')
+  await expect(vmu.getByRole('listitem').first()).toHaveText(
+    'Slot 1 (GRANDIA2_000): CARBO INNEditDownloadExample saveFile',
+  )
   await expect(vmu.getByRole('listitem')).toHaveCount(10)
   await expect(vmu.getByRole('listitem').last()).toHaveText('Slot 10 (GRANDIA2_009): emptyExample saveFile')
+  // Download takes one save off the card as a .VMS, leaving the window open
+  const one = page.waitForEvent('download')
+  await vmu.getByRole('button', { name: 'Download GRANDIA2_000' }).click()
+  expect((await one).suggestedFilename()).toBe('GRANDIA2_000.VMS')
+  expect((await readFile(await (await one).path())).length).toBe(9 * 512)
   await vmu.getByRole('button', { name: 'Close' }).click()
   const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
+  await expect(gold).toBeHidden()
+  await page.getByRole('button', { name: 'Pick a save' }).click()
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_000' }).click()
+  await expect(page.locator('#status')).toHaveText(/^Loaded GRANDIA2_000 from the VMU image\. Keep a copy/)
+  await expect(page.getByRole('button', { name: 'Pick a save' })).toBeHidden()
   await expect(gold).toHaveValue('77')
   await gold.fill('1234')
   const download = page.waitForEvent('download')
@@ -345,6 +357,7 @@ test('opens the Grandia save in a whole VMU image and downloads the whole image'
   expect(out.length).toBe(card.length)
   // Reopen the downloaded card and check the edit landed in its GRANDIA2_000
   await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_000' }).click()
   await expect(gold).toHaveValue('1234')
   await expect(page.locator('#status')).not.toContainText('checksum')
 })
@@ -411,8 +424,7 @@ test('the VMU window edits another save on the card and replaces one with a PC s
   await download.click()
   const out = new Uint8Array(await readFile(await (await file).path()))
   await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
-  await expect(vmu.getByRole('listitem').first()).toContainText('GRANDIA2_000')
-  await vmu.getByRole('button', { name: 'Close' }).click()
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_000' }).click()
   await expect(gold).toHaveValue('4321')
   await expect(page.locator('#status')).not.toContainText('checksum')
 })
@@ -441,7 +453,9 @@ test('the VMU window puts a PC save into an empty slot as a new file, under a he
   await expect(page.locator('#status')).toHaveText('Put GRANDIA2_005.VMS in GRANDIA2_009. Download to keep it')
   await expect(page.getByRole('spinbutton', { name: 'Gold', exact: true })).toHaveValue('4321')
   await page.getByRole('button', { name: 'VMU', exact: true }).click()
-  await expect(vmu.getByRole('listitem').last()).toHaveText('Slot 10 (GRANDIA2_009): CARBO INN (open)Example saveFile')
+  await expect(vmu.getByRole('listitem').last()).toHaveText(
+    'Slot 10 (GRANDIA2_009): CARBO INN (open)DownloadExample saveFile',
+  )
   await expect(vmu.getByRole('listitem').first()).toContainText('Slot 1 (GRANDIA2_000): CARBO INN')
   await vmu.getByRole('button', { name: 'Close' }).click()
 
