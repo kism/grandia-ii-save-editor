@@ -154,38 +154,51 @@ def dump(disc: Disc, path: str, out: Path) -> None:
     pals = [palette(e) for e in entries if e[:4] == b'PVPL']
     stem = Path(path).stem.lower()
     for k, e in enumerate(entries):
+        own = chunks(e, b'PVPL')
+        pal = palette(e[own[0] :]) if own else pals[0] if pals else None
         for n, at in enumerate(chunks(e, b'PVRT')):
             try:
-                pvr(e[at:], pals[0] if pals else None).save(out / f'{stem}-{k:02}-{n:02}.png')
+                pvr(e[at:], pal).save(out / f'{stem}-{k:02}-{n:02}.png')
             except (ValueError, struct.error) as err:
                 print(f'{stem} {k} {n}: {err}', file=sys.stderr)
 
 
-BEND = 21  # how far in from the frame's edges its corners' arcs are centred: the tube's outer radius is BEND - 6
+# The outer edge of each corner, as the menus round it: how far in from the frame's side each of its first rows starts
+# (row 0 is the outline's), measured off the game's status window. The same down the side, as it's symmetric
+ROUND = [10, 8, 6, 5, 5, 3, 2, 1, 1, 1]
 
 
-def frame(h: Image.Image, v: Image.Image) -> Image.Image:
-    """9-slice for CSS border-image, slice 24, from the 16x12 horizontal and 12x16 vertical tube tiles: tubes 6px in
-    from each edge that bend round each corner in a quarter circle, as the game's own windows do (the atlas only has
-    ball joints for corners)."""
+def frame(top: Image.Image, left: Image.Image, bottom: Image.Image, right: Image.Image) -> Image.Image:
+    """9-slice for CSS border-image, slice 24, as the game draws its menu windows: a 12px tube 6px in from each edge,
+    lit on the top and left (their own tiles) and dark on the bottom and right, meeting at each corner on a 45-degree
+    mitre, the outside rounded (ROUND). The game draws each tile a pixel wider than it is, one stripe doubled, and its
+    innermost (black) stripe then sits under the window's fill, so the inside edge is the dark purple one."""
+
+    # Each side's stripes from the outside in, as the screen shows them (12 of the tile's: one doubled, the last gone)
+    def stripes(tile: Image.Image, horizontal: bool, outside_last: bool, doubled: int) -> list:
+        px = [tile.getpixel((0, i) if horizontal else (i, 0)) for i in range(12)]
+        if outside_last:
+            px.reverse()
+        return px[: doubled + 1] + px[doubled:11]
+
+    sides = {
+        'top': stripes(top, True, False, 3),
+        'left': stripes(left, False, False, 3),
+        'bottom': stripes(bottom, True, True, 4),
+        'right': stripes(right, False, True, 4),
+    }
+    inset = lambda d: ROUND[d] if d < len(ROUND) else 0
     img = Image.new('RGBA', (64, 64))
     for y in range(64):
         for x in range(64):
-            lx, ly = min(x, 63 - x), min(y, 63 - y)  # distance in from the nearest vertical and horizontal edge
-            if lx < BEND and ly < BEND:
-                # 0 at the tube's outer edge to 11 at its inner; past the elbow's ends the tile beyond takes over
-                t = int(BEND - 6 - ((BEND - 0.5 - lx) ** 2 + (BEND - 0.5 - ly) ** 2) ** 0.5)
-                horizontal = ly < lx or (ly == lx and y < 32)
-            else:
-                horizontal = ly < lx
-                t = (ly if horizontal else lx) - 6
-            if not 0 <= t < 12:
+            a, b = min(x, 63 - x) - 6, min(y, 63 - y) - 6  # in from the tube's outer edge, across and down
+            if a < 0 or b < 0 or (a >= 12 and b >= 12) or a < inset(b):
                 continue
-            # The tiles are lit from one side, so the bottom and right tubes read them from the inner edge
-            if horizontal:
-                img.putpixel((x, y), h.getpixel(((x - 24) % 16, t if y < 32 else 11 - t)))
-            else:
-                img.putpixel((x, y), v.getpixel((t if x < 32 else 11 - t, (y - 24) % 16)))
+            horizontal = b < a or (a == b and y < 32)
+            side = ('top' if y < 32 else 'bottom') if horizontal else ('left' if x < 32 else 'right')
+            # The rounded outside keeps its outline: the first pixel in from it, either way
+            t = 0 if a - 1 < inset(b) or b - 1 < inset(a) else (b if horizontal else a)
+            img.putpixel((x, y), sides[side][min(t, 11)])
     return img
 
 
@@ -422,21 +435,22 @@ def room_names(pc: Path) -> dict[str, str]:
             continue
         for m in re.finditer(rb'\x17\x80.[\x20\x21]([\x20-\x7e]{2,40}?)\x17\x00\x02', mdt.read_bytes(), re.S):
             name = m.group(1).decode()
-            if not name.startswith('to ') and name not in ('BACK', 'FORWARD'):
+            # A message can come first, also ending 02: '"Poff Nut" acquired.' in Agear, St. Heim and Cyrum
+            if not name.startswith('to ') and name not in ('BACK', 'FORWARD') and '"' not in name:
                 out[key] = name
                 break
     return out
 
 
 STORY = re.compile(rb'\x09\x08\x00(..)', re.S)  # map script op: story progress (script variable 8) = u16
-GUIDE = Path(__file__).parent.parent / 'dump' / 'internet_guides' / 'other_steam_save_guide.txt'  # Cofeiini's Steam guide, gitignored
+GUIDE = Path(__file__).parent.parent / 'dump' / 'other_steam_save_guide.txt'  # Cofeiini's Steam guide, gitignored
 
 
 def story_points(pc: Path) -> list[dict]:
     """Every story point, for src/story.json: the story is one counter (save 0xEBC, big endian), script variable 8,
     which map scripts set with 09 08 00 <u16> and test as ranges (09 08 a0 <from> 09 08 c0 <to>: from <= it < to). Each
     value with the rooms whose scripts set it (nearly always one), and the description Cofeiini's guide gives for some
-    of them ("Plot Events"), if dump/internet_guides/other_steam_save_guide.txt is there."""
+    of them ("Plot Events"), if dump/other_steam_save_guide.txt is there."""
     rooms: dict[int, set[str]] = {}
     for mdt in sorted((pc / 'data' / 'afs' / 'map').glob('*/*.mdt')):
         if re.fullmatch(r'[0-9A-F]{4}', mdt.stem.upper()):
@@ -563,7 +577,10 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     tex = lambda k, pal=None: pvr(win[k][win[k].find(b'PVRT') :], pal)
     atlas = tex(2, palette(win[1]))
     tube = atlas.crop((64, 16, 80, 28))
-    frame(tube, atlas.crop((48, 16, 60, 32))).save(out / 'frame.png')
+    # The lit tiles for the top and left, the plain ones (tube, and its upright twin) for the bottom and right
+    frame(atlas.crop((80, 4, 96, 16)), atlas.crop((116, 0, 128, 16)), tube, atlas.crop((48, 16, 60, 32))).save(
+        out / 'frame.png'
+    )
     tube.save(out / 'tube.png')  # the bar under a window's title
     # The menus' background, an embossed emblem on purple stone, laid like bricks as the game does: each row half a tile
     # along. One tile then the next row's two halves, so CSS can repeat it
@@ -578,6 +595,9 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     menu = tex(9, palette(win[0]))
     menu.crop((217, 70, 248, 100)).save(out / 'arrow-up.png')
     menu.crop((149, 103, 180, 133)).save(out / 'arrow-down.png')
+    # The status screen's HP, MP and SP in red, blue and green: before a character's pair of values (style.css .stat)
+    for name, (x0, x1) in {'hp': (1, 29), 'mp': (33, 65), 'sp': (70, 95)}.items():
+        menu.crop((x0, 187, x1, 205)).save(out / f'stat-{name}.png')
     # The tall grey digits the menus draw numbers in ("x99", "9999/9999"), 12px cells 23px tall: the item menu's small x
     # (from the row above, sat on their baseline), then 0 to 9, + - and /. The rows just above and below each crop must
     # be empty, or it cuts a glyph
@@ -605,6 +625,20 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     tex(7, palette(win[0])).crop((78, 156, 104, 182)).save(out / 'loading.png')
     # and its figure on a pad, marking those placed at an entrance instead
     tex(7, palette(win[0])).crop((206, 1, 234, 33)).save(out / 'entrance.png')
+    # The battle action meter's chibi heads: /BTL/SYS.AFS entry 16 (the PC's sys/2d_icon.dat) carries its own palette,
+    # and its fourth PVRT holds them at the top right, 3 by 2 on a 34px pitch (Ryudo, Elena, Millenia; Roan, Tio,
+    # Mareg), each within 26px. One strip in CHARACTERS order for the Saves window's More info (main.ts); King Roan has
+    # no head of his own, so he gets Roan's
+    icons = afs(disc.file('/BTL/SYS.AFS'))[16]
+    sheet = pvr(icons[chunks(icons, b'PVRT')[3] :], palette(icons[chunks(icons, b'PVPL')[0] :]))
+    heads = Image.new('RGBA', (26 * 7, 26))
+    for n, cell in enumerate([0, 1, 2, 3, 4, 5, 3]):
+        x, y = 147 + 34 * (cell % 3), 34 * (cell // 3)
+        heads.paste(sheet.crop((x, y, x + 26, y + 26)), (26 * n, 0))
+    heads.save(out / 'party-icons.png')
+    # Below them, the battle results' money labels, 24px tall like the font: after an amount in More info
+    for name, box in {'g': (158, 137, 176, 161), 'sc': (131, 137, 155, 161), 'mc': (105, 137, 129, 161)}.items():
+        sheet.crop(box).save(out / f'money-{name}.png')
     faces = afs(disc.file('/WINDOW/F_FACE_G.AFS'))
     for name, (k, n) in FACES.items():
         e = faces[k]
@@ -612,6 +646,14 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     # The game's font: its ASCII, with the PC's French and German letters, and on its own (fetched only for Japanese
     # text, style.css unicode-range) the PC's Japanese
     title = afs(disc.file('/WINDOW/TITLE_DATA.AFS'))
+    # The feather quill (/WINDOW/TITLE_DATA.AFS entry 8, the title screen's), centred in a 26px item icon cell: the
+    # Saves button's icon (main.ts)
+    quill = Image.new('RGBA', (26, 26))
+    pal = palette(next(e for e in title if e[:4] == b'PVPL'))
+    quill.paste(pvr(title[8][chunks(title[8], b'PVRT')[0] :], pal).crop((106, 132, 128, 154)), (2, 2))
+    quill.save(out / 'saves.png')
+    # The hand pointing up (entry 5): the VMU window's pointer from a slot's Replace options up at the slot (.card-into)
+    pvr(title[5][chunks(title[5], b'PVRT')[0] :], pal).crop((31, 210, 48, 232)).save(out / 'hand-up.png')
     latin = ascii_glyphs(title[0], title[1])
     base = max(y for y, row in enumerate(latin['H']) if any(row)) + 1
     if pc:
@@ -637,6 +679,7 @@ if __name__ == '__main__':
         out.mkdir(parents=True, exist_ok=True)
         for f in ('F_WINTEX', 'F_FACE_G', 'TITLE_DATA'):
             dump(disc, f'/WINDOW/{f}.AFS', out)
+        dump(disc, '/BTL/SYS.AFS', out)  # the battle screen's art (the action meter's icons)
     else:
         out = Path(__file__).parent.parent / 'public' / 'ui'
         out.mkdir(parents=True, exist_ok=True)

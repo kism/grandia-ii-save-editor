@@ -3,7 +3,8 @@
 ## Kieran
 
 - Screenshots in repo for comparison, get bit-perfect screenshots from retroarch
-- HP, MP, SP, Coins using in-game graphics
+- ~~HP, MP, SP, Coins using in-game graphics~~
+  - Compare with screenshots
 
 ## Check in the game
 
@@ -13,9 +14,17 @@
       load (Garlan Inn PC save: Ryudo 2098 / 1298 with Life Up 5 shows 2098/2098; Elena 2015 / 1263 shows 2015/2063). Max
       sets both to 9999 and the game shows 9999/9999 even with Life Up, so it caps there.
 - [x] Golden Potion and Indigo Potion: the game's item table settles it (0xB41 Indigo, 0xB4B Golden).
-- [ ] King Roan: the guide has no story point for his return, so his window replaces Roan's from Roan's goodbye
-      (0x62D4). Note the story progress (big-endian u16 at 0xEBC) of a save just after King Roan rejoins and use it in
-      `save.ts` `JOINS`. Also: whether Tio or Mareg leave for good at some point, so they could hide again.
+- [ ] Party in the Saves window: its More info heads follow `metCharacters` (the guide's join points), so early saves
+      show Ryudo alone while Elena travels with him. Use the save's own party once 0xFB4 is understood. It looks like
+      one bit per character in `CHARACTERS` order from 0x80: Ryudo 0x80 always, Elena 0x40 (gone in Garmia Tower, #6-8,
+      and while Millenia was out, #15-23), Millenia 0x20 (#15-23), Roan 0x10 (from #19), Mareg 0x04 (from "Mareg
+      joined", #33). Confirmed at Aira's Space: 0xD4 -> 0xB4 as Millenia took Elena's place (#57), back to 0xD4 after
+      Valmar's Eye (#63); it stayed 0xD4 when Elena rejoined in Lumir Forest (#38). But Elena's bit stayed after she
+      left at #36, and the late `.dci` (Room of Chaos) has only Ryudo, Elena and Millenia (0xE0). Check what the bits
+      are when Tio and King Roan join.
+- [x] King Roan: rejoins at 0x8DCC ("Fought Valmar Young", Cyrum Kingdom after Valmar's Moon, per the GameFAQs
+      walkthroughs in `dump/gamefaqs/`); neither Roan shows from his goodbye (0x62D4) until then.
+- [ ] Mareg dies before that return (GameFAQs walkthroughs), so he could hide again: find the story point.
 - [x] PC saves: the load menu shows a renamed save point, so it reads the name from the data, not the header's copies
       at 0x12 and 0x70 (which `writeName` leaves alone).
 
@@ -34,7 +43,8 @@
       change, so with game limits only levels are editable. A slot's third byte is the unlock requirement ("BookLvl" 15
       for each book's last skill in `dump/gamefaqs/10151.txt`; 6-50 for egg spells), the fourth game data too.
 - [ ] Unlock rule: is a book's last skill (BookLvl 15) learnable once the book's other skill levels add up to 15? The
-      PC save fits that; with game limits, a level above 0 there could be checked.
+      PC save fits that, and so does this playthrough: Adventure Book's five reached 15 at #30 (4+5+3+3) and its last,
+      Pirate's Ring, was bought by #35. Not yet seen refused below 15; with game limits, a level above 0 there could be checked.
 
 - [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
 - [x] Location: moving to a room puts the player on its save point (`src/save-points.json`, 52 rooms).
@@ -49,7 +59,8 @@
       save has collected and what's still out there (a checklist for completionists, and a way to re-open a missed or
       one-time chest). Parse the guide into JSON once (third-party data: credit it), or better, find the flags in the
       map scripts (slot 19 placed objects next to the save point's kind 6?) to get every chest with its room and contents.
-      Bit order: check whether the guide's "bit 1" is the low bit against a save before and after opening one chest.
+      Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path. Parsed into `src/flags.json`
+      (with the guide's 15 optional boss flags); `scripts/diff-saves.ts` names them. Still to do: the editor window.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
 - [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.
@@ -66,6 +77,46 @@
 - [ ] Which story points each room is fine at: the map scripts test progress as ranges, so `extract-assets.py` could
       record the ranges each room checks and the location search could mark rooms that react to the current story. Needs
       the PC dump and the encoding of those tests; rooms with no tests stay unknown.
+
+From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` prints them):
+
+- [ ] Current-room flags, reset on leaving the room (Durham Cave #18-#21, Baked Plains #27-#28, Liligue Cave #34-#36,
+      Lumir Forest #38-#46, Mysterious Fissure #54-#55, Aira's Space #59-#63). Going from Aira's Space 1 to 2, the same
+      area, cleared them too (#61). 0x10A4-0x10AF hold beaten field enemies, one bit each, the bit fixed per enemy rather
+      than by the order beaten (two fights set 0x10A4 bits 0 and 3, #54): one fight one bit at #39, #40 and #60, three
+      at #59, ten at #45 (0x10A4 0x3F, 0x10A8 0x18, 0x10AC 0x50). So the Durham Cave bits first read as rocks moved were
+      probably enemies too. 0x10C4-0x10C6 is reset the same way and held two of #61's six enemies (0x10A4 0x40, 0x10A7
+      0x8C, 0x10C4 0x90), but gained 9 bits for #45's 10 fights on top of those ten: something else as well (chests
+      that refill, rocks)? Check by beating one enemy and saving.
+- [x] 0x2CC (u32?) is the battle count: +1 per fight, the two tutorial fights in Liligue's item shop included (#30).
+- [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28) and once per Liligue tutorial fight (#30), but not
+      at the Minotaur, Valmar's Tongue (#36), the Eyeball Bats (#55), Valmar's Eye (#63) or random fights (none in 19
+      at #39-#46). Fights that end by event rather than a win? Did Beast Man end in a cutscene?
+- [x] 0x2D8 is the load count: it rose at #3, #10, #17, #26 and #32, each after a save was loaded, at #38, #39, #40,
+      #43 and #45, each after the game was restarted with no game over, never while it kept running (#41, #42, #44,
+      #46), and at #62, a game over to Valmar's Eye and #61 loaded. The lost fight left nothing (0x2CC, EXP and items
+      as #61's).
+- [ ] `flags.json` 0x10D0 bit 0, the guide's "Approached Valmar's Tongue (New Valmar, Room of Chaos)", was set in
+      Liligue Cave before the first Valmar's Tongue (#35). Wrong location in the guide, or shared with the rematch?
+- [ ] Agear's Poff Nut isn't in the guide's Collected Items; its flag is probably 0xF36 bit 1 or 0x10D5 bit 3 (#26).
+      Both stay set from then on, and both are set in the late `.dci`, so saves can't tell them apart: the map script
+      that says '"Poff Nut" acquired.' in Agear could.
+- [x] Magic Power and Special Power add +10 a level (base 10 on the disc; levels 2 and 3 checked on the status
+      screen), Life Up doubles from 50 (#25; level 5 +800, Roan 795 -> 1595 at #57): `SKILL_BONUS`. The stored current
+      HP includes the bonus.
+- [x] Skill slots follow level: 1 + level / 10, up to 6 (levels 1-19 in save-history, and 46-47 with 5 in the late
+      `.dci`). With Game rules they follow the level, as EXP does (`skillSlotsFor`).
+- [ ] King Roan copies Roan's EXP, level, stats and move levels in every diff (#38-#46), but not equipment (Roan's
+      new gear at #46 isn't in 0x5D0-0x5D6). Which does the game read, and does it copy one over the other? If it does,
+      the editor should change both together (Game rules) or say which one counts.
+- [x] A character who leaves the party has accessory, Mana Egg and skill books unequipped into the inventory; weapon
+      and armor stay (Elena at #36 and #57, Millenia at #63).
+- [ ] 0xFB9, 0xFCD, 0xFD7-0xFD8 and 0xFFE are set in Mirumu and cleared in Lumir Forest (#43, #45, #46), and 0xFC0
+      and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? 0x10F1 changes at
+      almost every save, no pattern yet. 0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63).
+- Probably: 0x2B4 (u16) the music playing (0xFFFF none; 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits),
+  0x2EC camera distance (0x888 in inns, 0x16C1 at Lumir Forest's save point), 0x2F0 facing angle (signed u32: 0xFFFFC09D
+  at #48; 65536 a turn; 8192 at inn save points).
 
 Left out on purpose: plot events (edited), party members and boss flags (the guide says they soft-lock or crash), the name at
 +0x00 (unused).
@@ -86,5 +137,5 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 
 ## Known shortcuts (`ponytail:` comments)
 
-- [ ] VMU images: the first Grandia save on the card is edited; add a picker if people keep several (`file.ts`).
-- [ ] `?css=boring` paints the game theme for a moment first (`main.ts`).
+- [x] VMU images: the VMU window picks which save on the card to edit (`#card-dialog`).
+- [x] `?css=boring` no longer paints the game theme for a moment first (`index.html` hides the page until `main.ts` swaps sheets).

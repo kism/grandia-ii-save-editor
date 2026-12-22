@@ -90,7 +90,8 @@ form:not([hidden]) {
   border-top: 1px solid #888;
 }
 
-#changes-list {
+#changes-list,
+#card-list {
   padding: 0;
   list-style: none;
 }
@@ -156,6 +157,39 @@ button.issue-entry {
   overflow-wrap: anywhere;
 }
 
+/* The VMU window (main.ts): the save takes the room, its buttons pack at the right */
+#card-list .change-value {
+  flex: 1;
+}
+
+#card-list .change-entry {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.card-into {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.5em;
+  padding-left: 1em;
+}
+
+.card-into[hidden] {
+  display: none;
+}
+
+.card-into i::before {
+  content: "↑";
+}
+
+.card-open {
+  flex: none;
+  /* As a button.change-reset's text sits: its padding and (see-through) border */
+  padding: 0.125em 0.25em;
+  border: 3px solid transparent;
+}
+
 button.change-reset {
   flex: none;
   padding-block: 0.125em;
@@ -188,19 +222,19 @@ fieldset.changed > legend {
   display: none;
 }
 
-:is(#look-list, #language-list) {
+:is(#look-list, #look-options, #language-list) {
   display: grid;
   gap: 0.5em;
   margin-bottom: 1em;
 }
 
-:is(#look-list, #language-list) label {
+:is(#look-list, #look-options, #language-list) label {
   display: flex;
   align-items: start;
   gap: 0.5em;
 }
 
-#look-list small {
+:is(#look-list, #look-options) small {
   display: block;
   color: #555;
 }
@@ -277,6 +311,7 @@ fieldset.changed > legend {
 /* A window's Reset and Max! (main.ts), at the right under its title */
 .window-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5em;
 }
@@ -357,4 +392,92 @@ fieldset.changed > legend {
 
 .info-footer p {
   margin: 0 0 0 auto;
+}
+
+/* The Saves window (main.ts): rows lined up under a header; More info adds a line of heads, location and money */
+.saves-tools {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+#saves-dialog .saves-tools .option {
+  flex: none;
+}
+
+.saves-row,
+#saves-list button.saves-row {
+  display: grid;
+  grid-template-columns: 1fr 6em 3em;
+  gap: 0 1em;
+  /* The list is a fixed-height flex column: rows would shrink into each other instead of scrolling */
+  flex: none;
+}
+
+/* A row the search filtered out: the display above would show it */
+#saves-list button.saves-row[hidden] {
+  display: none;
+}
+
+.saves-row > :not(:first-child, .saves-more) {
+  text-align: right;
+}
+
+.saves-head {
+  font-weight: bold;
+}
+
+.saves-more {
+  display: none;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.25em 1em;
+  flex-wrap: wrap;
+  color: #555;
+}
+
+#saves-dialog.more .saves-more {
+  display: flex;
+}
+
+/* The amount as text, not the game's digits (main.ts money) */
+.money-digits {
+  display: none;
+}
+
+/* G, SC and MC as the battle results draw them, after the amount */
+.money {
+  display: inline-block;
+  height: 24px;
+  vertical-align: middle;
+  background: no-repeat;
+  image-rendering: pixelated;
+}
+
+.money-g {
+  width: 18px;
+  background-image: url("/ui/money-g.png");
+}
+
+.money-sc {
+  width: 24px;
+  background-image: url("/ui/money-sc.png");
+}
+
+.money-mc {
+  width: 24px;
+  background-image: url("/ui/money-mc.png");
+}
+
+/* Money's SC, MC or G after the amount (main.ts) */
+.spin > .money {
+  margin-left: 4px;
+}
+
+.party-icon {
+  width: 26px;
+  height: 26px;
+  margin-right: -0.75em;
+  background: url("/ui/party-icons.png") calc(var(--i) * -26px) 0;
+  image-rendering: pixelated;
 }

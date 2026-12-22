@@ -8,6 +8,14 @@ const ja: Record<string, string> = {
   Language: '言語',
   Look: '見た目',
   Info: '情報',
+  Saves: 'セーブデータ',
+  'Example saves': 'セーブデータの例',
+  "From the editor's author's own playthrough of the PC version, newest first.":
+    'エディタの作者がPC版をプレイしたセーブデータです。新しい順に並んでいます。',
+  'Save point': 'セーブポイント',
+  'More info': 'くわしく',
+  'Search saves': 'セーブデータを検索',
+  'After: {event}': '後：{event}',
   'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
     'Claude Opus 5.5で作りました。ドリームキャストのセーブと、2015年にPCでプレイしたときのクラウドセーブでテストしています。今はアニバーサリーエディションをもう一度プレイして、セーブするたびにそのコピーを取っています。',
   'My Steam guide': '自分のSteamガイド',
@@ -69,6 +77,8 @@ const ja: Record<string, string> = {
   'Reduce motion': '動きを減らす',
   'Outlined, and the background holds still': '枠つき、背景は動かない',
   'Boring CSS': 'シンプルなCSS',
+  'Pixel-perfect text': 'ドットのもじ',
+  "The game's font drawn on a canvas; slow on phones": 'ゲームのフォントでえがく。スマホではおそい',
   'A plain page in the system font': 'システムのフォントで普通のページ',
 
   // Windows and fields
@@ -97,6 +107,7 @@ const ja: Record<string, string> = {
   Agility: '敏捷',
   Magic: '魔法',
   'Skill Slots': 'スキル枠',
+  'Level {level} has {n} skill slots': 'レベル{level}のスキル枠は{n}',
   Skill: 'スキル',
   Move: '必殺技',
   '{name} {n}': '{name}{n}',
@@ -132,6 +143,13 @@ const ja: Record<string, string> = {
   // Editor
   '{stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so {stat} can be higher':
     '{stat} 今／スキル前の最大：ゲームは装備したスキルを最大に足すので、{stat}はこれより高くてもよい',
+  'Damage dealt by physical attacks': '物理攻撃で与えるダメージ',
+  'Defense: less damage taken from physical attacks': '防御：物理攻撃で受けるダメージが減る',
+  'How fast the icon moves along the IP bar in battle, so how often this character acts':
+    '戦闘中にＩＰゲージを進む速さ。高いほど行動が多い',
+  'How fast and how far this character runs in battle': '戦闘中に走る速さと距離',
+  'Power of magic: more damage, more healing': '魔法の力：ダメージも回復も大きくなる',
+  'Magic defense: less damage taken from magic': '魔法防御：魔法で受けるダメージが減る',
   '{name} ({time})': '{name}（{time}）',
   "Doesn't fit level {level} and Remaining EXP: change EXP or Level":
     'レベル{level}と次レベルに合いません。経験値かレベルを変えてください',
@@ -165,6 +183,10 @@ const ja: Record<string, string> = {
   'unused: past Skill Slots': '使われない：スキル枠の外',
   'Max!': '最大！',
   "Everything in this window at the game's limit": 'このウィンドウの全てをゲームの上限に',
+  Recover: '回復',
+  'Recover {window}': '{window}を回復',
+  'HP, MP and SP full, as an inn leaves them: each max plus equipped Life Up, Magic Power or Special Power':
+    '宿に泊まったようにＨＰ・ＭＰ・ＳＰを全快：最大値に装備したライフアップ、マジックパワー、スペシャルパワーを足す',
   'Max {window}': '{window}を最大に',
   "{who}'s moves": '{who}の必殺技',
   Reset: '戻す',
@@ -230,5 +252,41 @@ const ja: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'サイラム城・裏庭',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '「ポフの実」を手に入れた。',
+  // The VMU window (main.ts)
+  'No save called {name} on this VMU': 'このVMUに{name}はありません',
+  'Replaced {save} with {file}. Download to keep it':
+    '{save}を{file}に置き換えました。ダウンロードして保存してください',
+  'Could not replace {save}: {reason}': '{save}を置き換えられません：{reason}',
+  '{save}: {point}': '{save}：{point}',
+  '(open)': '（編集中）',
+  Edit: '編集',
+  'Pick a save': 'セーブデータを選ぶ',
+  'Pick a save on {file}': '{file}のセーブデータを選んでください',
+  Download: 'ダウンロード',
+  'Download {save}': '{save}をダウンロード',
+  'Edit {save}': '{save}を編集',
+  'Example save': 'サンプル',
+  Replace: '置き換え',
+  Set: 'セット',
+  'Replace {save}': '{save}を置き換え',
+  'Set {save}': '{save}にセット',
+  'Replace {save} with an example save': '{save}をサンプルのセーブに置き換える',
+  'Pick the save to put in place of {save}': '{save}と置き換えるセーブを選んでください',
+  File: 'ファイル',
+  'Replace {save} with a file': '{save}をファイルで置き換える',
+  'That save is {size} bytes, this one {expected}': 'そのセーブは{size}バイト、こちらは{expected}バイトです',
+  VMU: 'VMU',
+  'Dreamcast saves': 'ドリームキャストのセーブ',
+  "A replacement keeps the slot's icon and takes the other save's game data, PC saves too. An empty slot gets a new save. Download to keep it.":
+    '置き換えるとスロットのアイコンはそのままで、ゲームのデータだけが入れ替わります（PCのセーブも可）。空きスロットには新しいセーブが入ります。ダウンロードして保存してください。',
+  'Edit another save on this VMU, or replace one with an example save or a file':
+    'このVMUの別のセーブを編集、またはサンプルのセーブやファイルで置き換える',
+  'Put {file} in {save}. Download to keep it': '{file}を{save}に入れました。ダウンロードして保存してください',
+  'Could not put {file} in {save}: {reason}': '{file}を{save}に入れられません：{reason}',
+  'Slot {n} ({save})': 'スロット{n}（{save}）',
+  '{save}: empty': '{save}：空き',
+  'Put an example save in {save}': '{save}にサンプルのセーブを入れる',
+  'Pick the save to put in {save}': '{save}に入れるセーブを選んでください',
+  'Put a file in {save}': '{save}にファイルを入れる',
 }
 export default ja

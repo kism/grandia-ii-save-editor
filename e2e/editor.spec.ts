@@ -48,7 +48,7 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   // The fixture's story progress, 0x9A4C: a point set in New Valmar that the guide doesn't describe
   await expect(page.locator('#story')).toHaveText(/^A scene at .+ \(9A4C\)$/)
 
-  const gold = page.getByLabel('Gold', { exact: true })
+  const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
   await expect(gold).toHaveValue('68')
   await expect(page.locator('#name')).toHaveValue('Garlyle Base')
   const button = page.getByRole('button', { name: 'Download edited save' })
@@ -58,7 +58,7 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   await gold.fill('68')
   await expect(button).not.toHaveClass(/changed/)
   // The game font's - and + step it as typing would
-  const steps = page.locator('fieldset[data-group="Currency"] label').first()
+  const steps = page.locator('fieldset[data-group="Currency"] label', { has: gold })
   await steps.locator('.spin-step.up').click()
   await expect(gold).toHaveValue('69')
   await expect(button).toHaveClass(/changed/)
@@ -69,7 +69,10 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
   await steps.locator('.spin-step.up').hover()
   await page.mouse.down()
   await page.waitForFunction(
-    () => Number(document.querySelector<HTMLInputElement>('fieldset[data-group="Currency"] label input')?.value) > 75,
+    () =>
+      Number(
+        document.querySelector<HTMLInputElement>('fieldset[data-group="Currency"] label:last-of-type input')?.value,
+      ) > 75,
   )
   await page.mouse.up()
   const held = await gold.inputValue()
@@ -121,7 +124,7 @@ test('within game rules, eggs are have-it-or-not checkboxes; without, numbers ag
   await rules.check()
   await expect(eggBox).toBeHidden()
   expect(await eggNumber.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
-  const gold = page.getByLabel('Gold', { exact: true })
+  const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
   const originalGold = await gold.inputValue()
   await gold.fill('10000000')
   const issues = page.getByRole('button', { name: 'Issues (2)' })
@@ -155,7 +158,7 @@ test('changes show on their row and window, Reset puts them back, and unsaved on
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   await expect(page.locator('#status')).toContainText('Loaded G.VMS')
-  const gold = page.getByLabel('Gold', { exact: true })
+  const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
   const originalGold = await gold.inputValue()
   const strength = page.locator('fieldset[data-group="Ryudo"]').getByLabel('Strength')
   const originalStrength = await strength.inputValue()
@@ -256,7 +259,7 @@ test("the Language menu: the game's own names in French and Japanese, remembered
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
   await expect(page.locator('#status')).toHaveText(/^G\.VMS chargé\. /)
-  await expect(page.getByLabel('Or', { exact: true })).toBeVisible()
+  await expect(page.getByRole('spinbutton', { name: 'Or', exact: true })).toBeVisible()
   // Item, area and room names from the PC version's French text
   await expect(page.getByLabel('Élixir miracul.')).toBeVisible()
   await allowDangerousFr(page)
@@ -273,7 +276,7 @@ test("the Language menu: the game's own names in French and Japanese, remembered
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
   await expect(page.getByRole('button', { name: '言語' })).toBeVisible()
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
-  await expect(page.getByLabel('ゴールド', { exact: true })).toBeVisible()
+  await expect(page.getByRole('spinbutton', { name: 'ゴールド', exact: true })).toBeVisible()
   // Japanese names show as text, not the drawn English ones
   await expect(page.locator('legend[data-face="ryudo"]')).toHaveText(/リュード/)
   await expect(page.locator('legend[data-face="ryudo"]')).not.toHaveCSS('--name-row', /./)
@@ -326,8 +329,35 @@ test('opens the Grandia save in a whole VMU image and downloads the whole image'
   const card = emptyVmu()
   importDci(card, dci(vms((v) => v.setUint32(0x2c0, 77, true))))
   await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', card))
+  // A VMU image opens its VMU window, and nothing shows until a save is picked there
+  await expect(page.locator('#status')).toHaveText('Pick a save on vmu_save_A1.bin')
+  const vmu = page.getByRole('dialog', { name: 'Dreamcast saves' })
+  // Its one save, then the game's other nine slots, empty
+  await expect(vmu.getByRole('listitem').first()).toHaveText(
+    'Slot 1 (GRANDIA2_000): CARBO INNEditDownloadReplaceExample saveFile',
+  )
+  await expect(vmu.getByRole('listitem')).toHaveCount(10)
+  await expect(vmu.getByRole('listitem').last()).toHaveText('Slot 10 (GRANDIA2_009): emptySetExample saveFile')
+  // Each slot's options are hidden until its Replace / Set
+  await expect(vmu.locator('.card-into:visible')).toHaveCount(0)
+  // Replace / Set shows the slot's options, one slot's at a time
+  await vmu.getByRole('button', { name: 'Replace GRANDIA2_000', exact: true }).click()
+  await expect(vmu.getByRole('button', { name: 'Replace GRANDIA2_000 with a file' })).toBeVisible()
+  await vmu.getByRole('button', { name: 'Set GRANDIA2_009' }).click()
+  await expect(vmu.locator('.card-into:visible')).toHaveCount(1)
+  await expect(vmu.getByRole('button', { name: 'Put a file in GRANDIA2_009' })).toBeVisible()
+  // Download takes one save off the card as a .VMS, leaving the window open
+  const one = page.waitForEvent('download')
+  await vmu.getByRole('button', { name: 'Download GRANDIA2_000' }).click()
+  expect((await one).suggestedFilename()).toBe('GRANDIA2_000.VMS')
+  expect((await readFile(await (await one).path())).length).toBe(9 * 512)
+  await vmu.getByRole('button', { name: 'Close' }).click()
+  const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
+  await expect(gold).toBeHidden()
+  await page.getByRole('button', { name: 'Pick a save' }).click()
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_000' }).click()
   await expect(page.locator('#status')).toHaveText(/^Loaded GRANDIA2_000 from the VMU image\. Keep a copy/)
-  const gold = page.getByLabel('Gold', { exact: true })
+  await expect(page.getByRole('button', { name: 'Pick a save' })).toBeHidden()
   await expect(gold).toHaveValue('77')
   await gold.fill('1234')
   const download = page.waitForEvent('download')
@@ -338,7 +368,124 @@ test('opens the Grandia save in a whole VMU image and downloads the whole image'
   expect(out.length).toBe(card.length)
   // Reopen the downloaded card and check the edit landed in its GRANDIA2_000
   await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_000' }).click()
   await expect(gold).toHaveValue('1234')
+  await expect(page.locator('#status')).not.toContainText('checksum')
+})
+
+test('the VMU window edits another save on the card and replaces one with a PC save or an example save', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const card = emptyVmu()
+  importDci(
+    card,
+    dci(
+      vms((v) => v.setUint32(0x2c0, 11, true)),
+      'GRANDIA2_000',
+    ),
+  )
+  importDci(
+    card,
+    dci(
+      vms((v) => v.setUint32(0x2c0, 22, true)),
+      'GRANDIA2_001',
+    ),
+  )
+  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', card))
+  const vmu = page.getByRole('dialog', { name: 'Dreamcast saves' })
+  const download = page.getByRole('button', { name: 'Download edited save' })
+  const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
+  await expect(vmu.getByRole('listitem')).toHaveCount(10)
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_001' }).click()
+  await expect(gold).toHaveValue('22')
+  await expect(download).not.toHaveClass(/changed/)
+
+  // A PC save in place of GRANDIA2_000: the card reopens at it, and Download is lit though no field changed
+  const pc = vms((v) => {
+    v.setUint16(0x40, 0, true)
+    v.setUint32(0x2c0, 4321, true)
+  })
+  await page.getByRole('button', { name: 'VMU', exact: true }).click()
+  await vmu.getByRole('button', { name: 'Replace GRANDIA2_000', exact: true }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await vmu.getByRole('button', { name: 'Replace GRANDIA2_000 with a file' }).click()
+  await (await chooser).setFiles(upload('GRANDIA2_005.VMS', pc))
+  await expect(page.locator('#status')).toHaveText('Replaced GRANDIA2_000 with GRANDIA2_005.VMS. Download to keep it')
+  await expect(gold).toHaveValue('4321')
+  await expect(download).toHaveClass(/changed/)
+  // File leaves the VMU window open
+
+  // Switching saves keeps the replacement, without asking (no field was edited)
+  await expect(vmu).toBeVisible()
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_001' }).click()
+  await expect(gold).toHaveValue('22')
+  await expect(download).toHaveClass(/changed/)
+
+  // An example save in place of GRANDIA2_001, through the Saves window
+  await page.getByRole('button', { name: 'VMU', exact: true }).click()
+  await vmu.getByRole('button', { name: 'Replace GRANDIA2_001', exact: true }).click()
+  await vmu.getByRole('button', { name: 'Replace GRANDIA2_001 with an example save' }).click()
+  const saves = page.getByRole('dialog', { name: 'Example saves' })
+  await expect(saves).toContainText('Pick the save to put in place of GRANDIA2_001')
+  await saves.locator('#saves-list button').first().click()
+  await expect(page.locator('#status')).toHaveText(
+    /^Replaced GRANDIA2_001 with GRANDIA2_.*\.VMS\. Download to keep it$/,
+  )
+  await expect(gold).not.toHaveValue('22')
+  // The VMU window was under the Saves window and is still open
+  await expect(saves).toBeHidden()
+  await expect(vmu.getByRole('listitem').nth(1)).toContainText('Slot 2 (GRANDIA2_001): ')
+  await vmu.getByRole('button', { name: 'Close' }).click()
+
+  const file = page.waitForEvent('download')
+  await download.click()
+  const out = new Uint8Array(await readFile(await (await file).path()))
+  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_000' }).click()
+  await expect(gold).toHaveValue('4321')
+  await expect(page.locator('#status')).not.toContainText('checksum')
+})
+
+test('the VMU window puts a PC save into an empty slot as a new file, under a header from the card', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const card = emptyVmu()
+  importDci(
+    card,
+    dci(
+      vms((v) => v.setUint32(0x2c0, 11, true)),
+      'GRANDIA2_000',
+    ),
+  )
+  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', card))
+  const vmu = page.getByRole('dialog', { name: 'Dreamcast saves' })
+  const pc = vms((v) => {
+    v.setUint16(0x40, 0, true)
+    v.setUint32(0x2c0, 4321, true)
+  })
+  await vmu.getByRole('button', { name: 'Set GRANDIA2_009' }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await vmu.getByRole('button', { name: 'Put a file in GRANDIA2_009' }).click()
+  await (await chooser).setFiles(upload('GRANDIA2_005.VMS', pc))
+  await expect(page.locator('#status')).toHaveText('Put GRANDIA2_005.VMS in GRANDIA2_009. Download to keep it')
+  await expect(page.getByRole('spinbutton', { name: 'Gold', exact: true })).toHaveValue('4321')
+  // Still open, the slot showing its new save
+  await expect(vmu.getByRole('listitem').last()).toHaveText(
+    'Slot 10 (GRANDIA2_009): CARBO INN(open)DownloadReplaceExample saveFile',
+  )
+  await expect(vmu.getByRole('listitem').first()).toContainText('Slot 1 (GRANDIA2_000): CARBO INN')
+  await vmu.getByRole('button', { name: 'Close' }).click()
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const out = new Uint8Array(await readFile(await (await download).path()))
+  // The new file is a Dreamcast save: the card's save's header (one icon) and a good CRC
+  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
+  await vmu.getByRole('button', { name: 'Edit GRANDIA2_009' }).click()
+  await expect(page.getByRole('spinbutton', { name: 'Gold', exact: true })).toHaveValue('4321')
+  await expect(page.locator('#status')).toHaveText(/^Loaded GRANDIA2_009 from the VMU image/)
   await expect(page.locator('#status')).not.toContainText('checksum')
 })
 
@@ -348,7 +495,7 @@ test('opens a .dci and downloads it as a .dci', async ({ page }) => {
   const header = Buffer.from(file.subarray(0, 32))
   await page.locator('#file').setInputFiles(upload('grandia-ii.606.dci', file))
 
-  const gold = page.getByLabel('Gold', { exact: true })
+  const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
   await expect(gold).toHaveValue('331')
   await gold.fill('5000')
 
@@ -362,8 +509,13 @@ test('opens a .dci and downloads it as a .dci', async ({ page }) => {
   expect(out.subarray(32).swap32().readUInt32LE(0x2c0)).toBe(5000)
 })
 
-test('bitmap text is on by default: text drawn on a canvas over see-through real text', async ({ page }) => {
+test('bitmap text is off by default; ticked, text is drawn on a canvas over see-through real text', async ({
+  page,
+}) => {
   await page.goto('/')
+  await expect(page.locator('html')).not.toHaveClass(/bitmap-text/)
+  await page.evaluate(() => localStorage.setItem('pixel-text', '1'))
+  await page.reload()
   await expect(page.locator('html')).toHaveClass(/bitmap-text/)
   await expect(page.locator('canvas#bitmap-text')).toBeAttached()
   // The real heading text is still there for selection and screen readers, just not painted
@@ -380,21 +532,26 @@ test('numbers show in the game\'s digit sprites, item counts as "x99", each cut 
       vms((v) => v.setUint32(0x2c0, 305, true)),
     ),
   )
-  // Each sprite's cell in /ui/digits.png: x, then each digit's (digit + 1)
+  // Each sprite's cell in /ui/digits.png: x, then each digit's (digit + 1); -1 for an item count's blank tens
   const cells = (input: ReturnType<Page['getByLabel']>) =>
     input
       .locator('xpath=..')
       .locator('.digits i')
-      .evaluateAll((is) => is.map((i) => Number((i as HTMLElement).style.getPropertyValue('--cell'))))
+      .evaluateAll((is) =>
+        is.map((i) =>
+          i.classList.contains('blank') ? -1 : Number((i as HTMLElement).style.getPropertyValue('--cell')),
+        ),
+      )
   // Loaded: Gold as is
-  const gold = page.getByLabel('Gold', { exact: true })
+  const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
   expect(await cells(gold)).toEqual([4, 1, 6])
   // Typed: an item count, led by the x
   const elixir = page.getByLabel('Miracle Elixir')
   await elixir.fill('19')
   expect(await cells(elixir)).toEqual([0, 2, 10])
+  // One digit right-aligned in two, as the item menu's "x 5"
   await elixir.fill('5')
-  expect(await cells(elixir)).toEqual([0, 6])
+  expect(await cells(elixir)).toEqual([0, -1, 6])
   // Not a whole number yet: no sprites, the text shows
   await elixir.fill('')
   expect(await cells(elixir)).toEqual([])
@@ -438,6 +595,7 @@ test("a row pointed at by its name gets the game's selection bar, but not while 
 })
 
 test('Boring CSS in the Look menu swaps to the boring stylesheet and back, kept in the URL', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pixel-text', '1'))
   await page.goto('/')
   const h1 = page.locator('h1')
   await expect(h1).toHaveCSS('font-family', /Grandia/)
@@ -640,6 +798,13 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   await level.fill('58')
   await expect(exp).toHaveValue('132481')
   await expect(remaining).toHaveValue('13943')
+  // Skill Slots follow the level too: one every 10 levels, up to 6
+  const slots = ryudo.getByLabel('Skill Slots')
+  await expect(slots).toHaveValue('6')
+  await expect(slots).toHaveJSProperty('readOnly', true)
+  await level.fill('12')
+  await expect(slots).toHaveValue('2')
+  await level.fill('58')
 
   // Off: each is its own number again, and a mismatch is allowed
   await liftRules(page)
@@ -653,8 +818,15 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   expect(await exp.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
   await expect(remaining).toHaveValue('13943')
 
-  await ryudo.getByLabel('HP', { exact: true }).fill('4116')
+  // HP itself isn't typed with the rules on: the window's Recover fills HP, MP and SP to each max plus equipped skills
+  // (none here), showing only while one is below that
+  const hp = ryudo.getByLabel('HP', { exact: true })
+  const recover = ryudo.getByRole('button', { name: 'Recover Ryudo' })
+  await expect(hp).toHaveJSProperty('readOnly', true)
   await ryudo.getByLabel('Max HP').fill('3316')
+  await recover.click()
+  await expect(hp).toHaveValue('3316')
+  await expect(recover).toBeHidden()
   await expect(ryudo.locator('label', { hasText: /^HP/ })).toContainText('/')
   const event = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
@@ -662,8 +834,17 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   expect(out.getUint8(0x31a)).toBe(58)
   expect(out.getUint32(0x31c, true)).toBe(132481)
   expect(out.getUint32(0x320, true)).toBe(13943)
-  expect(out.getUint16(0x326, true)).toBe(4116)
+  expect(out.getUint16(0x326, true)).toBe(3316)
   expect(out.getUint16(0x324, true)).toBe(3316)
+
+  // Off (dangerous edits are still on from above): HP is a number again; below full, Recover is back
+  await page.getByLabel('Game rules').uncheck()
+  await expect(hp).toHaveJSProperty('readOnly', false)
+  await hp.fill('10')
+  await expect(recover).toBeVisible()
+  await hp.fill('4116')
+  await expect(hp).toHaveValue('4116')
+  await expect(recover).toBeHidden()
 })
 
 test('hides characters the story has not reached, unless spoilers are allowed', async ({ page }) => {
@@ -848,4 +1029,22 @@ test('Max puts a window at the game limits, through the same checks as typing', 
   expect(out[0x308 + 0x12]).toBe(99)
   expect(out[0xd71]).toBe(1)
   expect(new DataView(out.buffer, out.byteOffset).getUint32(0x2c0, true)).toBe(9_999_999)
+})
+
+test('Saves opens a save shipped with the site', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Saves' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Example saves' })
+  const rows = dialog.locator('#saves-list button:visible')
+  await dialog.getByPlaceholder('Search saves').fill('garmia')
+  await expect(rows).toHaveCount(3)
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('#name')).toHaveValue('GARMIA TOWER, 3RD FLOOR')
+  // More info: the location and money of each save
+  await page.getByRole('button', { name: 'Saves' }).click()
+  await expect(dialog.getByText('(40:49, 0x28:0x31)').first()).toBeHidden()
+  await dialog.getByLabel('More info').check()
+  await expect(dialog.getByText('(40:49, 0x28:0x31)').first()).toBeVisible()
+  await expect(dialog.getByText('593').first()).toBeVisible()
 })

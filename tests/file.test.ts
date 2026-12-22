@@ -15,6 +15,7 @@ import {
   load,
   read,
   readName,
+  replaceData,
   roomExists,
   roomName,
   STARTING,
@@ -72,6 +73,64 @@ describe('openFile', () => {
       'This VMU image has no Grandia II save on it (it has SONIC_ADV)',
     )
     expect(() => openFile(emptyVmu())).toThrow(/no Grandia II save on it$/)
+  })
+
+  it('opens the save picked on a card, and lists every Grandia II save on it', () => {
+    const second = vms((v) => v.setUint32(0x2c0, 77, true))
+    const img = card([vms(), 'GRANDIA2_000'], [vms(), 'SONIC_ADV'], [second, 'GRANDIA2_001'])
+    const opened = openFile(img, 'GRANDIA2_001')
+    expect(opened.vms).toEqual(second)
+    expect(opened.source).toBe('GRANDIA2_001 from the VMU image')
+    expect(opened.card).toEqual({
+      raw: img,
+      saves: ['GRANDIA2_000', 'GRANDIA2_001'],
+      empty: [
+        'GRANDIA2_002',
+        'GRANDIA2_003',
+        'GRANDIA2_004',
+        'GRANDIA2_005',
+        'GRANDIA2_006',
+        'GRANDIA2_007',
+        'GRANDIA2_008',
+        'GRANDIA2_009',
+      ],
+      name: 'GRANDIA2_001',
+    })
+    expect(openFile(img).card?.name).toBe('GRANDIA2_000')
+    expect(() => openFile(img, 'SONIC_ADV')).toThrow('No save called SONIC_ADV on this VMU')
+    expect(openFile(vms()).card).toBeUndefined()
+  })
+
+  it('replaces a Dreamcast save with a PC one: its header and icon stay, the data and description follow the PC save', () => {
+    const dc = vms((v) => new Uint8Array(v.buffer).fill(5, 0x80, 0x280)) // an icon
+    const pc = vms((v) => {
+      v.setUint16(0x40, 0, true) // no icon: a PC save (isPc)
+      new Uint8Array(v.buffer).fill(0xee, 0x90, 0x280) // its leftover memory
+      v.setUint32(0x2c0, 4321, true)
+      writeName(v, 'GARMIA TOWER 3RD FLOOR')
+    })
+    const out = replaceData(dc, pc)
+    const view = load(out)
+    expect(out.subarray(0, 0x10)).toEqual(dc.subarray(0, 0x10))
+    expect(out.subarray(0x40, 0x46)).toEqual(dc.subarray(0x40, 0x46)) // one icon, as the Dreamcast save had
+    expect(out.subarray(0x48, 0x280)).toEqual(dc.subarray(0x48, 0x280)) // its data size and icon
+    expect(out.subarray(0x280)).toEqual(pc.subarray(0x280))
+    expect(view.getUint32(0x2c0, true)).toBe(4321)
+    expect(String.fromCharCode(...out.subarray(0x10, 0x30))).toBe('GRANDIA2 GARMIA TOWER 3RD FLOOR '.slice(0, 32))
+    expect(crcMatches(view)).toBe(true)
+    expect(dc).toEqual(vms((v) => new Uint8Array(v.buffer).fill(5, 0x80, 0x280))) // target untouched
+    expect(() => replaceData(dc, pc.slice(0, 0x1000))).toThrow(/damaged/)
+    expect(() => replaceData(dc, new Uint8Array(4608))).toThrow(/Not a Dreamcast save/)
+  })
+
+  it('offers no empty slot on a card without 9 free blocks', () => {
+    const img = card([vms(), 'GRANDIA2_000'])
+    // Mark all but 8 free blocks used
+    const fat = 254 * 512
+    let free = 0
+    for (let b = 0; b < 200; b++)
+      if ((img[fat + b * 2] | (img[fat + b * 2 + 1] << 8)) === 0xfffc && free++ >= 8) img.set([0xfa, 0xff], fat + b * 2)
+    expect(openFile(img).card?.empty).toEqual([])
   })
 
   it('points from a .VMI to its .VMS', () => {

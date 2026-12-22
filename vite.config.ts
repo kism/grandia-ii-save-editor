@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { defineConfig } from 'vite'
 import pkg from './package.json' with { type: 'json' }
+import { bundledSaves } from './scripts/bundled-saves.ts'
 import { savesDir } from './scripts/saves-dir.ts'
 
 // The HTML comment at the top of a built page (index.html): `<repo> @ v<version> (<sha>)`. Here, not in a build script,
@@ -26,6 +27,8 @@ export default defineConfig(({ command }) => {
     plugins: [
       !process.env.VITEST && cloudflare(),
       !process.env.VITEST && !!process.env.SAVES && savesDir(process.env.SAVES),
+      // save-history/ ships with the site, for the Saves window (scripts/bundled-saves.ts)
+      bundledSaves('save-history'),
     ],
     // e2e/ is Playwright's
     test: { include: ['tests/**/*.test.ts'] },

@@ -75,6 +75,7 @@ const character = (group: string, i: number): Field[] => {
     f('Remaining EXP', 0x18, 'u32'),
     // Current before max: main.ts puts each "Max" input on the row before it, as "HP value / max". The max is before
     // skills: the game adds equipped skills (Life Up +800 HP at level 5) when it loads, so current can be above it
+    // (fullStat)
     f('HP', 0x1e, 'u16', 9999),
     f('Max HP', 0x1c, 'u16', 9999),
     f('MP', 0x22, 'u16', 999),
@@ -176,6 +177,9 @@ export const LEVEL_EXP = [
 export const levelFor = (exp: number) => Math.max(1, LEVEL_EXP.filter((start) => start <= exp).length)
 // What the game stores as Remaining EXP: to the next level, 0 at 99
 export const remainingExp = (exp: number) => Math.max(0, (LEVEL_EXP[levelFor(exp)] ?? exp) - exp)
+// Skill slots come with level: one, and another every 10 levels, up to 6 (every save seen: 1 at 1-9, 2 at 10-19, 5 at
+// 46-47)
+export const skillSlotsFor = (level: number) => Math.min(6, 1 + Math.floor(level / 10))
 // A character's level, exp and remaining exp agree with each other, as the game keeps them
 export const expAgrees = (level: number, exp: number, remaining: number) =>
   level === levelFor(exp) && remaining === remainingExp(exp)
@@ -256,8 +260,8 @@ export const ROOMS = Object.entries(maps as Record<string, number[]>).flatMap(([
 
 // Story progress: a big-endian u16 at 0xEBC that only goes up as the plot moves on. Cofeiini's guide lists some values,
 // including when each character joins. Roan says goodbye at 0x62D4 to become king, and from then on his block is
-// history: King Roan's is the one that can come back.
-// ponytail: King Roan's own return isn't in the guide, so he shows from Roan's goodbye; find it if that spoils much
+// history: King Roan's is the one that comes back, fighting Valmar's monsters in Cyrum Kingdom after Valmar's Moon
+// (0x8DCC, "Fought Valmar Young"; from the GameFAQs walkthroughs). Neither shows in between.
 export const storyProgress = (view: DataView) => view.getUint16(0xebc, false)
 // The story is that one counter: every value the map scripts set it to (story.json, 388 of them), with the rooms that
 // set it (area, room) and the guide's description where it has one. storyPoint is the last one reached: `exact` when
@@ -278,16 +282,17 @@ const JOINS: Record<string, number> = {
   Roan: 0x35e8,
   Mareg: 0x3d54,
   Tio: 0x6338,
-  'King Roan': 0x62d4,
+  'King Roan': 0x8dcc,
 }
+const ROAN_LEAVES = 0x62d4
 // Who to show without spoilers: everyone who has joined by now, and only one Roan
 export const metCharacters = (progress: number) =>
-  CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= JOINS['King Roan']))
+  CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= ROAN_LEAVES))
 export const FIELDS: Field[] = [
-  // The game's caps (from play): 7 digits of gold, 5 of each kind of coin
-  u32('Currency', 'Gold', 0x2c0, 9_999_999),
+  // The game's caps (from play): 7 digits of gold, 5 of each kind of coin. In the Power Up menu's order
   u32('Currency', 'Special Coins', 0x2c4, 99_999),
   u32('Currency', 'Magic Coins', 0x2c8, 99_999),
+  u32('Currency', 'Gold', 0x2c0, 9_999_999),
   { ...u32('Metadata', 'Play Time', 0x290), frames: true },
   { group: 'Metadata', name: 'Hard Mode', offset: 0x2b6, type: 'u8', max: 1 },
   // Story progress (big endian), set through main.ts's list of the story points the scripts set
@@ -760,8 +765,8 @@ export const FIELDS: Field[] = [
   ...bookSkills,
 ]
 
-const NAME_OFFSET = 0x294
-const NAME_LENGTH = 0x20
+export const NAME_OFFSET = 0x294
+export const NAME_LENGTH = 0x20
 // Past story progress (0xEBC, 2 bytes), the furthest anything the editor reads reaches. Real saves are 0x1200
 export const MIN_SIZE = 0xebe
 export const PC_SIZE = 9 * 512
@@ -864,6 +869,32 @@ export function read(view: DataView, f: Field) {
 // The cap for a field: its in-game limit when gameLimits is on, else the hard one
 export const limit = (f: Field, gameLimits: boolean) => (gameLimits ? (f.gameMax ?? f.max) : f.max)
 
+// What equipped skills add to a stored maximum, by skill level 1-5 (skills.json's record numbers). Nothing else adds
+// to one: no equipment's description does. The disc's skill records (XLS_DATA entry 6) give each a base, Life Up 50
+// and the others 10, and a last field, 200 for Life Up and 100 for the rest: Life Up doubles a level (50 to 800, and
+// save-history #25 agrees: Elena, Lv 4, 517 + 400), the others add their base (10 to 50, the in-game "+10 to +50";
+// checked in game at levels 2 and 3: the status screen showed Max MP and SP plus 20 and 30)
+export const SKILL_BONUS = {
+  HP: { skill: 1, by: [50, 100, 200, 400, 800] },
+  MP: { skill: 2, by: [10, 20, 30, 40, 50] },
+  SP: { skill: 3, by: [10, 20, 30, 40, 50] },
+} as const
+// A character's HP, MP or SP when full, as an inn leaves it: the stored maximum plus the equipped skills that raise it
+// (each counts, two Life Ups stack), within the game's cap. Only the first Skill Slots slots count, as in the game.
+// get(group, name) is a field's value: the page's inputs (with edits) or a save's (read)
+export function fullStat(get: (group: string, name: string) => number, who: string, stat: keyof typeof SKILL_BONUS) {
+  const { skill, by } = SKILL_BONUS[stat]
+  let full = get(who, `Max ${stat}`)
+  for (let j = 0; j < Math.min(get(who, 'Skill Slots'), 6); j++) {
+    const book = BOOKS[get(who, `Skill ${j + 1} Book`) - BOOK_RECORD]
+    const k = get(who, `Skill ${j + 1}`) + 1
+    if (!book || get('Skill Books', `${book} ${k}`) !== skill) continue
+    full += by[get('Skill Books', `${book} ${k} Level`) - 1] ?? 0
+  }
+  const cap = FIELDS.find((f) => f.group === who && f.name === stat)?.gameMax ?? full
+  return Math.min(full, cap)
+}
+
 export function write(view: DataView, f: Field, value: number, gameLimits = true) {
   const whole = f.type !== 'f32'
   if (
@@ -893,6 +924,20 @@ export function writeName(view: DataView, name: string) {
   if (isPc(view)) return
   const desc = `GRANDIA2 ${name}`.slice(0, 32).padEnd(32, ' ')
   for (let i = 0; i < 32; i++) view.setUint8(LONG_DESC + i, desc.charCodeAt(i))
+}
+
+// Another save's game data under this one's header (a Dreamcast save keeps its icon): a PC save, or one from another
+// card, taking this save's place. The header's description follows the new save point name and the CRC is redone
+export function replaceData(target: Uint8Array, source: Uint8Array): Uint8Array<ArrayBuffer> {
+  load(source)
+  const out = target.slice()
+  const view = load(out)
+  if (source.length !== out.length)
+    throw new Error(t('That save is {size} bytes, this one {expected}', { size: source.length, expected: out.length }))
+  out.set(source.subarray(DATA), DATA)
+  writeName(view, readName(view))
+  updateCrc(view)
+  return out
 }
 
 // Play time counts 30 frames a second (a PC save the load screen shows as 18:52:05 holds 2037750)

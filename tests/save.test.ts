@@ -1,12 +1,15 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Field } from '../src/save'
 import {
   AREAS,
+  BOOK_RECORD,
   crc,
   crcMatches,
   expAgrees,
   FIELDS,
   formatFrames,
+  fullStat,
   icon,
   isDci,
   isPc,
@@ -23,6 +26,7 @@ import {
   roomName,
   roomPosition,
   savePoint,
+  skillSlotsFor,
   storyPoint,
   storyProgress,
   swapWords,
@@ -138,8 +142,9 @@ describe('save', () => {
     // The real Carbo Inn save: Elena just joined
     expect(metCharacters(0x3200)).toEqual(['Ryudo', 'Elena'])
     expect(metCharacters(0x3d54)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Roan', 'Mareg'])
-    // Roan says goodbye to become king
-    expect(metCharacters(0x62d4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Mareg', 'King Roan'])
+    // Roan says goodbye to become king, and comes back as King Roan after Valmar's Moon
+    expect(metCharacters(0x62d4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Mareg'])
+    expect(metCharacters(0x8dcc)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Tio', 'Mareg', 'King Roan'])
     expect(metCharacters(0x9ac4)).toEqual(['Ryudo', 'Elena', 'Millenia', 'Tio', 'Mareg', 'King Roan'])
   })
 
@@ -157,7 +162,7 @@ describe('save', () => {
     expect(storyPoint(0x3201)).toMatchObject({ at: 0x3200, exact: false })
     expect(storyPoint(9999)).toBeUndefined()
     // Every character's join point is one the scripts set
-    for (const at of [0x3200, 0x3520, 0x35e8, 0x3d54, 0x62d4, 0x6338]) expect(storyPoint(at)?.exact).toBe(true)
+    for (const at of [0x3200, 0x3520, 0x35e8, 0x3d54, 0x62d4, 0x6338, 0x8dcc]) expect(storyPoint(at)?.exact).toBe(true)
   })
 
   it('knows which rooms exist from the map files on the disc, and names every area the guide does', () => {
@@ -315,4 +320,48 @@ describe('dci', () => {
     expect([...swapWords(words)]).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect(swapWords(swapWords(words))).toEqual(words)
   })
+})
+
+describe('fullStat', () => {
+  const getter = (view: DataView) => (group: string, name: string) => {
+    const f = FIELDS.find((f) => f.group === group && f.name === name)
+    if (!f) throw new Error(`no field ${group} ${name}`)
+    return read(view, f)
+  }
+  const set = (view: DataView, group: string, name: string, value: number) => {
+    const f = FIELDS.find((f) => f.group === group && f.name === name)
+    if (!f) throw new Error(`no field ${group} ${name}`)
+    write(view, f, value, false)
+  }
+
+  it("matches a real save: Elena's Life Up Lv 4 on Max HP 517 (save-history #25)", () => {
+    const name = readdirSync('save-history').find((f) => /_000025_.*\.vms$/i.test(f)) as string
+    const view = load(new Uint8Array(readFileSync(`save-history/${name}`)))
+    expect(fullStat(getter(view), 'Elena', 'HP')).toBe(917)
+  })
+
+  it('adds every equipped Life Up within Skill Slots, up to the cap', () => {
+    const view = blank()
+    set(view, 'Ryudo', 'Max HP', 500)
+    set(view, 'Ryudo', 'Skill Slots', 2)
+    // Life Up is each of these books' first skill
+    set(view, 'Ryudo', 'Skill 1 Book', BOOK_RECORD)
+    set(view, 'Ryudo', 'Skill 1', 0)
+    set(view, 'Ryudo', 'Skill 2 Book', BOOK_RECORD + 2)
+    set(view, 'Ryudo', 'Skill 2', 0)
+    set(view, 'Skill Books', 'Adventure Book 1 Level', 5)
+    set(view, 'Skill Books', 'Book of Warriors 1 Level', 1)
+    const get = getter(view)
+    expect(fullStat(get, 'Ryudo', 'HP')).toBe(500 + 800 + 50)
+    expect(fullStat(get, 'Ryudo', 'MP')).toBe(get('Ryudo', 'Max MP'))
+    // A slot past Skill Slots doesn't count
+    set(view, 'Ryudo', 'Skill Slots', 1)
+    expect(fullStat(get, 'Ryudo', 'HP')).toBe(1300)
+    set(view, 'Ryudo', 'Max HP', 9500)
+    expect(fullStat(get, 'Ryudo', 'HP')).toBe(9999)
+  })
+})
+
+it('skill slots come one every 10 levels, up to 6', () => {
+  expect([1, 9, 10, 19, 20, 46, 50, 99].map(skillSlotsFor)).toEqual([1, 1, 2, 2, 3, 5, 6, 6])
 })

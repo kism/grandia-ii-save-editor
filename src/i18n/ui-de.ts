@@ -7,6 +7,14 @@ const de: Record<string, string> = {
   Language: 'Sprache',
   Look: 'Aussehen',
   Info: 'Info',
+  Saves: 'Spielstände',
+  'Example saves': 'Beispiel-Spielstände',
+  "From the editor's author's own playthrough of the PC version, newest first.":
+    'Aus dem eigenen Durchlauf des Editor-Autors auf PC, die neuesten zuerst.',
+  'Save point': 'Speicherpunkt',
+  'More info': 'Mehr Infos',
+  'Search saves': 'Spielstände suchen',
+  'After: {event}': 'Nach: {event}',
   'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
     'Gemacht mit Claude Opus 5.5, getestet mit Dreamcast-Spielständen und Cloud-Spielständen eines PC-Durchgangs von 2015. Gerade spiele ich die Anniversary Edition noch einmal und behalte eine Kopie jeder Version meines Spielstands.',
   'My Steam guide': 'Mein Steam-Guide',
@@ -68,6 +76,9 @@ const de: Record<string, string> = {
   'Reduce motion': 'Weniger Bewegung',
   'Outlined, and the background holds still': 'Umrandet, und der Hintergrund steht still',
   'Boring CSS': 'Schlichtes CSS',
+  'Pixel-perfect text': 'Pixelgenauer Text',
+  "The game's font drawn on a canvas; slow on phones":
+    'Die Schrift des Spiels auf einem Canvas gezeichnet; langsam auf Handys',
   'A plain page in the system font': 'Eine schlichte Seite in der Systemschrift',
 
   // Windows and fields
@@ -96,6 +107,7 @@ const de: Record<string, string> = {
   Agility: 'Geschick',
   Magic: 'Magie',
   'Skill Slots': 'Fertigkeitsplätze',
+  'Level {level} has {n} skill slots': 'Stufe {level} hat {n} Fertigkeitsplätze',
   Skill: 'Fertigkeit',
   Move: 'Aktion',
   '{name} {n}': '{name} {n}',
@@ -131,6 +143,13 @@ const de: Record<string, string> = {
   // Editor
   '{stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so {stat} can be higher':
     '{stat} jetzt / Max ohne Fertigkeiten: Das Spiel rechnet angelegte Fertigkeiten (Leben+, Magiekraft...) zum Max, also kann {stat} höher sein',
+  'Damage dealt by physical attacks': 'Schaden physischer Angriffe',
+  'Defense: less damage taken from physical attacks': 'Verteidigung: weniger Schaden durch physische Angriffe',
+  'How fast the icon moves along the IP bar in battle, so how often this character acts':
+    'Wie schnell sich das Symbol im Kampf auf der IP-Leiste bewegt, also wie oft diese Figur handelt',
+  'How fast and how far this character runs in battle': 'Wie schnell und wie weit diese Figur im Kampf läuft',
+  'Power of magic: more damage, more healing': 'Stärke der Magie: mehr Schaden, mehr Heilung',
+  'Magic defense: less damage taken from magic': 'Magieabwehr: weniger Schaden durch Magie',
   '{name} ({time})': '{name} ({time})',
   "Doesn't fit level {level} and Remaining EXP: change EXP or Level":
     'Passt nicht zu Stufe {level} und ERF bis Stufe: ERF oder Stufe ändern',
@@ -164,6 +183,10 @@ const de: Record<string, string> = {
   'unused: past Skill Slots': 'unbenutzt: über den Fertigkeitsplätzen',
   'Max!': 'Max!',
   "Everything in this window at the game's limit": 'Alles in diesem Fenster auf die Grenze des Spiels',
+  Recover: 'Erholen',
+  'Recover {window}': '{window} erholen',
+  'HP, MP and SP full, as an inn leaves them: each max plus equipped Life Up, Magic Power or Special Power':
+    'HP, MP und SP voll, wie nach dem Gasthaus: jedes Maximum plus ausgerüstete Lebenserhöhung, Magiekraft oder Spezialkraft',
   'Max {window}': '{window} auf Max',
   "{who}'s moves": 'Aktionen von {who}',
   Reset: 'Zurück',
@@ -228,5 +251,40 @@ const de: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'BURG VON CYRUM, HINTERHOF',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '"Flaumnuss" erhalten.',
+  // The VMU window (main.ts)
+  'No save called {name} on this VMU': 'Kein Spielstand {name} auf dieser VMU',
+  'Replaced {save} with {file}. Download to keep it': '{save} durch {file} ersetzt. Zum Behalten herunterladen',
+  'Could not replace {save}: {reason}': '{save} konnte nicht ersetzt werden: {reason}',
+  '{save}: {point}': '{save}: {point}',
+  '(open)': '(offen)',
+  Edit: 'Bearbeiten',
+  'Pick a save': 'Spielstand wählen',
+  'Pick a save on {file}': 'Wählen Sie einen Spielstand auf {file}',
+  Download: 'Herunterladen',
+  'Download {save}': '{save} herunterladen',
+  'Edit {save}': '{save} bearbeiten',
+  'Example save': 'Beispiel',
+  Replace: 'Ersetzen',
+  Set: 'Belegen',
+  'Replace {save}': '{save} ersetzen',
+  'Set {save}': '{save} belegen',
+  'Replace {save} with an example save': '{save} durch einen Beispielspielstand ersetzen',
+  'Pick the save to put in place of {save}': 'Wähle den Spielstand, der {save} ersetzen soll',
+  File: 'Datei',
+  'Replace {save} with a file': '{save} durch eine Datei ersetzen',
+  'That save is {size} bytes, this one {expected}': 'Dieser Spielstand hat {size} Bytes, der andere {expected}',
+  VMU: 'VMU',
+  'Dreamcast saves': 'Dreamcast-Spielstände',
+  "A replacement keeps the slot's icon and takes the other save's game data, PC saves too. An empty slot gets a new save. Download to keep it.":
+    'Beim Ersetzen bleibt das Symbol des Platzes, die Spieldaten kommen vom anderen Spielstand, auch von PC-Spielständen. Ein leerer Platz bekommt einen neuen Spielstand. Zum Behalten herunterladen.',
+  'Edit another save on this VMU, or replace one with an example save or a file':
+    'Einen anderen Spielstand auf dieser VMU bearbeiten oder einen durch einen Beispielspielstand oder eine Datei ersetzen',
+  'Put {file} in {save}. Download to keep it': '{file} in {save} gelegt. Zum Behalten herunterladen',
+  'Could not put {file} in {save}: {reason}': '{file} konnte nicht in {save} gelegt werden: {reason}',
+  'Slot {n} ({save})': 'Platz {n} ({save})',
+  '{save}: empty': '{save}: leer',
+  'Put an example save in {save}': 'Einen Beispielspielstand in {save} legen',
+  'Pick the save to put in {save}': 'Wähle den Spielstand für {save}',
+  'Put a file in {save}': 'Eine Datei in {save} legen',
 }
 export default de

@@ -1,8 +1,10 @@
+import bundledSaves from 'virtual:bundled-saves'
 import { version } from '../package.json'
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
-import { type Opened, openFile } from './file'
+import { type Opened, openFile, SLOTS } from './file'
 import { LANGUAGES, loadLanguage, t } from './strings'
+import { addFile, extract } from './vmu'
 import './tooltip'
 import {
   ABILITIES,
@@ -18,6 +20,7 @@ import {
   FIELDS,
   type Field,
   formatFrames,
+  fullStat,
   ITEMS,
   icon,
   isPc,
@@ -31,11 +34,13 @@ import {
   read,
   readName,
   remainingExp,
+  replaceData,
   roomExists,
   roomName,
   roomPosition,
   SKILLS,
   STORY,
+  skillSlotsFor,
   storyPoint,
   updateCrc,
   write,
@@ -47,8 +52,7 @@ import {
 // pickers' scroll arrows bob in all but reduce-motion (and not if the system asks for less motion); boring swaps the
 // game theme and bitmapText.ts's font for the pre-theme boring.css, kept in ?css=boring. Remembered; ?css=boring
 // starts it boring.
-// ponytail: a boring load paints the game theme for a moment first; two public/ sheets toggled by disabled would
-// avoid that
+// A boring load is kept hidden until here by index.html's inline script, so the game theme doesn't flash first
 // index.html's text in the page's language (strings.ts): each [data-t] element's content, inline markup and all, keyed
 // by its English with the spacing collapsed, and every title, placeholder and aria-label. Touches only what has a
 // translation. Before anything below reads them (the options copy their titles)
@@ -127,12 +131,21 @@ function applyCss(on: boolean) {
     if (el.sheet) el.sheet.disabled = on
   if (on) {
     document.head.append(boringStyle)
-    stopBitmapText()
-  } else {
-    boringStyle.remove()
-    startBitmapText()
-  }
+  } else boringStyle.remove()
+  pixelText.disabled = on
+  applyPixelText()
 }
+// "Pixel-perfect text": bitmapText.ts's canvas, with the game theme only. Remembered; off by default
+const pixelText = document.getElementById('pixel-text') as HTMLInputElement
+pixelText.checked = localStorage.getItem('pixel-text') === '1'
+function applyPixelText() {
+  if (pixelText.checked && !boring) startBitmapText()
+  else stopBitmapText()
+}
+pixelText.addEventListener('change', () => {
+  localStorage.setItem('pixel-text', pixelText.checked ? '1' : '0')
+  applyPixelText()
+})
 // A text box is :focus-visible however it was focused, so html[data-keys] tells Tab from a click: a clicked box shows
 // no focus box, only the bar on the row pointed at; one reached from the keyboard keeps it (style.css)
 addEventListener('pointerdown', () => delete document.documentElement.dataset.keys)
@@ -167,6 +180,7 @@ applyLook(
       ? savedLook
       : lookIndex('faithful'),
 )
+document.documentElement.style.visibility = ''
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const form = byId<HTMLFormElement>('editor')
@@ -324,6 +338,10 @@ const inputs = FIELDS.map((f, i) => {
     const slash = Object.assign(document.createElement('span'), { className: 'slash' })
     slash.append(' / ', digitCell(DIGIT_CELLS.indexOf('/')))
     pair.append(value, slash, input)
+    // With Game rules, the current value isn't typed: the window's Recover fills it as an inn does
+    refresh.push(() => {
+      value.readOnly = gameRules.checked
+    })
     lastLabel.title = t(
       '{stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so {stat} can be higher',
       { stat: t(FIELDS[i - 1].name) },
@@ -339,8 +357,23 @@ const inputs = FIELDS.map((f, i) => {
     // Its count as the item menu shows it, "x99" (digitSprites)
     input.dataset.prefix = 'x'
   }
+  // What each stat does (dump/gamefaqs, AJoshua's Battle FAQ), as t() literals so tests/strings.test.ts sees them
+  const tip = {
+    Strength: t('Damage dealt by physical attacks'),
+    Vitality: t('Defense: less damage taken from physical attacks'),
+    Agility: t('How fast the icon moves along the IP bar in battle, so how often this character acts'),
+    Speed: t('How fast and how far this character runs in battle'),
+    Magic: t('Power of magic: more damage, more healing'),
+    Mentality: t('Magic defense: less damage taken from magic'),
+  }[f.name]
+  if (tip) label.title = tip
   const text = document.createTextNode(t(f.name))
-  label.append(text, input)
+  // HP, MP and SP in the status screen's coloured letters, where the page's word is the game's (style.css .stat)
+  if (['HP', 'MP', 'SP'].includes(f.name) && t(f.name) === f.name) {
+    const stat = Object.assign(document.createElement('span'), { className: `stat stat-${f.name.toLowerCase()}` })
+    stat.append(text)
+    label.append(stat, input)
+  } else label.append(text, input)
   if (item?.icon) label.prepend(itemIcon(item.icon))
   // Equipment, moves and magic are set through pickers below, so their number rows stay hidden: unless the value is
   // invalid (on load, or when the browser blocks a download over it), so it can be seen and fixed
@@ -401,7 +434,9 @@ const digitSprites = (input: HTMLInputElement) => {
   const sprites = Object.assign(document.createElement('span'), { className: 'digits' })
   sprites.ariaHidden = 'true'
   const show = () => {
-    const text = /^\d+$/.test(input.value) ? (input.dataset.prefix ?? '') + input.value : ''
+    // An item count as the item menu shows it: its x, then the number right-aligned in two digits ("x 5", "x14")
+    const value = input.dataset.prefix ? input.value.padStart(2, ' ') : input.value
+    const text = /^\d+$/.test(input.value) ? (input.dataset.prefix ?? '') + value : ''
     input.toggleAttribute('data-digits', text !== '')
     if (sprites.dataset.shown === text) return
     sprites.dataset.shown = text
@@ -409,7 +444,10 @@ const digitSprites = (input: HTMLInputElement) => {
     if (level === 0) sprites.replaceChildren(Object.assign(digitCell(DIGIT_CELLS.indexOf('-')), { className: 'none' }))
     else if (level > 0)
       sprites.replaceChildren(...Array.from({ length: level }, (_, i) => sprite(i === 4 ? 'star-max' : 'star')))
-    else sprites.replaceChildren(...[...text].map((c) => digitCell(DIGIT_CELLS.indexOf(c))))
+    else
+      sprites.replaceChildren(
+        ...[...text].map((c) => (c === ' ' ? sprite('blank') : digitCell(DIGIT_CELLS.indexOf(c)))),
+      )
   }
   const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as PropertyDescriptor
   Object.defineProperty(input, 'value', {
@@ -475,21 +513,39 @@ const spinButtons = (input: HTMLInputElement) => {
   spin.append(input, digitSprites(input), step(-1), step(1))
   return spin
 }
+// Money's SC, MC or G after the amount, as the Power Up menu draws it (style.css .spin > .money)
+const MONEY: Record<string, string> = { 'Special Coins': 'sc', 'Magic Coins': 'mc', Gold: 'g' }
 for (const [i, input] of inputs.entries()) {
-  if (FIELDS[i].picker && FIELDS[i].name.endsWith(' Level')) input.dataset.stars = ''
-  if (FIELDS[i].type !== 'f32') spinButtons(input)
+  const f = FIELDS[i]
+  if (f.picker && f.name.endsWith(' Level')) input.dataset.stars = ''
+  if (f.type === 'f32') continue
+  const spin = spinButtons(input)
+  if (f.group === 'Currency' && MONEY[f.name]) {
+    const unit = Object.assign(document.createElement('i'), { className: `money money-${MONEY[f.name]}` })
+    unit.ariaHidden = 'true'
+    spin.append(unit)
+  }
 }
 
-// With game limits on, each character's level, EXP and Remaining EXP stay in step (save.ts LEVEL_EXP), as the game
-// keeps them. Typing EXP moves the level to match; typing a level moves EXP to that level's start. Remaining EXP is
+// With game limits on, each character's level, EXP, Remaining EXP and Skill Slots stay in step (save.ts LEVEL_EXP,
+// skillSlotsFor), as the game keeps them. Typing EXP moves the level to match; typing a level moves EXP to that level's start. Remaining EXP is
 // worked out from EXP, so it's read only. A save that loads out of step shows EXP as invalid until one is edited
 const inputFor = (group: string, name: string) => inputs[FIELDS.findIndex((f) => f.group === group && f.name === name)]
 for (const c of CHARACTERS) {
   const level = inputFor(c, 'Level')
   const exp = inputFor(c, 'EXP')
   const remaining = inputFor(c, 'Remaining EXP')
+  // Skill Slots follow the level, read only; one that loads out of step stays editable and invalid until fixed
+  const slots = inputFor(c, 'Skill Slots')
   const check = () => {
     remaining.readOnly = gameRules.checked
+    const fits = slots.valueAsNumber === skillSlotsFor(level.valueAsNumber)
+    slots.readOnly = gameRules.checked && fits
+    slots.setCustomValidity(
+      gameRules.checked && !fits
+        ? t('Level {level} has {n} skill slots', { level: level.value, n: skillSlotsFor(level.valueAsNumber) })
+        : '',
+    )
     const agrees = expAgrees(level.valueAsNumber, exp.valueAsNumber, remaining.valueAsNumber)
     exp.setCustomValidity(
       gameRules.checked && !agrees
@@ -505,15 +561,18 @@ for (const c of CHARACTERS) {
     if (gameRules.checked && Number.isInteger(exp.valueAsNumber) && exp.valueAsNumber >= 0) {
       level.value = String(levelFor(exp.valueAsNumber))
       remaining.value = String(remainingExp(exp.valueAsNumber))
+      slots.value = String(skillSlotsFor(level.valueAsNumber))
     }
     check()
   })
+  slots.addEventListener('input', check)
   level.addEventListener('input', () => {
     const n = level.valueAsNumber
     if (gameRules.checked && Number.isInteger(n) && n >= 1 && n <= LEVEL_EXP.length) {
       // Keep EXP if it's already within the level
       if (levelFor(exp.valueAsNumber) !== n) set(LEVEL_EXP[n - 1])
       else remaining.value = String(remainingExp(exp.valueAsNumber))
+      slots.value = String(skillSlotsFor(n))
     }
     check()
   })
@@ -873,6 +932,32 @@ const maxButton = (group: string) => {
   button.ariaLabel = t('Max {window}', { window: t(group) })
   return [button]
 }
+// A character's "Recover": HP, MP and SP full, as an inn leaves them (save.ts fullStat: each stored max plus equipped
+// Life Up, Magic Power or Special Power). Shown only while one is below that (showRecover, from showChanges)
+const STATS = ['HP', 'MP', 'SP'] as const
+const full = (c: string, stat: (typeof STATS)[number]) => fullStat((g, n) => inputFor(g, n).valueAsNumber, c, stat)
+const recoverButton = (c: string) => {
+  if (!CHARACTERS.includes(c)) return []
+  const button = pickerButton(t('Recover'), () => {
+    for (const stat of STATS) setInput(inputFor(c, stat), String(full(c, stat)))
+    // Recover hides itself, so focus stays in the window
+    button.closest('fieldset')?.querySelector<HTMLElement>('.window-actions button:not([hidden])')?.focus()
+  })
+  button.classList.add('window-recover')
+  button.dataset.character = c
+  button.hidden = true
+  button.title = t(
+    'HP, MP and SP full, as an inn leaves them: each max plus equipped Life Up, Magic Power or Special Power',
+  )
+  button.ariaLabel = t('Recover {window}', { window: t(c) })
+  return [button]
+}
+const showRecover = () => {
+  for (const button of form.querySelectorAll<HTMLButtonElement>('.window-recover')) {
+    const c = button.dataset.character ?? ''
+    button.hidden = !STATS.some((stat) => inputFor(c, stat).valueAsNumber < full(c, stat))
+  }
+}
 // Each character's Equipment, then Moves and Skills on a row under it
 for (const [n, c] of CHARACTERS.entries()) {
   const group = form.querySelector(`fieldset[data-group="${c}"]`) as HTMLFieldSetElement
@@ -899,7 +984,7 @@ for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-gr
   reset.title = t('Everything in this window back as loaded')
   reset.ariaLabel = t('Reset {window}', { window: t(name) })
   const actions = Object.assign(document.createElement('div'), { className: 'window-actions' })
-  actions.append(reset, ...maxButton(name))
+  actions.append(reset, ...recoverButton(name), ...maxButton(name))
   group.querySelector('legend')?.after(actions)
 }
 // Each egg's magic (18 spell slots) and each book's skills (6) from a button on its row. The row's inputs keep just the
@@ -941,6 +1026,270 @@ const storyLabel = (at: number, allRooms = false) => {
       : t('After: {event} at {where}', { event, where })
   return t('{text} ({hex})', { text, hex: at.toString(16).toUpperCase().padStart(4, '0') })
 }
+// Top right, Saves: the saves shipped with the site (scripts/bundled-saves.ts), what each holds read at build time,
+// in a search picker. A row reads "room · story event" (the event without its place, which the room already says),
+// then play time and Ryudo's level; More info (remembered) adds who has joined as the battle meter's heads, the
+// location as the location search words it, and the money. A row opens its save as if dropped, so unsaved edits ask
+// first
+const savesDialog = byId<HTMLDialogElement>('saves-dialog')
+const savesMore = byId<HTMLInputElement>('saves-more')
+const storyEvent = (at: number) => {
+  const point = storyPoint(at)
+  if (!point) return t('Before the story')
+  const event = point.event ?? t('A scene')
+  return point.exact ? event : t('After: {event}', { event })
+}
+const saveRows = bundledSaves.map((save) => {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'saves-row' })
+  const cell = (text: string, className = '') =>
+    Object.assign(document.createElement('span'), { textContent: text, className })
+  const name = roomName(save.area, save.room)
+  const more = cell('', 'saves-more')
+  for (const c of metCharacters(save.story)) {
+    const head = cell('', 'party-icon')
+    head.title = t(c)
+    head.style.setProperty('--i', String(CHARACTERS.indexOf(c)))
+    more.append(head)
+  }
+  // An amount, then the game's own label for it (public/ui/money-*.png), named for screen readers
+  // An amount as the game's Power Up menu shows money: its tall grey digits (digitCell) with the label against the
+  // last. The number stays as text, for screen readers and the boring look (style.css hides it)
+  const money = (v: number, label: string, name: string) => {
+    const span = cell('', 'money-amount')
+    const digits = cell('', 'money-digits')
+    digits.ariaHidden = 'true'
+    digits.append(...[...String(v)].map((c) => digitCell(DIGIT_CELLS.indexOf(c))))
+    const img = cell('', `money money-${label}`)
+    img.role = 'img'
+    img.ariaLabel = t(name)
+    span.append(cell(`${v.toLocaleString(language)} `, 'money-text'), digits, img)
+    return span
+  }
+  more.append(
+    cell(`(${save.area}:${save.room}, ${hex(save.area)}:${hex(save.room)})`),
+    money(save.gold, 'g', 'Gold'),
+    money(save.special, 'sc', 'Special Coins'),
+    money(save.magic, 'mc', 'Magic Coins'),
+  )
+  button.append(
+    cell(`${name ? t(name) : save.point} · ${storyEvent(save.story)}`),
+    cell(formatFrames(save.frames)),
+    cell(String(save.level)),
+    more,
+  )
+  button.addEventListener('click', async () => {
+    const target = replacing
+    savesDialog.close()
+    const file = new File([await (await fetch(save.url)).arrayBuffer()], save.name)
+    if (target) replaceSave(target, file)
+    else open(file)
+  })
+  return button
+})
+const openSaves = searchPicker('saves', saveRows, (i) => original?.name === bundledSaves[i].name)
+const savesList = byId('saves-list')
+const showSavesMore = () => {
+  savesDialog.classList.toggle('more', savesMore.checked)
+  savesList.dispatchEvent(new Event('scroll')) // the arrows (scrollArrows) follow the taller rows
+}
+savesMore.checked = localStorage.getItem('saves-more') === '1'
+savesMore.addEventListener('change', () => {
+  localStorage.setItem('saves-more', savesMore.checked ? '1' : '0')
+  showSavesMore()
+})
+showSavesMore()
+byId('saves').hidden = !bundledSaves.length
+// The title screen's quill, not a menu item: its own image over item-icon's box (style.css)
+const quill = itemIcon(0)
+quill.classList.add('saves-icon')
+byId('saves').prepend(quill)
+byId('saves').addEventListener('click', openSaves)
+
+// A Dreamcast save's VMU window (toolbar VMU): the Grandia II saves on its VMU image, or the one .VMS or .dci, each to
+// edit, or to replace with an example save (the Saves window, picking for it) or a file. The replacement keeps the
+// target's header and icon (replaceData), and the card reopens at that save with Download lit until it's downloaded
+const cardButton = byId<HTMLButtonElement>('card')
+const cardDialog = byId<HTMLDialogElement>('card-dialog')
+const cardList = byId('card-list')
+const cardFile = byId<HTMLInputElement>('card-file')
+const cardPick = byId<HTMLButtonElement>('card-pick')
+// A VMU image open with no save picked yet (open)
+let picking = false
+const showCardArrows = scrollArrows(cardList)
+// Which save the Saves window is picking a replacement for, while it is
+let replacing: string | undefined
+const savesReplacing = byId('saves-replacing')
+savesDialog.addEventListener('close', () => {
+  replacing = undefined
+  savesReplacing.hidden = true
+})
+
+// Into an empty slot (card.empty) the save goes as a new file, under its own header if it's a Dreamcast save, else
+// under the first Grandia II save's on the card (for the icon)
+async function replaceSave(target: string, source: File) {
+  if (!original) return
+  const { card, local, name } = original
+  const fresh = !!card?.empty.includes(target)
+  try {
+    const from = openFile(new Uint8Array(await source.arrayBuffer())).vms
+    let file: Uint8Array<ArrayBuffer>
+    if (card && fresh) {
+      file = card.raw.slice()
+      addFile(file, target, replaceData(isPc(load(from)) ? openFile(card.raw, card.saves[0]).vms : from, from))
+    } else {
+      const into = card ? openFile(card.raw, target) : original
+      file = into.pack(replaceData(into.vms, from))
+    }
+    if (await open(new File([file], name), { local, pick: card && target, replaced: true })) {
+      status.textContent = fresh
+        ? t('Put {file} in {save}. Download to keep it', { save: target, file: source.name })
+        : t('Replaced {save} with {file}. Download to keep it', { save: target, file: source.name })
+      // Still open after File or an example save: show the slot's new save point
+      if (cardDialog.open) openCard()
+    }
+  } catch (e) {
+    // The VMU window stays open after File or an example save; close it so the reason shows
+    cardDialog.close()
+    const reason = e instanceof Error ? e.message : String(e)
+    status.textContent = fresh
+      ? t('Could not put {file} in {save}: {reason}', { save: target, file: source.name, reason })
+      : t('Could not replace {save}: {reason}', { save: target, reason })
+  }
+}
+
+function openCard() {
+  if (!original) return
+  const { card, local, name: fileName, vms } = original
+  const button = (text: string, label: string, onClick: () => void, close = true) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'change-reset' })
+    b.textContent = text
+    b.ariaLabel = label
+    b.addEventListener('click', () => {
+      if (close) cardDialog.close()
+      onClick()
+    })
+    return b
+  }
+  // A card's saves and empty slots in slot order
+  const rows = card ? [...card.saves, ...card.empty].sort() : [fileName]
+  cardList.replaceChildren(
+    ...rows.map((save) => {
+      const item = Object.assign(document.createElement('li'), { className: 'change-entry' })
+      const empty = !!card?.empty.includes(save)
+      const current = !card || (!picking && save === card.name)
+      // As the game's save menu numbers it, and its save point name as its load menu shows it
+      const slot = SLOTS.indexOf(save)
+      const label = slot < 0 ? save : t('Slot {n} ({save})', { n: slot + 1, save })
+      let point = ''
+      try {
+        if (!empty) point = readName(load(card ? openFile(card.raw, save).vms : vms))
+      } catch {}
+      const text = empty
+        ? t('{save}: empty', { save: label })
+        : point
+          ? t('{save}: {point}', { save: label, point })
+          : label
+      item.append(
+        Object.assign(document.createElement('span'), {
+          className: 'change-value',
+          textContent: text,
+        }),
+      )
+      // The open save says so where the others have Edit (style.css .card-open lines it up with the buttons)
+      if (current)
+        item.append(Object.assign(document.createElement('span'), { className: 'card-open', textContent: t('(open)') }))
+      else if (!empty)
+        item.append(
+          button(t('Edit'), t('Edit {save}', { save }), () =>
+            open(new File([card.raw], fileName), { local, pick: save, replaced: original?.replaced }),
+          ),
+        )
+      // The card's copy, as a .VMS: what this editor opens, and what the VMU window can put back in a slot.
+      // ponytail: the open save's edits aren't in it; the toolbar's Download has them
+      if (card && !empty)
+        item.append(
+          button(
+            t('Download'),
+            t('Download {save}', { save }),
+            () => {
+              const a = document.createElement('a')
+              a.href = URL.createObjectURL(new Blob([new Uint8Array(extract(card.raw, save))]))
+              a.download = `${save}.VMS`
+              a.click()
+              URL.revokeObjectURL(a.href)
+            },
+            false,
+          ),
+        )
+      // What can go into the slot, behind its Replace (Set when empty): on a line of its own under it after the game's
+      // hand pointing up (style.css .card-into), one slot's at a time
+      const into = Object.assign(document.createElement('span'), {
+        className: 'card-into',
+        id: `card-into-${save}`,
+        hidden: true,
+      })
+      const arrow = document.createElement('i')
+      arrow.ariaHidden = 'true'
+      into.append(arrow)
+      const toggle = button(
+        empty ? t('Set') : t('Replace'),
+        empty ? t('Set {save}', { save }) : t('Replace {save}', { save }),
+        () => {
+          const show = into.hidden
+          for (const other of cardList.querySelectorAll<HTMLElement>('.card-into')) other.hidden = true
+          for (const other of cardList.querySelectorAll('[aria-controls^="card-into-"]'))
+            other.setAttribute('aria-expanded', 'false')
+          into.hidden = !show
+          toggle.setAttribute('aria-expanded', String(show))
+          showCardArrows()
+        },
+        false,
+      )
+      toggle.setAttribute('aria-expanded', 'false')
+      toggle.setAttribute('aria-controls', into.id)
+      item.append(toggle, into)
+      if (bundledSaves.length)
+        into.append(
+          button(
+            t('Example save'),
+            empty ? t('Put an example save in {save}', { save }) : t('Replace {save} with an example save', { save }),
+            () => {
+              openSaves()
+              replacing = save
+              savesReplacing.textContent = empty
+                ? t('Pick the save to put in {save}', { save })
+                : t('Pick the save to put in place of {save}', { save })
+              savesReplacing.hidden = false
+            },
+            // The Saves window opens over this one, which then shows the slot's new save, as after File
+            false,
+          ),
+        )
+      into.append(
+        button(
+          t('File'),
+          empty ? t('Put a file in {save}', { save }) : t('Replace {save} with a file', { save }),
+          () => {
+            cardFile.dataset.target = save
+            cardFile.value = ''
+            cardFile.click()
+          },
+          false,
+        ),
+      )
+      return item
+    }),
+  )
+  // Already open after a replacement (File and Example save keep the window open): just its list redrawn
+  if (!cardDialog.open) cardDialog.showModal()
+  showCardArrows()
+}
+cardButton.addEventListener('click', openCard)
+cardPick.addEventListener('click', openCard)
+cardFile.addEventListener('change', () => {
+  const file = cardFile.files?.[0]
+  if (file && cardFile.dataset.target) replaceSave(cardFile.dataset.target, file)
+})
 // "Search story", under "Allow dangerous edits": any point the scripts set, in order (searchPicker).
 // ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
 const storyDialog = byId<HTMLDialogElement>('story-dialog')
@@ -1036,28 +1385,46 @@ function showIcon(view?: DataView) {
 }
 
 // The opened file's VMS, and how to pack the edit back into the same kind of file (file.ts)
-let original: (Opened & { name: string; local?: true }) | undefined
+// replaced: a save on it was replaced (the VMU window), so it differs from the file even with no field changed
+let original: (Opened & { name: string; local?: true; replaced?: boolean }) | undefined
 
-async function open(file: File, local?: true) {
+// local: from the SAVES folder. pick: which save on a VMU image. replaced: the file is the card as the VMU window left
+// it, so only field edits ask before they're dropped. Returns whether the file loaded
+type OpenOptions = { local?: true; pick?: string; replaced?: boolean }
+async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
+  const fieldsChanged = [nameInput, ...inputs].some((input) => input.value !== input.defaultValue)
   if (
-    unsaved &&
+    (replaced ? fieldsChanged : unsaved) &&
     !confirm(t("Discard your changes to {file}? They haven't been downloaded.", { file: original?.name ?? '' }))
   ) {
     fileInput.value = ''
-    return
+    return false
   }
   try {
-    const opened = openFile(new Uint8Array(await file.arrayBuffer()))
+    const opened = openFile(new Uint8Array(await file.arrayBuffer()), pick)
+    // A VMU image may hold several saves: nothing shows until one is picked in its VMU window (Pick a save reopens it)
+    picking = !!opened.card && !pick
+    cardPick.hidden = !picking
+    if (picking) {
+      // So the fields left from the last save count as unchanged (replaceSave asks before discarding changes)
+      for (const input of [nameInput, ...inputs]) input.value = input.defaultValue
+      original = { ...opened, name: file.name, local }
+      unsaved = false
+      showIcon()
+      form.hidden = true
+      status.textContent = t('Pick a save on {file}', { file: file.name })
+      openCard()
+      return true
+    }
     const view = load(opened.vms)
     // defaultValue is what the file had, so the form can tell when something differs from it
     FIELDS.forEach((f, i) => {
       inputs[i].defaultValue = inputs[i].value = String(read(view, f))
     })
     nameInput.defaultValue = nameInput.value = readName(view)
+    original = { ...opened, name: file.name, local, replaced }
     refreshAll()
-    unsaved = false
-    showChanges()
-    original = { ...opened, name: file.name, local }
+    unsaved = showChanges()
     // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
     downloadButton.replaceChildren(
       ...[...(local ? t('Save to the SAVES folder') : t('Download edited save'))].map((c, i) => {
@@ -1073,12 +1440,19 @@ async function open(file: File, local?: true) {
     if (!local) status.textContent += t('. Keep a copy of the original: the download has the same name')
     if (!crcMatches(view))
       status.textContent += t(". Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it")
+    // A Dreamcast save has the VMU window, which opens by itself for a fresh VMU image: it may hold several
+    cardButton.hidden = isPc(view)
+    return true
   } catch (e) {
     showIcon()
     form.hidden = true
+    cardPick.hidden = true
     status.textContent = e instanceof Error ? e.message : String(e)
-  } // Where saves live, until one is open
-  byId('help').hidden = !form.hidden
+    return false
+  } finally {
+    // Where saves live, until one is open
+    byId('help').hidden = !form.hidden
+  }
 }
 
 // What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
@@ -1101,8 +1475,10 @@ function showChanges() {
     const reset = group.querySelector<HTMLButtonElement>('.window-reset')
     if (reset) reset.hidden = !group.classList.contains('changed')
   }
-  downloadButton.classList.toggle('changed', changed.size > 0)
-  downloadButton.toggleAttribute('data-own-text', changed.size > 0)
+  showRecover()
+  const pending = changed.size > 0 || !!original?.replaced
+  downloadButton.classList.toggle('changed', pending)
+  downloadButton.toggleAttribute('data-own-text', pending)
   resetButton.disabled = changed.size === 0
   changesButton.hidden = changedInputs.length === 0
   changesButton.textContent = t('Changes ({n})', { n: changedInputs.length })
@@ -1135,7 +1511,7 @@ function showChanges() {
     showChangesArrows()
   }
   showIssues()
-  return changed.size > 0
+  return pending
 }
 function showIssues() {
   const invalid = [...form.querySelectorAll<HTMLInputElement>(':invalid')].filter((input) => input.willValidate)
@@ -1250,7 +1626,7 @@ if (import.meta.env.DEV) {
       loading.ariaHidden = 'true'
       button.append(loading)
       button.addEventListener('click', async () =>
-        open(new File([await (await fetch(url(name))).arrayBuffer()], name), true),
+        open(new File([await (await fetch(url(name))).arrayBuffer()], name), { local: true }),
       )
       list.append(button)
       return loading
@@ -1277,6 +1653,7 @@ async function saveLocal(name: string, bytes: Uint8Array<ArrayBuffer>) {
   const { path, backup } = await res.json()
   // The file now holds what the form shows, so nothing differs from it any more
   for (const input of [nameInput, ...inputs]) input.defaultValue = input.value
+  if (original) original.replaced = false
   unsaved = showChanges()
   status.textContent = t('Saved over {path} (the original is in {backup})', { path, backup })
 }

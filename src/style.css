@@ -14,6 +14,12 @@
 
 :root {
   color-scheme: dark;
+  /* The game's selection bar, green fading to blue: every hover and focus uses this. border-box, so on a button with a
+     see-through border it covers the border too; sized to the padding box it would repeat there as green and blue
+     strips at the top and bottom */
+  --selection-bar: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  /* The menus' white text, as the game draws it (205 grey on its frames; reference/, scripts/compare-shots.ts) */
+  --text: #cdcdcd;
   /* ponytail: the font is pixel squares on a 24px grid, so sizes stay at 24px to keep it crisp */
   font:
     24px / 1.25 Grandia,
@@ -63,6 +69,12 @@ textarea {
   font: inherit;
 }
 
+/* Nor the window's text shadow: the browser's own button style sets none, which only shows with "Pixel-perfect text"
+   off (the canvas draws --text-shadow itself) */
+button {
+  text-shadow: inherit;
+}
+
 /* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
    game's is (fixed), drifting up and left in every look but reduce-motion (main.ts) */
 body {
@@ -70,7 +82,7 @@ body {
   background: #4d4c8c url("/ui/window.png") fixed;
   image-rendering: pixelated;
   animation: page-drift 8s steps(256) infinite paused;
-  color: #b8b8b8;
+  color: var(--text);
 }
 
 main {
@@ -181,7 +193,8 @@ form:not([hidden]) {
   border-top: 2px solid #8890c0;
 }
 
-#changes-list {
+#changes-list,
+#card-list {
   padding: 0;
   list-style: none;
 }
@@ -201,7 +214,7 @@ legend {
   border-bottom: 12px solid transparent;
   border-image: url("/ui/tube.png") 0 0 12 / 0 0 12px repeat;
   /* White, as the game's window titles */
-  color: #b8b8b8;
+  color: var(--text);
 }
 
 fieldset label {
@@ -210,10 +223,18 @@ fieldset label {
   justify-content: space-between;
   align-items: center;
   gap: 1em;
+  /* 26px a row, as the game's item list (its status screen packs 24): no space between, the number's box sized to it
+     (.spin input) */
+  line-height: 26px;
   /* Out past the text into the window's padding, so the selection bar (below) reaches a little beyond it, as the
      game's does; the padding puts the text back where it was */
-  margin: 2px -0.25em;
+  margin: 0 -0.25em;
   padding: 0 0.25em;
+}
+
+/* A row with a text box (the save point name, X, Y and Z) is the box's height: a little apart, so boxes don't touch */
+fieldset label:has(> input) {
+  margin-block: 2px;
 }
 
 #story-row {
@@ -237,8 +258,17 @@ fieldset label {
   image-rendering: pixelated;
 }
 
+.item-icon.saves-icon {
+  background: url("/ui/saves.png");
+}
+
 fieldset label:has(.item-icon) {
   justify-content: flex-start;
+}
+
+/* The icon right against the item's name, as the item menu draws it: its margin takes back the row's whole gap */
+fieldset label > .item-icon {
+  margin-right: -1em;
 }
 
 fieldset label[hidden] {
@@ -253,7 +283,7 @@ fieldset input {
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
   background: #0008;
-  color: #b8b8b8;
+  color: var(--text);
   border: 2px solid #8890c0;
   --text-shadow: none;
   text-shadow: none;
@@ -311,14 +341,15 @@ input[data-digits]::selection {
    23px cells */
 .digits {
   position: absolute;
-  right: calc(2px + 1.5em + 4px);
+  right: calc(2px + 1.5em + 4px + var(--unit, 0px));
   top: calc(50% - 12px);
   display: flex;
   pointer-events: none;
 }
 
 .digits i,
-.slash i {
+.slash i,
+.money-digits i {
   width: 12px;
   height: 23px;
   background: url("/ui/digits.png") calc(var(--cell) * -12px) 0;
@@ -338,6 +369,11 @@ input[data-digits]::selection {
   background-image: url("/ui/star-max.png");
 }
 
+/* An item count's empty tens (main.ts digitSprites): a digit's width, nothing drawn */
+.digits .blank {
+  background: none;
+}
+
 .digits .none {
   filter: brightness(1.25);
 }
@@ -352,6 +388,30 @@ input[data-stars] ~ .digits {
 .pair {
   display: inline-flex;
   align-items: center;
+}
+
+/* HP, MP and SP as the status screen draws them (main.ts): its art in place of the text, which stays for copying and
+   screen readers at size 0, so bitmapText.ts draws nothing for it */
+.stat {
+  height: 18px;
+  font-size: 0;
+  background: no-repeat;
+  image-rendering: pixelated;
+}
+
+.stat-hp {
+  width: 28px;
+  background-image: url("/ui/stat-hp.png");
+}
+
+.stat-mp {
+  width: 32px;
+  background-image: url("/ui/stat-mp.png");
+}
+
+.stat-sp {
+  width: 25px;
+  background-image: url("/ui/stat-sp.png");
 }
 
 /* That slash: the digits' in place of the text, which stays for copying at size 0 (so bitmapText.ts draws nothing for
@@ -440,6 +500,8 @@ legend[data-face="mareg"] {
 /* Every action button: the game's dark fill, and its selection bar when pointed at or focused (below). List rows
    (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
 form button,
+#card-pick,
+#saves,
 #info,
 #look,
 #language,
@@ -447,7 +509,7 @@ form button,
 .change-reset {
   padding: 0.25em;
   background: var(--button-fill);
-  color: #b8b8b8;
+  color: var(--text);
   border: 3px solid var(--button-border);
   cursor: pointer;
 }
@@ -506,6 +568,50 @@ button.issue-entry {
   overflow-wrap: anywhere;
 }
 
+/* The VMU window (main.ts): the save takes the room, its buttons pack at the right */
+#card-list .change-value {
+  flex: 1;
+}
+
+/* A slot's Example save and File: what goes into it, so on a line of their own under it, after the game's hand
+   (hand-up.png, from the title screen's sheet) pointing up at the slot, bobbing as the pickers' scroll arrows do */
+#card-list .change-entry {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.card-into {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.5em;
+  padding-left: 1em;
+}
+
+.card-into[hidden] {
+  display: none;
+}
+
+.card-into i {
+  width: 17px;
+  height: 22px;
+  background: url("/ui/hand-up.png");
+  --bob: -6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-look="reduce-motion"]) .card-into i {
+    animation: scroll-arrow-bob 0.4s linear infinite alternate;
+  }
+}
+
+.card-open {
+  flex: none;
+  /* As a button.change-reset's text sits: its padding and (see-through) border */
+  padding: 0.125em 0.25em;
+  border: 3px solid transparent;
+}
+
 button.change-reset {
   flex: none;
   padding-block: 0.125em;
@@ -514,8 +620,7 @@ button.change-reset {
 /* Any button pointed at: the game's selection bar (the pickers' and the file button's own rules do the same) */
 button:not(:disabled):hover,
 button:not(:disabled):focus-visible {
-  /* Over the border too: sized to the padding box, it would repeat into the see-through border as a green strip */
-  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  background: var(--selection-bar);
 }
 
 #reset:disabled {
@@ -556,7 +661,7 @@ fieldset.changed > legend {
 fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hover)),
 .slot-row:hover:not(:has(button:hover)),
 .option:hover {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 /* A number pointed at: the bar behind its digits only, not the whole input box (sized for the field's largest value).
@@ -565,7 +670,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
 .spin:hover > input:not([readonly], [data-stars], :focus, :has(~ .spin-step:hover)) ~ .digits {
   margin: -4px -3px;
   padding: 4px 3px;
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 .option input {
@@ -590,8 +695,11 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   min-width: 0;
   flex-shrink: 1;
   /* Room for the two buttons and a gap before them, on top of fieldset input's width (inputs size their content box) */
-  padding-right: calc(1.5em + 4px);
+  padding-right: calc(1.5em + 4px + var(--unit, 0px));
   appearance: textfield;
+  /* The row's 26px with its 2px border (fieldset label); its width is worked out as content, so the box stays that */
+  height: 22px;
+  padding-block: 0;
 }
 
 .spin input::-webkit-inner-spin-button,
@@ -631,7 +739,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
 /* The game's selection bar while pointed at or pressed */
 .spin-step:hover,
 .spin-step:active {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 /* Not while the input can't be stepped: Remaining EXP worked out from EXP, or a book or egg showing as a checkbox */
@@ -644,6 +752,16 @@ input[hidden] ~ .spin-step {
    they line up with the numbers above, taken out of its width so the row still fits beside the label */
 .spin input[readonly] {
   width: calc(var(--digits, 8) * 1ch + 0.75em - 1.5em - 2px);
+}
+
+/* Money: its SC, MC or G (main.ts) between the amount and the - +: --unit is its width, which the input makes room for
+   and the digits move left by (.spin input, .digits) */
+.spin:has(> .money) {
+  --unit: 24px;
+}
+
+.spin:has(> .money-g) {
+  --unit: 18px;
 }
 
 /* A book or egg showing as a checkbox: nothing left in the wrapper, so no gap for it either */
@@ -702,24 +820,24 @@ fieldset label .row-open ~ .spin {
   margin: 0 0 0 auto;
 }
 
-:is(#look-list, #language-list) {
+:is(#look-list, #look-options, #language-list) {
   display: grid;
   gap: 0.25em;
   margin-bottom: 0.5em;
 }
 
-#look-list small {
+:is(#look-list, #look-options) small {
   display: block;
   font: inherit;
   color: #b8c0e8;
 }
 
 /* A long note would otherwise squeeze the radio */
-:is(#look-list, #language-list) input {
+:is(#look-list, #look-options, #language-list) input {
   flex: none;
 }
 
-:is(#look-list, #language-list) .option:has(:checked) {
+:is(#look-list, #look-options, #language-list) .option:has(:checked) {
   color: #f8d850;
 }
 
@@ -770,7 +888,7 @@ html.bitmap-text * {
   /* Over the dark backdrop, not the page: opaque, in the colours the see-through windows come out as */
   background: linear-gradient(#262668, #2a4a6a) padding-box;
   width: min(44rem, 92vw);
-  color: #b8b8b8;
+  color: var(--text);
   -webkit-text-fill-color: currentcolor;
 }
 
@@ -791,7 +909,7 @@ dialog.picker * {
   max-width: min(24em, 90vw);
   margin: 0;
   background: linear-gradient(#262668, #2a4a6a) padding-box;
-  color: #b8b8b8;
+  color: var(--text);
   -webkit-text-fill-color: currentcolor;
   text-shadow: var(--text-shadow);
   pointer-events: none;
@@ -802,7 +920,7 @@ dialog.picker * {
   width: 100%;
   font: inherit;
   background: #0008;
-  color: #b8b8b8;
+  color: var(--text);
   border: 2px solid #8890c0;
   text-shadow: none;
 }
@@ -891,7 +1009,7 @@ dialog.picker * {
 /* The game's selection bar: green fading to blue, opaque */
 .picker-list button:not(.spin-step):hover,
 .picker-list button:focus-visible {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 /* Where picking a room puts you (main.ts): the game's VMU for a save point, its figure on a pad for an entrance.
@@ -936,7 +1054,7 @@ dialog.picker * {
   border-bottom: 12px solid transparent;
   border-image: url("/ui/tube.png") 0 0 12 / 0 0 12px repeat;
   font: inherit;
-  color: #b8b8b8;
+  color: var(--text);
 }
 
 /* Equipment: the six slots, picked one at a time, over the list of what can go in it */
@@ -960,7 +1078,7 @@ dialog.picker * {
 
 #equip-slots button:hover,
 #equip-slots button[aria-pressed="true"] {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }
 
 #equip-list {
@@ -978,6 +1096,125 @@ dialog.picker * {
   padding-left: 1em;
   font: inherit;
   color: #b8c0e8;
+}
+
+/* The Saves window (main.ts): a search picker whose rows line up under a header. More info (#saves-dialog.more) adds
+   a second line to each: the battle meter's heads (party-icons.png, 26px cells at their own size), the location and
+   the money */
+#saves-dialog {
+  width: min(48rem, 92vw);
+}
+
+.saves-tools {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+#saves-dialog .saves-tools .option {
+  flex: none;
+}
+
+/* Shorter than the other pickers' lists: the note, search and header above it take room too */
+#saves-list {
+  height: 50vh;
+}
+
+.saves-row,
+#saves-list button.saves-row {
+  display: grid;
+  grid-template-columns: 1fr 6em 3em;
+  gap: 0 1em;
+  /* The list is a fixed-height flex column: rows would shrink into each other instead of scrolling */
+  flex: none;
+  padding: 0 0.25em;
+}
+
+/* A row the search filtered out: the display above would show it */
+#saves-list button.saves-row[hidden] {
+  display: none;
+}
+
+.saves-row > :not(:first-child, .saves-more) {
+  text-align: right;
+}
+
+.saves-head {
+  color: #f8d848;
+}
+
+.saves-more {
+  display: none;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.25em 1em;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+  color: #b8c0e8;
+}
+
+#saves-dialog.more .saves-more {
+  display: flex;
+}
+
+/* An amount in the game's digits, its G, SC or MC against the last one and on the same bottom line, as the Power Up
+   menu draws money (main.ts money). Its text is for screen readers only */
+.money-amount {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.money-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.money-digits {
+  display: flex;
+}
+
+/* G, SC and MC as the battle results draw them, after the amount */
+.money {
+  display: inline-block;
+  height: 24px;
+  vertical-align: middle;
+  background: no-repeat;
+  image-rendering: pixelated;
+}
+
+.money-g {
+  width: 18px;
+  background-image: url("/ui/money-g.png");
+}
+
+.money-sc {
+  width: 24px;
+  background-image: url("/ui/money-sc.png");
+}
+
+.money-mc {
+  width: 24px;
+  background-image: url("/ui/money-mc.png");
+}
+
+/* A Currency amount's (main.ts), between its digits and the - + (.spin:has(> .money)) */
+.spin > .money {
+  position: absolute;
+  right: calc(2px + 1.5em + 4px);
+  top: calc(50% - 12px);
+  pointer-events: none;
+}
+
+.party-icon {
+  width: 26px;
+  height: 26px;
+  margin-right: -0.75em;
+  background: url("/ui/party-icons.png") calc(var(--i) * -26px) 0;
+  image-rendering: pixelated;
 }
 
 /* The character window's Equipment button shows what is equipped: the window's width, icons side by side (without
@@ -1011,7 +1248,7 @@ dialog.picker * {
   margin-top: 0;
 }
 
-/* A window's Reset and Max! (main.ts), at the right of its title bar and centred on it: a 30px line, or the 48px
+/* A window's Reset, Recover and Max! (main.ts), at the right of its title bar and centred on it: a 30px line, or the 48px
    portrait's */
 .window-actions {
   position: absolute;
@@ -1030,8 +1267,32 @@ dialog.picker * {
   line-height: 1;
 }
 
+/* A character's, in its 48px bar after the portrait and the drawn name (legend[data-face]): Reset and Max! on one
+   line, Recover under them, so the three never run over the name, even on a phone */
 fieldset:has(> legend[data-face]) > .window-actions {
   height: 48px;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: end;
+  align-content: center;
+}
+
+/* Two rows of boxed buttons (borders look: 3px each side) in 48px: 18px lines, the pixel font's letters still clear */
+fieldset:has(> legend[data-face]) > .window-actions > .picker-open {
+  line-height: 18px;
+}
+
+fieldset:has(> legend[data-face]) > .window-actions > .window-reset {
+  grid-area: 1 / 1;
+}
+
+fieldset:has(> legend[data-face]) > .window-actions > :last-child {
+  grid-area: 1 / 2;
+}
+
+fieldset:has(> legend[data-face]) > .window-actions > .window-recover {
+  grid-area: 2 / 1 / 3 / 3;
+  justify-self: end;
 }
 
 /* .picker-open's display would show Reset while hidden */
@@ -1067,7 +1328,7 @@ fieldset:has(> legend[data-face]) > .window-actions {
 #slots-list select,
 #slots-list input {
   font: inherit;
-  color: #b8b8b8;
+  color: var(--text);
   background: #0008;
   border: 2px solid #8890c0;
   text-shadow: none;
@@ -1147,7 +1408,7 @@ html[data-keys] #slots-list .spin input:focus {
 
 #corner button:hover,
 #corner button:focus-visible {
-  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  background: var(--selection-bar);
 }
 
 .equip-open .item-icon:first-of-type {
@@ -1168,13 +1429,13 @@ html[data-keys] #slots-list .spin input:focus {
   margin-right: 0.5em;
   padding: 0.25em;
   background: var(--button-fill);
-  color: #b8b8b8;
+  color: var(--text);
   border: 3px solid var(--button-border);
   cursor: pointer;
 }
 
 #file::file-selector-button:hover {
-  background: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  background: var(--selection-bar);
 }
 
 #local-saves button {
@@ -1211,5 +1472,5 @@ html[data-keys] #slots-list .spin input:focus {
 
 #local-saves button:hover,
 #local-saves button:focus-visible {
-  background: linear-gradient(#1b7e3f, #1b5c80);
+  background: var(--selection-bar);
 }

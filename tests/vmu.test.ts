@@ -1,6 +1,8 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { extract, importDci, list, replace } from '../src/vmu'
-import { emptyVmu } from './fixture'
+import { swapWords } from '../src/save'
+import { addFile, extract, freeBlocks, importDci, list, replace } from '../src/vmu'
+import { emptyVmu, vms } from './fixture'
 
 // emptyVmu plus file GRANDIA2 in blocks 10 -> 3 (not contiguous)
 function image() {
@@ -47,4 +49,40 @@ it('imports a .dci: new directory entry, top-down blocks, 4-byte words un-revers
   const vmi = new Uint8Array(108)
   vmi.set(new TextEncoder().encode('GRNDIA2A'), 0x50)
   expect(() => importDci(img, vmi)).toThrow(/GRNDIA2A\.VMS/)
+})
+
+it('adds a file as the BIOS would: from the top of free space down, with its directory entry and time in BCD', () => {
+  const img = emptyVmu()
+  expect(freeBlocks(img)).toBe(200)
+  addFile(img, 'GRANDIA2_009', vms(), new Date(2026, 11, 19, 9, 22, 4))
+  expect(list(img)).toEqual([{ name: 'GRANDIA2_009', firstBlock: 199, blocks: 9 }])
+  expect(freeBlocks(img)).toBe(191)
+  expect(extract(img, 'GRANDIA2_009')).toEqual(vms())
+  const entry = img.subarray(253 * 512, 253 * 512 + 32)
+  // Saturday: weekday 5, counting from Monday
+  expect([...entry.subarray(0x10, 0x18)]).toEqual([0x20, 0x26, 0x12, 0x19, 0x09, 0x22, 0x04, 0x05])
+  expect(() => addFile(img, 'GRANDIA2_009', vms())).toThrow(/already/)
+})
+
+// A card the game saved a new save to (slot 10, GRANDIA2_009) and the same card just before (gitignored dump/, so
+// only where it is): adding that save's file with the game's directory entry rebuilds the game's card exactly
+const before = 'dump/vmu_save_A1.bin'
+const after = 'dump/vmu_save_A1.bin_112-200blocks-save-in-slot-10'
+it.skipIf(!existsSync(before) || !existsSync(after))('adds a file exactly as the game did', () => {
+  const game = new Uint8Array(readFileSync(after))
+  const img = new Uint8Array(readFileSync(before))
+  const entry = list(game).find((e) => e.name === 'GRANDIA2_009')
+  expect(entry).toBeDefined()
+  const at = game.findIndex((_, i) => i % 32 === 0 && i >= 241 * 512 && game[i] === 0x33 && game[i + 15] === 0x39)
+  const file = extract(game, 'GRANDIA2_009')
+  const dci = new Uint8Array(32 + file.length)
+  dci.set(game.subarray(at, at + 32))
+  dci.set(swapWords(file), 32)
+  importDci(img, dci)
+  expect(img).toEqual(game)
+  // and addFile writes the same entry, given the game's time
+  const ours = new Uint8Array(readFileSync(before))
+  addFile(ours, 'GRANDIA2_009', file, new Date(2026, 11, 19, 9, 22, 4))
+  expect(ours).toEqual(game)
+  expect(freeBlocks(game)).toBe(112) // as the game's save menu said: 112/200 blocks
 })

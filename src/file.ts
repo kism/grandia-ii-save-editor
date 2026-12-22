@@ -3,19 +3,28 @@
 // load() in save.ts then checks the VMS itself.
 import { DCI_HEADER, isDci, swapWords } from './save.ts'
 import { t } from './strings.ts'
-import { BLOCK, extract, list, replace, VMU_SIZE } from './vmu.ts'
+import { BLOCK, extract, freeBlocks, list, replace, VMU_SIZE } from './vmu.ts'
 
 export type Opened = {
   vms: Uint8Array<ArrayBuffer>
   // What to say in the status line, e.g. "GRANDIA2_000 from the VMU image"
   source?: string
   pack: (vms: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>
+  // A VMU image: the card as opened, the names of the Grandia II saves on it and of the slots a new one could take
+  // (main.ts's VMU window), and which save this is
+  card?: { raw: Uint8Array<ArrayBuffer>; saves: string[]; empty: string[]; name: string }
 }
+
+// The game's save slots 1-10 are files GRANDIA2_000 to GRANDIA2_009 ("%s%03d" in /BIN/GR2TITLE.BIN and FIELD.BIN, which
+// try 0-9 in turn); any of them can be missing. Each save takes 9 blocks
+export const SLOTS = Array.from({ length: 10 }, (_, i) => `GRANDIA2_${String(i).padStart(3, '0')}`)
+const SAVE_BLOCKS = 9
 
 const isGrandia = (name: string) => name.startsWith('GRANDIA2')
 const dciName = (bytes: Uint8Array) => String.fromCharCode(...bytes.subarray(4, 16)).replace(/[\0 ]+$/, '')
 
-export function openFile(raw: Uint8Array<ArrayBuffer>): Opened {
+// pick: which Grandia II save on a VMU image (else the first)
+export function openFile(raw: Uint8Array<ArrayBuffer>, pick?: string): Opened {
   // A .VMI is only the 108-byte description that VMU Explorer keeps beside the .VMS
   if (raw.length === 108)
     throw new Error(t("That's the .VMI file, which only describes a save. Drop the .VMS file next to it instead"))
@@ -30,10 +39,16 @@ export function openFile(raw: Uint8Array<ArrayBuffer>): Opened {
           : t('This VMU image has no Grandia II save on it'),
       )
     }
-    // ponytail: the first Grandia save on the card; a picker if people keep several on one card
-    const { name } = saves[0]
-    const more = saves.length > 1 ? `, the first of ${saves.length} Grandia II saves on it` : ''
+    const name = pick ?? saves[0].name
+    if (!saves.some((e) => e.name === name)) throw new Error(t('No save called {name} on this VMU', { name }))
+    const more = saves.length > 1 && !pick ? `, the first of ${saves.length} Grandia II saves on it` : ''
     return {
+      card: {
+        raw,
+        saves: saves.map((e) => e.name),
+        empty: freeBlocks(raw) < SAVE_BLOCKS ? [] : SLOTS.filter((slot) => !saves.some((e) => e.name === slot)),
+        name,
+      },
       vms: new Uint8Array(extract(raw, name)),
       source: `${name} from the VMU image${more}`,
       pack: (vms) => {

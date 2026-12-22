@@ -22,6 +22,10 @@ pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves the las
 pnpm e2e -g 'Equipment'  # a single e2e test by name
 scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
 node scripts/watch-save.ts <save>  # copy each new version of a save into gitignored save-history/ while playing
+node scripts/diff-saves.ts save-history/  # what changed between consecutive saves (or <a> <b>); unlabelled bytes are unknown
+                         # a <save>.md beside a save (what happened in play, what it explains) prints with its diff
+uv run scripts/menu-matte.py A.png B.png OUT.png  # a game menu without the scene behind it, from two screenshots (see its help)
+node scripts/compare-shots.ts [name]  # with pnpm dev running: a reference/ screenshot crop beside the editor's counterpart, zoomed, into gitignored compare/
 ```
 
 First Playwright run: `pnpm exec playwright install chromium`.
@@ -34,7 +38,7 @@ git checkout public/ui/Grandia24*.json public/ui/grandia*.woff2   # rewritten ev
 pnpm format
 ```
 
-The first argument is the Dreamcast disc (`public/ui/`, favicons, `src/items.json`, `maps.json`, `magic.json`,
+The first argument is the Dreamcast disc (`public/ui/`, the battle meter's heads in `party-icons.png`, favicons, `src/items.json`, `maps.json`, `magic.json`,
 `skills.json`, `abilities.json`). The second, the PC install, adds what comes from its uncompressed map scripts
 (`room-names.json`, `save-points.json`, `entrances.json`, `story.json`), the font's French, German and Japanese
 glyphs (`Grandia24-ja.*`, `grandia-ja.woff2`), and from its `content/data/text/<lang>/strings.txt` the game's text in
@@ -64,7 +68,13 @@ hunting for new art.
 
 `openFile` turns whatever was dropped into the VMS inside plus a `pack()` that puts an edited copy back into the same
 kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS word-swapped), or a 128 KB VMU image
-(edits the first `GRANDIA2*` file). A `.VMI` is pointed at its `.VMS`. `scripts/vmu.ts` is a CLI over `vmu.ts`.
+(the `GRANDIA2*` file `pick` names, else the first; `card` lists them all, and `empty`, the game's free slots). The
+game's 10 save slots are files `GRANDIA2_000`-`GRANDIA2_009` (`SLOTS`; `"%s%03d"` in `/BIN/GR2TITLE.BIN`, which tries
+0-9), any of them may be missing, and each is 9 blocks. `addFile` (`vmu.ts`) writes a new one as the game does: blocks
+from the top of free space down and a directory entry with the time in BCD, checked byte for byte against a card the
+game saved to (`tests/vmu.test.ts`, with the gitignored `dump/` cards). A `.VMI` is pointed at its `.VMS`.
+`scripts/vmu.ts` is a CLI over `vmu.ts`. `replaceData` (`save.ts`) puts another save's game data, PC or Dreamcast, under
+a Dreamcast save's header and icon.
 
 ### `src/main.ts`: the UI
 
@@ -80,23 +90,38 @@ kind of file: a `.VMS` as is, a `.dci` (32-byte directory entry, then the VMS wo
   reappears only if its value is invalid, so the browser's validation can point at it.
 - Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
   yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
-  (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
+  (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills), `#card-dialog` (VMU, in the
+  toolbar for a Dreamcast save, and opening by itself for a VMU image, which shows nothing until a save is picked there
+  (`picking`; `#card-pick` reopens it): each of the game's 10 slots on the card, to edit, download as a `.VMS`, or
+  (behind its Replace, or Set when empty, on a line under it after the game's hand pointing up, `.card-into`, one slot's at a time) to replace or fill from the Saves window or a file (an empty slot gets a new file, under the source's header if it's a
+  Dreamcast save, else under the card's first Grandia save's, for the icon); the card then reopens at it (after File or Example save, whose Saves window opens over it, the window stays open, its list redrawn; a failure closes it so the reason shows), `original.replaced` keeping Download lit). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
   hidden rows in Eggs and Books, where each row has its picker button.
 - Each window's title bar has, at the right, "Reset" (only while the window has changes; puts it back as loaded)
   and "Max!", which sets everything there to the game's limit (always `gameMax`, even with Game rules off) through
   `setInput`, so the level/EXP link and change marks follow. Only fields with a `gameMax` count, so the item windows
-  have none; it skips equipment, equipped skills and empty ability slots.
+  have none; it skips equipment, equipped skills and empty ability slots. A character's window also has "Recover" (only
+  while HP, MP or SP is below full): each to its stored max plus equipped Life Up, Magic Power or Special Power
+  (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
 - "Allow dangerous edits" (`#dangerous`, off by default) shows the Location and Story window (area, room, X/Y/Z,
   story) and unlocks "Game rules" (`#game-rules`). Unticking it puts those six back as loaded, so the hidden window
   can't hold a change, and ticks and locks Game rules again.
 - "Game rules" ticked means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again). Books
   and eggs 1, level 99, HP 9999, stats 999, skill slots 6, gold 9,999,999, coins 99,999, item counts 99 always (more crashes the game when selling).
-  A field whose limit is 1 becomes a checkbox over its hidden number input. Level, EXP and Remaining EXP move together
-  (`LEVEL_EXP`, the disc's table), and pickers offer only what the game allows,
+  A field whose limit is 1 becomes a checkbox over its hidden number input. Level, EXP, Remaining EXP and Skill Slots
+  move together (`LEVEL_EXP`, the disc's table; `skillSlotsFor`, one slot every 10 levels), current HP, MP and SP are read only (the window's Recover fills them), and pickers offer only what the game allows,
   their fixed slots as plain names, levels as stars stepped with - + only (no typing, `beforeinput`).
 - "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
-  shows (King Roan replaces him from his goodbye). "Show every item" shows the `extra` (non hand-picked) items. Both
+  shows (neither between his goodbye and King Roan's return). "Show every item" shows the `extra` (non hand-picked) items. Both
   re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.
+
+### Bundled saves
+
+`save-history/` (committed) ships with the site: `scripts/bundled-saves.ts` is a Vite plugin serving
+`virtual:bundled-saves`, each save as a hashed `?url` asset plus what the Saves window (top right, `#saves-dialog`)
+shows about it, read at build time with `save.ts` as plain numbers so the page words them in its language. A save
+that won't load fails the build. The window is a `searchPicker`; "More info" (remembered) adds each save's party
+(`metCharacters`, as `party-icons.png` heads), location and money (the game's digits with G, SC or MC against them,
+as its Power Up menu draws money; the number as hidden text for screen readers, shown in `boring`).
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
@@ -117,14 +142,24 @@ outside the game go in an `edited/` folder, which it skips):
   the position stays), `story.json` (the 388 story points: progress is one big-endian u16 at 0xEBC that the map scripts
   set with `09 08 00 <u16>` and test as ranges; each point with the rooms that set it and, for 144, the guide's words).
 - `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
+- `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
+  optional fights), one bit each from 0x1004, parsed once from `dump/other_steam_save_guide.txt`. The guide numbers
+  bits 1-8 from the high bit (bit n is `1 << (8 - n)`, checked against a playthrough). Only `scripts/diff-saves.ts`
+  uses it so far.
 
 Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
-`dump/internet_guides/other_steam_save_guide.txt`; release-era GameFAQs guides beside it). Known deviations from the guide: Tio's current
+`dump/other_steam_save_guide.txt`). Known deviations from the guide: Tio's current
 exp is 0x4CC (not 0x3CC), and each character's equipped skill books start at +0x4D (a byte later than it says). Open
 questions about the data, and things to try in game, are in TODO.md.
 
 ### Look: `src/style.css`, `src/bitmapText.ts`, `src/boring.css`
 
+- `reference/` holds Flycast screenshots of the game's menus (640x480 core frames, LFS). `scripts/compare-shots.ts`
+  puts a crop of one beside the editor's counterpart at the same scale, each lifted off its background by the two-shot
+  rule (the game's from a set of frames over the moving scene, dropping any brightened by RetroArch's screenshot flash, and specks under
+  `SPECK` pixels;
+  the editor's shot over black and over white), so only opaque parts show (`SHOTS`: frame set, crop box, how to open
+  the editor's part). The aim is a closer look, not 1:1.
 - The theme is built from the game's own art in `public/ui/` (window frame, stone fill, portraits via
   `legend[data-face]`, icons). The font is 24px pixel squares: keep text sizes at multiples of 24px.
 - `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays
@@ -153,9 +188,11 @@ questions about the data, and things to try in game, are in TODO.md.
   to the plainest: `faithful` (buttons are bare words, as the game draws them; the default), `borders` (fill and a 3px
   yellow border), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
   `--button-fill` and `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
-  game's green-to-blue selection bar on hover and keyboard focus. The background drift and the pickers' bobbing
+  game's green-to-blue selection bar on hover and keyboard focus: always `background: var(--selection-bar)`, never the
+  gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background drift and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
-- `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text. Any new layout
+- Under the looks, "Pixel-perfect text" (`#pixel-text`, remembered; off by default) turns `bitmapText.ts` on or off; the WOFF text shows without it.
+- `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text; an inline script in `index.html` keeps a boring load hidden until then, so the theme never flashes. Any new layout
   needs a rule in both sheets.
 
 ### Tests
