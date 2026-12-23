@@ -140,8 +140,18 @@ const fr: Record<string, string> = {
   Skills: 'Compétences',
 
   // Editor
-  '{stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so {stat} can be higher':
-    '{stat} actuels / max sans compétences : le jeu ajoute les compétences équipées (Vie +, Puissance magique...) au max, donc {stat} peut être plus élevé',
+  'Max is before equipped {skill}': 'Max sans compter {skill}',
+  'At 0, this character falls': 'À 0, ce personnage tombe',
+  'Spent on magic': 'Dépensés pour la magie',
+  'Spent on moves, refilled by hitting and being hit':
+    'Dépensés pour les actions, rechargés en portant et en recevant des coups',
+  'Rises with EXP. The stats below follow it, as in the game':
+    "Augmente avec l'EXP. Les statistiques ci-dessous suivent, comme dans le jeu",
+  'All the experience earned so far; it sets the level': "Toute l'expérience gagnée jusqu'ici ; elle fixe le niveau",
+  'Experience left to the next level': 'Expérience manquante avant le niveau suivant',
+  'How many skills can be equipped: one, and another every 10 levels, up to 6':
+    "Nombre de compétences équipables : une, puis une de plus tous les 10 niveaux, jusqu'à 6",
+  'Grandia II save files to download': 'Sauvegardes de Grandia II à télécharger',
   'Damage dealt by physical attacks': 'Dégâts des attaques physiques',
   'Defense: less damage taken from physical attacks': 'Défense : moins de dégâts subis par les attaques physiques',
   'How fast the icon moves along the IP bar in battle, so how often this character acts':

@@ -1,0 +1,1 @@
+Scenes only: the king in his office. Story 0x5E88. 0xEC8 0x00 -> 0x0A.

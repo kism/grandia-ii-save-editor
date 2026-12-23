@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-look="faithful">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grandia II Save Files for PC (Steam) and Dreamcast</title>
+    <meta
+      name="description"
+      content="Free Grandia II save files to download: %SAVES_COUNT% unedited saves from one playthrough, in story order, before bosses and at every new area. For the PC Anniversary Edition, and for Dreamcast through the save editor."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="canonical" href="https://grandia-ii.autist.network/saves" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Grandia II save files" />
+    <meta property="og:description" content="Unedited saves from one playthrough, in story order, to download or edit." />
+    <meta property="og:url" content="https://grandia-ii.autist.network/saves" />
+    <meta property="og:image" content="https://grandia-ii.autist.network/icon-512.png" />
+    <link rel="icon" type="image/png" href="%VITE_FAVICON%" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/saves-page.css" />
+  </head>
+  <body>
+    <main class="saves-page">
+      <p><a href="/">Grandia II save editor</a></p>
+      <h1>Grandia II save files</h1>
+      <p class="window"><strong>Spoilers:</strong> this page names places, bosses, story events and who is in the party.</p>
+      <p>
+        %SAVES_COUNT% saves from one playthrough of Grandia II Anniversary Edition on PC, just as the game wrote them, with
+        nothing edited. They run in story order from %SAVES_FIRST% to %SAVES_LAST%, and more are added as the playthrough
+        goes on. Download one, or open it in the save editor to change it first.
+      </p>
+      <h2>Saves by area</h2>
+      <!-- Which of the rows show is up to saves-page.css -->
+      <fieldset class="saves-show">
+        <legend>Show</legend>
+        <label class="option"><input type="radio" name="show" id="show-all" /> All saves (%SAVES_COUNT%)</label>
+        <label class="option"
+          ><input type="radio" name="show" id="show-first" /> First save of each area (%SAVES_AREAS%)</label
+        >
+        <label class="option"
+          ><input type="radio" name="show" id="show-important" checked /> Important saves: before bosses and at big moments
+          (%SAVES_IMPORTANT%)</label
+        >
+      </fieldset>
+      <!--saves:areas-->
+      <h2>How to use a Grandia II save file on PC (Steam)</h2>
+      <ol>
+        <li>Close the game.</li>
+        <li>
+          In Steam, right-click Grandia II Anniversary Edition, then Manage, then Browse local files, and open
+          <code>data</code>, then <code>saves</code>.
+        </li>
+        <li>
+          Copy your own saves somewhere safe. They are <code>GRANDIA2_000.VMS</code> to <code>GRANDIA2_009.VMS</code>, one
+          for each slot.
+        </li>
+        <li>
+          Put the downloaded file there, renamed to the slot you want, such as <code>GRANDIA2_009.VMS</code>. A file
+          already there with that name is that slot's save, and would be replaced.
+        </li>
+        <li>Start the game and load that slot.</li>
+      </ol>
+      <h2>How to use one on Dreamcast</h2>
+      <p>
+        These are PC saves, which the Dreamcast can't load as they are. The <a href="/">save editor</a> can put one into a
+        Dreamcast save: open your own <code>.VMS</code>, <code>.dci</code> or VMU image there, press VMU, then Replace, and
+        pick one of these from Example save. Keep a copy of your original: this has not been
+        tested in the Dreamcast game yet.
+      </p>
+    </main>
+  </body>
+</html>

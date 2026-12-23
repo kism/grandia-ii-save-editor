@@ -27,8 +27,9 @@ const read = (view: DataView, f: Field) =>
 const owner = new Map<number, Field>()
 for (const f of FIELDS) for (let i = 0; i < SIZE[f.type]; i++) owner.set(f.offset + i, f)
 
-// Pickups (chests and items lying about) and optional bosses, one bit each: Cofeiini's Steam guide "Dissecting Grandia 2
-// save data for editing", sections "Collected Items" and "Bosses". The guide numbers bits 1-8 from the high bit
+// Pickups (chests and items lying about) and bosses fought by walking up to them, one bit each: Cofeiini's Steam guide
+// "Dissecting Grandia 2 save data for editing", sections "Collected Items" and "Bosses". The guide numbers bits 1-8 from
+// the high bit
 const flagsAt = Map.groupBy(flags, (f) => f.offset)
 const PICKUPS = flags.filter((f) => f.kind === 'pickup')
 const collected = (view: DataView) => PICKUPS.filter((f) => view.getUint8(f.offset) & f.mask).length

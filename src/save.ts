@@ -1,6 +1,7 @@
 import startingTable from './abilities.json' with { type: 'json' }
 import entrances from './entrances.json' with { type: 'json' }
 import itemTable from './items.json' with { type: 'json' }
+import levelGains from './level-gains.json' with { type: 'json' }
 import magicTable from './magic.json' with { type: 'json' }
 import maps from './maps.json' with { type: 'json' }
 import roomNames from './room-names.json' with { type: 'json' }
@@ -180,6 +181,22 @@ export const remainingExp = (exp: number) => Math.max(0, (LEVEL_EXP[levelFor(exp
 // Skill slots come with level: one, and another every 10 levels, up to 6 (every save seen: 1 at 1-9, 2 at 10-19, 5 at
 // 46-47)
 export const skillSlotsFor = (level: number) => Math.min(6, 1 + Math.floor(level / 10))
+// The stats that grow with level, and what character n's (CHARACTERS order) are at a level from levels alone. The game
+// adds a fixed gain each level (level-gains.json, from the disc; every save-history character matches), so whatever a
+// save has beyond this came from Seeds or editing
+export const GROWING = [
+  'Max HP',
+  'Max MP',
+  'Max SP',
+  'Strength',
+  'Vitality',
+  'Agility',
+  'Speed',
+  'Magic',
+  'Mentality',
+] as const
+export const levelStats = (character: number, level: number) =>
+  GROWING.map((_, k) => levelGains[character].slice(0, level).reduce((sum, gains) => sum + gains[k], 0))
 // A character's level, exp and remaining exp agree with each other, as the game keeps them
 export const expAgrees = (level: number, exp: number, remaining: number) =>
   level === levelFor(exp) && remaining === remainingExp(exp)

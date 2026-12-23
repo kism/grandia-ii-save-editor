@@ -1,0 +1,3 @@
+# Previews (cloudflare.config.ts) stay out of search results, where they'd compete with the real site
+https://:preview.grandia-ii-save-editor-preview.autist.network/*
+  X-Robots-Tag: noindex

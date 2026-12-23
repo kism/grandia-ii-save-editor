@@ -396,6 +396,14 @@ def starting_abilities(disc: Disc) -> dict[str, list[list[int]]]:
     return {'moves': rows(e[3], 24, 7), 'magic': rows(e[2], 72, 10), 'skills': rows(e[5], 24, 9)}
 
 
+def level_gains(disc: Disc) -> list[list[list[int]]]:
+    """What each level gives each character, for src/level-gains.json: XLS_DATA entry 1 (TB_LVUP.BIN), 99 24-byte rows a
+    character, CHARACTERS order: total exp (u32), then as u16s what the level adds to max HP, MP and SP and the six
+    stats, in the save's order (level 1's row is what they start with), and to skill slots (left out here)."""
+    table = afs(disc.file('/WINDOW/XLS_DATA.AFS'))[1]
+    return [[list(struct.unpack_from('<9H', table, 24 * (99 * c + n) + 4)) for n in range(99)] for c in range(7)]
+
+
 def named_records(table: bytes, size: int, name: int, description: int) -> dict[str, dict]:
     """The named records of an XLS_DATA table: name (18 bytes) and description (40 bytes), space or null padded."""
     text = lambda b: re.sub(r'\s{2,}', '  ', b.replace(b'\0', b' ').decode('latin1')).strip()
@@ -670,6 +678,7 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     (out.parent.parent / 'src' / 'magic.json').write_text(json.dumps(magic(disc), indent=1) + '\n')
     (out.parent.parent / 'src' / 'skills.json').write_text(json.dumps(skills(disc), indent=1) + '\n')
     (out.parent.parent / 'src' / 'abilities.json').write_text(json.dumps(starting_abilities(disc)) + '\n')
+    (out.parent.parent / 'src' / 'level-gains.json').write_text(json.dumps(level_gains(disc)) + '\n')
 
 
 if __name__ == '__main__':

@@ -26,6 +26,8 @@ export const saveInfo = (bytes: Uint8Array) => {
     magic: read(view, field('Currency', 'Magic Coins')),
     area: read(view, field('Location', 'Area')),
     room: read(view, field('Location', 'Room')),
+    // Who is in the party now, a bit each in CHARACTERS order from 0x80 (TODO.md)
+    party: view.getUint8(0xfb4),
   }
 }
 

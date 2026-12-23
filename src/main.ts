@@ -21,12 +21,15 @@ import {
   type Field,
   formatFrames,
   fullStat,
+  GROWING,
+  ITEM_SAVE,
   ITEMS,
   icon,
   isPc,
   itemByRecord,
   LEVEL_EXP,
   levelFor,
+  levelStats,
   limit,
   load,
   metCharacters,
@@ -38,6 +41,7 @@ import {
   roomExists,
   roomName,
   roomPosition,
+  SKILL_BONUS,
   SKILLS,
   STORY,
   skillSlotsFor,
@@ -342,10 +346,9 @@ const inputs = FIELDS.map((f, i) => {
     refresh.push(() => {
       value.readOnly = gameRules.checked
     })
-    lastLabel.title = t(
-      '{stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so {stat} can be higher',
-      { stat: t(FIELDS[i - 1].name) },
-    )
+    // Under what the stat does, the one skill that raises it
+    const { skill } = SKILL_BONUS[FIELDS[i - 1].name as keyof typeof SKILL_BONUS]
+    lastLabel.title += `\n${t('Max is before equipped {skill}', { skill: t(SKILLS[skill].name) })}`
     return input
   }
   const label = document.createElement('label')
@@ -359,6 +362,13 @@ const inputs = FIELDS.map((f, i) => {
   }
   // What each stat does (dump/gamefaqs, AJoshua's Battle FAQ), as t() literals so tests/strings.test.ts sees them
   const tip = {
+    HP: t('At 0, this character falls'),
+    MP: t('Spent on magic'),
+    SP: t('Spent on moves, refilled by hitting and being hit'),
+    Level: t('Rises with EXP. The stats below follow it, as in the game'),
+    EXP: t('All the experience earned so far; it sets the level'),
+    'Remaining EXP': t('Experience left to the next level'),
+    'Skill Slots': t('How many skills can be equipped: one, and another every 10 levels, up to 6'),
     Strength: t('Damage dealt by physical attacks'),
     Vitality: t('Defense: less damage taken from physical attacks'),
     Agility: t('How fast the icon moves along the IP bar in battle, so how often this character acts'),
@@ -412,12 +422,19 @@ const inputs = FIELDS.map((f, i) => {
       const useBox = limit(f, gameRules.checked) === 1 && Number(input.value) <= 1
       box.hidden = !useBox
       input.hidden = useBox
-      box.checked = input.value === '1'
+      // An equipped egg isn't in the item count, but it is owned: ticked, and only unequipping changes that
+      box.disabled = eggHeld(f)
+      box.checked = box.disabled || input.value === '1'
       // The label names (and clicking it toggles) whichever is showing
       label.htmlFor = useBox ? box.id : input.id
     }
     box.addEventListener('change', () => setInput(input, box.checked ? '1' : '0'))
     input.addEventListener('input', sync)
+    // Any change of equipment too. Not the box's own input event, which comes before the change event that stores its tick
+    if (f.group === 'Eggs')
+      form.addEventListener('input', (e) => {
+        if (e.target !== box) sync()
+      })
     refresh.push(sync)
   }
   return input
@@ -529,9 +546,20 @@ for (const [i, input] of inputs.entries()) {
 
 // With game limits on, each character's level, EXP, Remaining EXP and Skill Slots stay in step (save.ts LEVEL_EXP,
 // skillSlotsFor), as the game keeps them. Typing EXP moves the level to match; typing a level moves EXP to that level's start. Remaining EXP is
-// worked out from EXP, so it's read only. A save that loads out of step shows EXP as invalid until one is edited
+// worked out from EXP, so it's read only. A save that loads out of step shows EXP as invalid until one is edited.
+// The stats follow too (followLevel), by what the game adds at each level (save.ts levelStats)
 const inputFor = (group: string, name: string) => inputs[FIELDS.findIndex((f) => f.group === group && f.name === name)]
-for (const c of CHARACTERS) {
+// Whether someone has this Eggs field's egg equipped. Only characters met: Millenia's slot holds the Chaos Egg from a new
+// game on
+const eggHeld = (f: Field) =>
+  f.group === 'Eggs' &&
+  metCharacters(Number(inputFor('Location', 'Story').defaultValue)).some(
+    (c) => inputFor(c, 'Mana Egg').valueAsNumber === f.offset - ITEM_SAVE,
+  )
+// HP, MP or SP when full (save.ts fullStat)
+const STATS = ['HP', 'MP', 'SP'] as const
+const full = (c: string, stat: (typeof STATS)[number]) => fullStat((g, n) => inputFor(g, n).valueAsNumber, c, stat)
+for (const [n, c] of CHARACTERS.entries()) {
   const level = inputFor(c, 'Level')
   const exp = inputFor(c, 'EXP')
   const remaining = inputFor(c, 'Remaining EXP')
@@ -553,6 +581,39 @@ for (const c of CHARACTERS) {
         : '',
     )
   }
+  // What each stat has beyond its level's (Seeds, or typed) stays on top as the level moves. That, and HP, MP and SP, are
+  // as last loaded or typed rather than as last shown, so passing through level 3 on the way to 30 loses nothing to the
+  // limits
+  const growing = GROWING.map((name) => ({ input: inputFor(c, name), beyond: 0 }))
+  const current = STATS.map((stat) => ({ stat, input: inputFor(c, stat), typed: 0 }))
+  let grownTo = 0
+  const notes = [
+    ...growing.map((g, k) => () => {
+      g.beyond = g.input.valueAsNumber - levelStats(n, grownTo)[k]
+    }),
+    ...current.map((s) => () => {
+      s.typed = s.input.valueAsNumber
+    }),
+  ]
+  ;[...growing, ...current].forEach(({ input }, i) => {
+    input.addEventListener('input', notes[i])
+  })
+  refresh.push(() => {
+    if (level.validity.valid) grownTo = level.valueAsNumber
+    for (const note of notes) note()
+  })
+  const followLevel = () => {
+    if (level.valueAsNumber === grownTo) return
+    grownTo = level.valueAsNumber
+    const base = levelStats(n, grownTo)
+    growing.forEach(({ input, beyond }, k) => {
+      // One left empty stays so
+      if (!Number.isNaN(beyond)) input.value = String(Math.max(0, Math.min(base[k] + beyond, Number(input.max))))
+    })
+    // Not above the new full
+    for (const { stat, input, typed } of current)
+      if (!Number.isNaN(typed)) input.value = String(Math.min(typed, full(c, stat)))
+  }
   const set = (n: number) => {
     exp.value = String(n)
     remaining.value = String(remainingExp(n))
@@ -562,6 +623,7 @@ for (const c of CHARACTERS) {
       level.value = String(levelFor(exp.valueAsNumber))
       remaining.value = String(remainingExp(exp.valueAsNumber))
       slots.value = String(skillSlotsFor(level.valueAsNumber))
+      followLevel()
     }
     check()
   })
@@ -573,6 +635,7 @@ for (const c of CHARACTERS) {
       if (levelFor(exp.valueAsNumber) !== n) set(LEVEL_EXP[n - 1])
       else remaining.value = String(remainingExp(exp.valueAsNumber))
       slots.value = String(skillSlotsFor(n))
+      followLevel()
     }
     check()
   })
@@ -723,7 +786,15 @@ const showItems = () => {
       if (description) button.append(Object.assign(document.createElement('small'), { textContent: description }))
       button.ariaCurrent = record === input.valueAsNumber ? 'true' : null
       button.addEventListener('click', () => {
+        const heldBefore = FIELDS.map(eggHeld)
         setInput(input, String(record))
+        // With game limits, eggs move between the slot and the items, as in the game: one equipped leaves the count,
+        // one taken off joins it
+        if (gameRules.checked)
+          FIELDS.forEach((f, i) => {
+            const held = eggHeld(f)
+            if (held !== heldBefore[i]) setInput(inputs[i], held ? '0' : '1')
+          })
         showSlots()
         showItems()
       })
@@ -914,7 +985,7 @@ const pickerButton = (text: string, onClick: () => void) => {
 }
 // "Max": everything in a window at the game's limit, whether or not Game rules is ticked: gold and coins, books and
 // eggs owned, a character's level (EXP follows), stats and skill slots, and the level of every move, spell and skill a
-// slot holds. Equipment, equipped skills and item counts (no Max in the item windows) are left alone. Set as if typed,
+// slot holds. Equipment (equipped eggs included), equipped skills and item counts (no Max in the item windows) are left alone. Set as if typed,
 // so the change marks, Reset all and the level/EXP link all follow
 const maxButton = (group: string) => {
   const targets = FIELDS.flatMap((f, i) => {
@@ -926,7 +997,8 @@ const maxButton = (group: string) => {
   if (!targets.length) return []
   const button = pickerButton(t('Max!'), () => {
     for (const { f, input, id } of targets)
-      if ((!f.extra || allItems.checked) && (!id || id.valueAsNumber)) setInput(input, String(limit(f, true)))
+      if ((!f.extra || allItems.checked) && (!id || id.valueAsNumber) && !eggHeld(f))
+        setInput(input, String(limit(f, true)))
   })
   button.title = t("Everything in this window at the game's limit")
   button.ariaLabel = t('Max {window}', { window: t(group) })
@@ -934,8 +1006,6 @@ const maxButton = (group: string) => {
 }
 // A character's "Recover": HP, MP and SP full, as an inn leaves them (save.ts fullStat: each stored max plus equipped
 // Life Up, Magic Power or Special Power). Shown only while one is below that (showRecover, from showChanges)
-const STATS = ['HP', 'MP', 'SP'] as const
-const full = (c: string, stat: (typeof STATS)[number]) => fullStat((g, n) => inputFor(g, n).valueAsNumber, c, stat)
 const recoverButton = (c: string) => {
   if (!CHARACTERS.includes(c)) return []
   const button = pickerButton(t('Recover'), () => {
@@ -1039,6 +1109,8 @@ const storyEvent = (at: number) => {
   const event = point.event ?? t('A scene')
   return point.exact ? event : t('After: {event}', { event })
 }
+const bundledFile = async ({ url, name }: (typeof bundledSaves)[number]) =>
+  new File([await (await fetch(url)).arrayBuffer()], name)
 const saveRows = bundledSaves.map((save) => {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'saves-row' })
   const cell = (text: string, className = '') =>
@@ -1080,7 +1152,7 @@ const saveRows = bundledSaves.map((save) => {
   button.addEventListener('click', async () => {
     const target = replacing
     savesDialog.close()
-    const file = new File([await (await fetch(save.url)).arrayBuffer()], save.name)
+    const file = await bundledFile(save)
     if (target) replaceSave(target, file)
     else open(file)
   })
@@ -1657,3 +1729,7 @@ async function saveLocal(name: string, bytes: Uint8Array<ArrayBuffer>) {
   unsaved = showChanges()
   status.textContent = t('Saved over {path} (the original is in {backup})', { path, backup })
 }
+
+// "Open in editor" on the /saves page (scripts/saves-page.ts): ?save=<file name> opens that bundled save
+const asked = bundledSaves.find((s) => s.name === new URLSearchParams(location.search).get('save'))
+if (asked) open(await bundledFile(asked))

@@ -372,6 +372,7 @@ fieldset.changed > legend {
   position: fixed;
   inset: auto;
   max-width: min(24em, 90vw);
+  white-space: pre-line;
   margin: 0;
   padding: 0.25em 0.5em;
   border: 1px solid #888;

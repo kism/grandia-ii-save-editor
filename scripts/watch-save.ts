@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, extname, resolve } from 'node:path'
 import { openFile } from '../src/file.ts'
 import { load, readName } from '../src/save.ts'
+import { gaps, reminders } from './reminders.ts'
 import { stamp } from './saves-dir.ts'
 
 const POLL_MS = 250
@@ -43,6 +44,18 @@ const saveName = (bytes: Buffer) => {
     console.warn(`Can't read the save's name: ${error instanceof Error ? error.message : String(error)}`)
     return 'unreadable'
   }
+}
+
+// What can still be missed for good at this point in the story, and the party's empty slots (reminders.ts), after each snapshot and on start
+const remind = (bytes: Uint8Array) => {
+  let texts: string[] = []
+  try {
+    const view = load(openFile(new Uint8Array(bytes)).vms)
+    texts = [...reminders(view), ...gaps(view)]
+  } catch {
+    // Not a save the editor can read: saveName has said so
+  }
+  for (const text of texts) console.log(process.stdout.hasColors?.() ? `\x1b[1;33m!! ${text}\x1b[0m` : `!! ${text}`)
 }
 
 // The highest-numbered snapshot of this save, if any
@@ -95,6 +108,7 @@ const watchSave = async (savePath: string) => {
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)
   console.log(`Watching ${savePath}; snapshots go to ${historyDir}`)
+  if (last.file) remind(baseline)
 
   try {
     while (!stopping) {
@@ -125,6 +139,7 @@ const watchSave = async (savePath: string) => {
         baseline = candidate
         candidate = undefined
         console.log(`${stampHue(hue)} Saved snapshot ${saved.path}`)
+        remind(baseline)
         hue = (hue + HUE_STEP) % 360
       }
     }

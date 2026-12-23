@@ -141,8 +141,16 @@ const ja: Record<string, string> = {
   Skills: 'スキル',
 
   // Editor
-  '{stat} now / max before skills: the game adds equipped skills (Life Up, Magic Power...) to the max, so {stat} can be higher':
-    '{stat} 今／スキル前の最大：ゲームは装備したスキルを最大に足すので、{stat}はこれより高くてもよい',
+  'Max is before equipped {skill}': '最大は装備した{skill}を足す前の値',
+  'At 0, this character falls': '０になると戦闘不能になる',
+  'Spent on magic': '魔法を使うと減る',
+  'Spent on moves, refilled by hitting and being hit': '必殺技を使うと減り、攻撃したり受けたりすると回復する',
+  'Rises with EXP. The stats below follow it, as in the game': '経験値で上がる。下の能力もゲームと同じように変わる',
+  'All the experience earned so far; it sets the level': '今までに得た経験値の合計。レベルが決まる',
+  'Experience left to the next level': '次のレベルまでの経験値',
+  'How many skills can be equipped: one, and another every 10 levels, up to 6':
+    '装備できるスキルの数。最初は１つ、１０レベルごとに１つ増え、最大６つ',
+  'Grandia II save files to download': 'グランディアIIのセーブをダウンロード',
   'Damage dealt by physical attacks': '物理攻撃で与えるダメージ',
   'Defense: less damage taken from physical attacks': '防御：物理攻撃で受けるダメージが減る',
   'How fast the icon moves along the IP bar in battle, so how often this character acts':

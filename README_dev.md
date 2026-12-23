@@ -28,7 +28,7 @@ pnpm e2e                     # playwright, against pnpm preview (build first)
 `uv run scripts/extract-assets.py "dump/Grandia II (USA)"` regenerates, from a bin/cue dump of the US Dreamcast disc,
 `public/ui/` (window frame, stone fill, portraits, icons, `grandia.woff2`), the favicons (`public/favicon.png`,
 `public/icon-512.png`), the item table (`src/items.json`), the list of maps (`src/maps.json`), magic and moves
-(`src/magic.json`), skills (`src/skills.json`) and every ability slot as a new game has it (`src/abilities.json`). Pass
+(`src/magic.json`), skills (`src/skills.json`) and every ability slot as a new game has it (`src/abilities.json`), what each level adds to stats (`src/level-gains.json`). Pass
 the PC version's install folder as a second argument to also write, from its map scripts, the room names
 (`src/room-names.json`), save points (`src/save-points.json`), entrances (`src/entrances.json`) and story points
 (`src/story.json`); only `data/afs/map` is needed from it. That art belongs to the game's publishers.

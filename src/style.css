@@ -445,6 +445,11 @@ fieldset input[type="checkbox"] {
   cursor: pointer;
 }
 
+/* An equipped egg's */
+fieldset input[type="checkbox"]:disabled {
+  cursor: default;
+}
+
 /* Character portraits from the game, beside each character's name */
 legend[data-face] {
   line-height: 48px;
@@ -802,6 +807,7 @@ fieldset label .row-open ~ .spin {
   width: min(36rem, 92vw);
 }
 
+main > p a,
 #info-dialog a {
   color: #f8d848;
 }
@@ -907,6 +913,7 @@ dialog.picker * {
   position: fixed;
   inset: auto;
   max-width: min(24em, 90vw);
+  white-space: pre-line;
   margin: 0;
   background: linear-gradient(#262668, #2a4a6a) padding-box;
   color: var(--text);

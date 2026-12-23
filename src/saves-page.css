@@ -1,0 +1,78 @@
+/* The /saves page (saves.html), on top of style.css: plain HTML, with no script to draw anything */
+.saves-page a[href] {
+  color: #f8d850;
+}
+
+.saves-page a:hover,
+.saves-page a:focus-visible {
+  background: var(--selection-bar);
+}
+
+.saves-page h2 {
+  margin-top: 2em;
+  font-size: 24px;
+  font-weight: normal;
+  color: #f8d850;
+}
+
+.saves-page > p,
+.saves-page li {
+  max-width: 45em;
+  text-shadow: 2px 2px #000;
+}
+
+.saves-page h3 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: normal;
+}
+
+/* The Show choice: only the rows it names, and the areas that have one */
+.saves-page:has(#show-first:checked) li[class]:not(.first),
+.saves-page:has(#show-important:checked) li[class]:not(.important),
+.saves-page:has(#show-important:checked) section:not(:has(.important)) {
+  display: none;
+}
+
+.saves-show {
+  margin-bottom: 1em;
+}
+
+.saves-show .option {
+  justify-content: start;
+}
+
+.saves-show input {
+  flex: none;
+}
+
+.saves-page .window {
+  margin-bottom: 1em;
+}
+
+.saves-page ul {
+  list-style: none;
+}
+
+.saves-page section ul {
+  margin: 0;
+  padding: 0;
+}
+
+.saves-page ul li {
+  max-width: none;
+  padding: 0.5em 0;
+  border-top: 2px solid #8890c0;
+}
+
+.save-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5em;
+}
+
+/* The pixel font has no bold: the browser's is a smudge */
+.saves-page strong {
+  font-weight: normal;
+  color: #f8d850;
+}

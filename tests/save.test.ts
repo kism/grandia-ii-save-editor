@@ -15,6 +15,7 @@ import {
   isPc,
   LEVEL_EXP,
   levelFor,
+  levelStats,
   limit,
   load,
   MIN_SIZE,
@@ -360,6 +361,17 @@ describe('fullStat', () => {
     set(view, 'Ryudo', 'Max HP', 9500)
     expect(fullStat(get, 'Ryudo', 'HP')).toBe(9999)
   })
+})
+
+it('stats grow by a fixed amount each level, per character', () => {
+  // Starting stats, then real saves (save-history), and the last level
+  expect(levelStats(1, 1)).toEqual([300, 60, 70, 75, 65, 70, 60, 60, 90])
+  expect(levelStats(0, 24)).toEqual([925, 90, 114, 141, 124, 92, 81, 100, 99])
+  expect(levelStats(2, 25)).toEqual([883, 138, 102, 113, 103, 88, 69, 150, 95])
+  expect(levelStats(5, 13)).toEqual([796, 42, 84, 125, 100, 71, 82, 45, 56])
+  expect(levelStats(4, 99)).toEqual([5200, 320, 350, 300, 310, 160, 140, 300, 300])
+  // King Roan grows as Roan does
+  expect(levelStats(6, 40)).toEqual(levelStats(3, 40))
 })
 
 it('skill slots come one every 10 levels, up to 6', () => {

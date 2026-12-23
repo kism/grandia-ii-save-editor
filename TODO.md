@@ -20,8 +20,8 @@
       and while Millenia was out, #15-23), Millenia 0x20 (#15-23), Roan 0x10 (from #19), Mareg 0x04 (from "Mareg
       joined", #33). Confirmed at Aira's Space: 0xD4 -> 0xB4 as Millenia took Elena's place (#57), back to 0xD4 after
       Valmar's Eye (#63); it stayed 0xD4 when Elena rejoined in Lumir Forest (#38). But Elena's bit stayed after she
-      left at #36, and the late `.dci` (Room of Chaos) has only Ryudo, Elena and Millenia (0xE0). Check what the bits
-      are when Tio and King Roan join.
+      left at #36, and the late `.dci` (Room of Chaos) has only Ryudo, Elena and Millenia (0xE0). Tio is 0x08
+      (#110). Check King Roan's (0x02?) when he joins.
 - [x] King Roan: rejoins at 0x8DCC ("Fought Valmar Young", Cyrum Kingdom after Valmar's Moon, per the GameFAQs
       walkthroughs in `dump/gamefaqs/`); neither Roan shows from his goodbye (0x62D4) until then.
 - [ ] Mareg dies before that return (GameFAQs walkthroughs), so he could hide again: find the story point.
@@ -60,7 +60,7 @@
       one-time chest). Parse the guide into JSON once (third-party data: credit it), or better, find the flags in the
       map scripts (slot 19 placed objects next to the save point's kind 6?) to get every chest with its room and contents.
       Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path. Parsed into `src/flags.json`
-      (with the guide's 15 optional boss flags); `scripts/diff-saves.ts` names them. Still to do: the editor window.
+      (with the guide's 15 walk-up boss flags); `scripts/diff-saves.ts` names them. Still to do: the editor window.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
 - [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.
@@ -80,18 +80,26 @@
 
 From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` prints them):
 
-- [ ] Current-room flags, reset on leaving the room (Durham Cave #18-#21, Baked Plains #27-#28, Liligue Cave #34-#36,
-      Lumir Forest #38-#46, Mysterious Fissure #54-#55, Aira's Space #59-#63). Going from Aira's Space 1 to 2, the same
-      area, cleared them too (#61). 0x10A4-0x10AF hold beaten field enemies, one bit each, the bit fixed per enemy rather
-      than by the order beaten (two fights set 0x10A4 bits 0 and 3, #54): one fight one bit at #39, #40 and #60, three
+- [ ] Current-dungeon flags, reset on leaving (Durham Cave #18-#21, Baked Plains #27-#28, Liligue Cave #34-#36,
+      Lumir Forest #38-#46, Mysterious Fissure #54-#55, Aira's Space #59-#63). They last from
+      room to room in the St. Heim Mountains (#66-#71), four bytes a room: 0x10A4 the Base (room 0), 0x10A8 Halfway Up
+      (16), 0x10AC the Caverns (32). They last between Raul Hills 1 and 2 too (#85-#87), but there room 0 has 0x10A8 and
+      room 16 probably 0x10A4, so which bytes a room gets isn't always 0x10A4 + room / 4, though it is
+      in the Underground Plant (rooms 0, 16 and 32, #104-#106). Going from Aira's Space 1 to 2
+      (32 to 48) cleared them (#61). 0x10A4-0x10AF hold beaten field enemies, one bit each, the bit fixed per enemy
+      rather than by the order beaten (two fights set 0x10A4 bits 0 and 3, #54): 20 fights, 20 bits in the Raul Hills
+      (#85-#89), all cleared on leaving for Cyrum (#90), and 20 for 20 in the Underground Plant, one fight one bit at #39, #40 and #60, three
       at #59, ten at #45 (0x10A4 0x3F, 0x10A8 0x18, 0x10AC 0x50). So the Durham Cave bits first read as rocks moved were
       probably enemies too. 0x10C4-0x10C6 is reset the same way and held two of #61's six enemies (0x10A4 0x40, 0x10A7
       0x8C, 0x10C4 0x90), but gained 9 bits for #45's 10 fights on top of those ten: something else as well (chests
-      that refill, rocks)? Check by beating one enemy and saving.
+      that refill, rocks)? In the Underground Plant it filled up (0xFC) beside a bit for every fight, so not enemies there:
+      switches? Three bits (0xD0) beside 16 enemy bits for 16 fights on Grail Mountain Road (#124) too. Check by using
+      one switch and saving.
 - [x] 0x2CC (u32?) is the battle count: +1 per fight, the two tutorial fights in Liligue's item shop included (#30).
 - [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28) and once per Liligue tutorial fight (#30), but not
-      at the Minotaur, Valmar's Tongue (#36), the Eyeball Bats (#55), Valmar's Eye (#63) or random fights (none in 19
-      at #39-#46). Fights that end by event rather than a win? Did Beast Man end in a cutscene?
+      at the Minotaur, Valmar's Tongue (#36), the Eyeball Bats (#55), Valmar's Eye (#63), Crimson Tails (#117) or
+      random fights (none in 19 at #39-#46). Fights that end by event rather than a win? Melfice's in Cyrum, which
+      does, raised it (#108). Did Beast Man end in a cutscene?
 - [x] 0x2D8 is the load count: it rose at #3, #10, #17, #26 and #32, each after a save was loaded, at #38, #39, #40,
       #43 and #45, each after the game was restarted with no game over, never while it kept running (#41, #42, #44,
       #46), and at #62, a game over to Valmar's Eye and #61 loaded. The lost fight left nothing (0x2CC, EXP and items
@@ -100,20 +108,40 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       Liligue Cave before the first Valmar's Tongue (#35). Wrong location in the guide, or shared with the rematch?
 - [ ] Agear's Poff Nut isn't in the guide's Collected Items; its flag is probably 0xF36 bit 1 or 0x10D5 bit 3 (#26).
       Both stay set from then on, and both are set in the late `.dci`, so saves can't tell them apart: the map script
-      that says '"Poff Nut" acquired.' in Agear could.
+      that says '"Poff Nut" acquired.' in Agear could. The St. Heim man's nut (#91), also a gift and not in the guide,
+      came with 0xF36 bits 0 and 5 and 0xF39 bit 0, so 0xF36 is the likelier. His son's in
+      Cyrum (#93) came with 0xF37 bit 7 and 0xF3A bit 7: a run of flags for people talked to or helped?
 - [x] Magic Power and Special Power add +10 a level (base 10 on the disc; levels 2 and 3 checked on the status
       screen), Life Up doubles from 50 (#25; level 5 +800, Roan 795 -> 1595 at #57): `SKILL_BONUS`. The stored current
       HP includes the bonus.
 - [x] Skill slots follow level: 1 + level / 10, up to 6 (levels 1-19 in save-history, and 46-47 with 5 in the late
       `.dci`). With Game rules they follow the level, as EXP does (`skillSlotsFor`).
+- [x] When Roan leaves (story 0x62D4) his weapon stays on him; armor, headgear and shoes come back to the items (#110),
+      after the accessory, egg and skill books (#108).
 - [ ] King Roan copies Roan's EXP, level, stats and move levels in every diff (#38-#46), but not equipment (Roan's
       new gear at #46 isn't in 0x5D0-0x5D6). Which does the game read, and does it copy one over the other? If it does,
       the editor should change both together (Game rules) or say which one counts.
+- [x] Seeds add straight to the stored stat (+10 max HP, +3 to a stat, #69), with no count of those used. Up to #68 every
+      character matched the level table exactly (`levelStats`), so in an unedited save anything beyond it is Seeds.
+- [x] A level up keeps what Seeds added, as the editor does (`followLevel`): Ryudo at 26 is still +10 max HP and +3
+      Strength over the table (#71).
+- [ ] 0x302 (0 -> 0x11) and 0x58C (Mareg's block +0x68, 0 -> 6) changed for the first time at #71; 0x302 went
+      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104 and 0x01 at #107. What are they?
+- [ ] Does a Seed of Life raise current HP when below full too? Both were full at #69.
 - [x] A character who leaves the party has accessory, Mana Egg and skill books unequipped into the inventory; weapon
       and armor stay (Elena at #36 and #57, Millenia at #63).
 - [ ] 0xFB9, 0xFCD, 0xFD7-0xFD8 and 0xFFE are set in Mirumu and cleared in Lumir Forest (#43, #45, #46), and 0xFC0
       and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? 0x10F1 changes at
-      almost every save, no pattern yet. 0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63).
+      almost every save, no pattern yet. #111 (load #110, save at once) moved 0xFD8 and 0x10F1, so loading or time sets
+      them, not play. 0xFDC joins them in Garlan (2, then 1 with the story, 0 on leaving, #118-#123).
+      0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63).
+- [ ] A Mana Egg's level is probably the sum of its spells' stars: Soul starts with 19 and the guides start it at level
+      19 (#119), and Gravity at 40 had learned everything up to level 30 and nothing the guides put at 40 or 50 (#125).
+      Check against the game's menu: Soul should show level 30 and Gravity 40.
+- [ ] Tio and Mareg left 0xFB4 for one scene (#121, back at #122) and kept their accessories, eggs and books, so
+      unequipping is separate from the party byte.
+- [ ] In Cyrum 0xEC7 is 1 + arm wrestling wins (01 before any, 06 after all five prizes, #110-#114). 0xEC6 went
+      01 -> 02 along the way, held 0x14-0x46 in earlier areas and went to 0x14 on leaving Cyrum (#115): per-area state?
 - Probably: 0x2B4 (u16) the music playing (0xFFFF none; 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits),
   0x2EC camera distance (0x888 in inns, 0x16C1 at Lumir Forest's save point), 0x2F0 facing angle (signed u32: 0xFFFFC09D
   at #48; 65536 a turn; 8192 at inn save points).

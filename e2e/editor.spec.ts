@@ -152,6 +152,55 @@ test('within game rules, eggs are have-it-or-not checkboxes; without, numbers ag
   await expect(rules).toBeDisabled()
 })
 
+test('an equipped egg shows ticked and greyed out, and moves back to the items when taken off', async ({ page }) => {
+  await page.goto('/')
+  // Ryudo has the Holy Egg on; the items hold the Chaos Egg
+  const save = vms((v) => {
+    v.setUint16(0x352, 0xd71 - 0xab4, true)
+    v.setUint8(0xd72, 1)
+  })
+  await page.locator('#file').setInputFiles(upload('G.VMS', save))
+  const eggs = page.locator('fieldset[data-group="Eggs"]')
+  const holy = eggs.getByRole('checkbox', { name: 'Holy Egg', exact: true })
+  const chaos = eggs.getByRole('checkbox', { name: 'Chaos Egg', exact: true })
+  const holyCount = page
+    .locator('label', { has: page.getByRole('checkbox', { name: 'Holy Egg', exact: true }) })
+    .locator('input[type="number"]')
+  await expect(holy).toBeChecked()
+  await expect(holy).toBeDisabled()
+  await expect(chaos).toBeEnabled()
+  // Max! doesn't add a second one
+  await eggs.getByRole('button', { name: 'Max Eggs' }).click()
+  await expect(holyCount).toHaveValue('0')
+  // Swapped for the Chaos Egg
+  await page.locator('fieldset[data-group="Ryudo"]').getByRole('button', { name: 'Equipment' }).click()
+  const dialog = page.getByRole('dialog', { name: "Ryudo's equipment" })
+  await dialog.getByRole('button', { name: 'Mana Egg: Holy Egg' }).click()
+  await dialog
+    .locator('#equip-list')
+    .getByRole('button', { name: /^Chaos Egg/ })
+    .click()
+  await page.keyboard.press('Escape')
+  await expect(holy).toBeEnabled()
+  await expect(holy).toBeChecked()
+  await expect(chaos).toBeDisabled()
+  await expect(chaos).toBeChecked()
+  const event = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const out = await readFile(await (await event).path())
+  expect([out[0xd71], out[0xd72]]).toEqual([1, 0])
+
+  // Someone not met yet: a new game has Millenia holding the Chaos Egg
+  await page.goto('/')
+  const early = vms((v) => {
+    v.setUint16(0xebc, 0)
+    v.setUint16(0x308 + 2 * 0x6c + 0x4a, 0xd72 - 0xab4, true)
+  })
+  await page.locator('#file').setInputFiles(upload('G.VMS', early))
+  await expect(chaos).toBeEnabled()
+  await expect(chaos).not.toBeChecked()
+})
+
 test('changes show on their row and window, Reset puts them back, and unsaved ones are asked about', async ({
   page,
 }) => {
@@ -999,6 +1048,53 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   expect([0, 4, 8].map((i) => view.getFloat32(0x2e0 + i, true))).toEqual([-2600, 100, 600])
 })
 
+test('with game limits on, stats follow the level, keeping what Seeds added', async ({ page }) => {
+  await page.goto('/')
+  // Ryudo as the game has him at 24, but for a Seed of Life (+10 max HP) and a Seed of Power (+3 Strength), at full HP
+  const save = vms((v) => {
+    const at = 0x308
+    v.setUint8(at + 0x12, 24)
+    v.setUint32(at + 0x14, 6385, true)
+    v.setUint32(at + 0x18, 869, true)
+    v.setUint8(at + 0x4c, 3)
+    v.setUint16(at + 0x1c, 935, true)
+    v.setUint16(at + 0x1e, 935, true)
+    ;[144, 124, 92, 81, 100, 99].forEach((n, j) => {
+      v.setUint16(at + 0x28 + 2 * j, n, true)
+    })
+  })
+  await page.locator('#file').setInputFiles(upload('G.VMS', save))
+  const ryudo = page.locator('fieldset[data-group="Ryudo"]')
+  const level = ryudo.getByLabel('Level', { exact: true })
+  const hp = ryudo.getByLabel('HP', { exact: true })
+  const maxHp = ryudo.getByLabel('Max HP')
+  const strength = ryudo.getByLabel('Strength')
+  // 99 is 5500 HP and 360 Strength from levels alone
+  await level.fill('99')
+  await expect(maxHp).toHaveValue('5510')
+  await expect(strength).toHaveValue('363')
+  await expect(hp).toHaveValue('935')
+  // Down: current HP no higher than the new max. By EXP too
+  await ryudo.getByLabel('EXP', { exact: true }).fill('0')
+  await expect(level).toHaveValue('1')
+  await expect(maxHp).toHaveValue('310')
+  await expect(strength).toHaveValue('88')
+  await expect(hp).toHaveValue('310')
+  // Back: exactly as loaded
+  await level.fill('24')
+  await expect(maxHp).toHaveValue('935')
+  await expect(strength).toHaveValue('144')
+  await expect(hp).toHaveValue('935')
+  // A stat typed since is kept on top as well
+  await strength.fill('150')
+  await level.fill('99')
+  await expect(strength).toHaveValue('369')
+  // Without game limits the level is just a number
+  await liftRules(page)
+  await level.fill('24')
+  await expect(strength).toHaveValue('369')
+})
+
 test('Max puts a window at the game limits, through the same checks as typing', async ({ page }) => {
   await page.goto('/')
   await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
@@ -1047,4 +1143,36 @@ test('Saves opens a save shipped with the site', async ({ page }) => {
   await dialog.getByLabel('More info').check()
   await expect(dialog.getByText('(40:49, 0x28:0x31)').first()).toBeVisible()
   await expect(dialog.getByText('593').first()).toBeVisible()
+})
+
+test('/saves works without script: a save downloads as the game wrote it', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL })
+  const page = await context.newPage()
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Grandia II save files to download' }).click()
+  await expect(page).toHaveTitle(/^Grandia II Save Files/)
+  await expect(page.getByText('Spoilers:')).toBeVisible()
+  const rows = page.locator('section li:visible')
+  await expect(page.getByRole('radio', { name: 'Important saves' })).toBeChecked()
+  await page.getByRole('radio', { name: 'All saves' }).check()
+  const all = await rows.count()
+  await page.getByRole('radio', { name: 'First save of each area' }).check()
+  await expect(rows).toHaveCount(await page.locator('section').count())
+  await page.getByRole('radio', { name: 'Important saves' }).check()
+  await expect(page.locator('section li.important:visible')).toHaveCount(await rows.count())
+  expect(await rows.count()).toBeLessThan(all)
+  await expect(page.getByRole('heading', { name: 'Witt Forest' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Garmia Tower' })).toBeHidden() // none there
+  const link = page.getByRole('link', { name: "Download Before Valmar's Eye, save 62" })
+  const name = (await link.getAttribute('download')) ?? ''
+  const res = await page.request.get((await link.getAttribute('href')) ?? '')
+  expect(await res.body()).toEqual(await readFile(`save-history/${name}`))
+  await context.close()
+})
+
+test('Open in editor on /saves opens that save', async ({ page }) => {
+  await page.goto('/saves')
+  await page.getByRole('link', { name: "Open in editor: Before Valmar's Eye, save 62" }).click()
+  await expect(page.locator('#status')).toHaveText(/^Loaded GRANDIA2_000_000062_/)
+  await expect(page.locator('fieldset[data-group="Ryudo"]').getByLabel('Level', { exact: true })).toHaveValue('23')
 })

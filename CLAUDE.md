@@ -21,9 +21,13 @@ pnpm build               # scripts/build.sh: tsc, then vite build into .cloudfla
 pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves the last build, so build first
 pnpm e2e -g 'Equipment'  # a single e2e test by name
 scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
-node scripts/watch-save.ts <save>  # copy each new version of a save into gitignored save-history/ while playing
+node scripts/watch-save.ts <save>  # copy each new version of a save into save-history/ (committed) while playing, and
+                         # say what can still be missed for good at that point in the story, and which of the
+                         # party's gear and skill slots are empty with something spare for them (scripts/reminders.ts)
 node scripts/diff-saves.ts save-history/  # what changed between consecutive saves (or <a> <b>); unlabelled bytes are unknown
                          # a <save>.md beside a save (what happened in play, what it explains) prints with its diff
+node scripts/check-times.ts [dir]  # how likely a folder of snapshots (save-history/ by default) is one playthrough, in order, with
+                         # accurate times: file name times against play time and load count
 uv run scripts/menu-matte.py A.png B.png OUT.png  # a game menu without the scene behind it, from two screenshots (see its help)
 node scripts/compare-shots.ts [name]  # with pnpm dev running: a reference/ screenshot crop beside the editor's counterpart, zoomed, into gitignored compare/
 ```
@@ -39,7 +43,7 @@ pnpm format
 ```
 
 The first argument is the Dreamcast disc (`public/ui/`, the battle meter's heads in `party-icons.png`, favicons, `src/items.json`, `maps.json`, `magic.json`,
-`skills.json`, `abilities.json`). The second, the PC install, adds what comes from its uncompressed map scripts
+`skills.json`, `abilities.json`, `level-gains.json`). The second, the PC install, adds what comes from its uncompressed map scripts
 (`room-names.json`, `save-points.json`, `entrances.json`, `story.json`), the font's French, German and Japanese
 glyphs (`Grandia24-ja.*`, `grandia-ja.woff2`), and from its `content/data/text/<lang>/strings.txt` the game's text in
 each language (`src/i18n/<lang>.json`: item, magic and skill names and descriptions, rooms and areas, keyed by the
@@ -107,8 +111,10 @@ a Dreamcast save's header and icon.
   can't hold a change, and ticks and locks Game rules again.
 - "Game rules" ticked means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again). Books
   and eggs 1, level 99, HP 9999, stats 999, skill slots 6, gold 9,999,999, coins 99,999, item counts 99 always (more crashes the game when selling).
-  A field whose limit is 1 becomes a checkbox over its hidden number input. Level, EXP, Remaining EXP and Skill Slots
-  move together (`LEVEL_EXP`, the disc's table; `skillSlotsFor`, one slot every 10 levels), current HP, MP and SP are read only (the window's Recover fills them), and pickers offer only what the game allows,
+  A field whose limit is 1 becomes a checkbox over its hidden number input; an egg a met character has equipped (`eggHeld`; not
+  in the item count) shows ticked and disabled, and the Equipment picker moves eggs in and out of the count. Level, EXP, Remaining EXP and Skill Slots
+  move together (`LEVEL_EXP`, the disc's table; `skillSlotsFor`, one slot every 10 levels), the stats follow the level by the game's fixed gains (`followLevel`, `levelStats`), keeping whatever
+  a save has beyond them (Seeds, edits), current HP, MP and SP are read only (the window's Recover fills them), and pickers offer only what the game allows,
   their fixed slots as plain names, levels as stars stepped with - + only (no typing, `beforeinput`).
 - "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
   shows (neither between his goodbye and King Roan's return). "Show every item" shows the `extra` (non hand-picked) items. Both
@@ -122,6 +128,12 @@ shows about it, read at build time with `save.ts` as plain numbers so the page w
 that won't load fails the build. The window is a `searchPicker`; "More info" (remembered) adds each save's party
 (`metCharacters`, as `party-icons.png` heads), location and money (the game's digits with G, SC or MC against them,
 as its Power Up menu draws money; the number as hidden text for screen readers, shown in `boring`).
+
+`/saves` lists the same saves as plain HTML, for search engines: `saves.html` (the prose, a second Vite entry,
+English only, no script) filled in by `scripts/saves-page.ts`, whose `IMPORTANT` names the saves worth finding by number.
+Its Show choice (all, the first of each area, the important ones) is radios and `:has()` in `saves-page.css`.
+Its "Open in editor" links are `/?save=<file name>` (end of `main.ts`). `public/` has `robots.txt`, `sitemap.xml` and
+`_headers`, which keeps Previews out of search results.
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
@@ -141,11 +153,13 @@ outside the game go in an `edited/` folder, which it skips):
   `save-points.json` and `entrances.json` (where moving to a room puts the player: save point, else first door, else
   the position stays), `story.json` (the 388 story points: progress is one big-endian u16 at 0xEBC that the map scripts
   set with `09 08 00 <u16>` and test as ranges; each point with the rooms that set it and, for 144, the guide's words).
+- `level-gains.json` (XLS_DATA entry 1, `TB_LVUP.BIN`): what each level adds to each character's max HP, MP, SP and six
+  stats, the same every time; level 1's row is the starting stats (`levelStats` sums them).
 - `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
 - `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
-  optional fights), one bit each from 0x1004, parsed once from `dump/other_steam_save_guide.txt`. The guide numbers
-  bits 1-8 from the high bit (bit n is `1 << (8 - n)`, checked against a playthrough). Only `scripts/diff-saves.ts`
-  uses it so far.
+  fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
+  parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is
+  `1 << (8 - n)`, checked against a playthrough). Only `scripts/diff-saves.ts` uses it so far.
 
 Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
 `dump/other_steam_save_guide.txt`). Known deviations from the guide: Tio's current
