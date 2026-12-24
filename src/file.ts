@@ -41,7 +41,6 @@ export function openFile(raw: Uint8Array<ArrayBuffer>, pick?: string): Opened {
     }
     const name = pick ?? saves[0].name
     if (!saves.some((e) => e.name === name)) throw new Error(t('No save called {name} on this VMU', { name }))
-    const more = saves.length > 1 && !pick ? `, the first of ${saves.length} Grandia II saves on it` : ''
     return {
       card: {
         raw,
@@ -50,7 +49,7 @@ export function openFile(raw: Uint8Array<ArrayBuffer>, pick?: string): Opened {
         name,
       },
       vms: new Uint8Array(extract(raw, name)),
-      source: `${name} from the VMU image${more}`,
+      source: t('{name} from the VMU image', { name }),
       pack: (vms) => {
         const img = raw.slice()
         replace(img, name, vms)

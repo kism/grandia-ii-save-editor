@@ -782,6 +782,13 @@ export const FIELDS: Field[] = [
   ...bookSkills,
 ]
 
+// The one field of that group and name; a typo throws
+export const field = (group: string, name: string): Field => {
+  const found = FIELDS.find((f) => f.group === group && f.name === name)
+  if (!found) throw new Error(`No field ${group} ${name}`)
+  return found
+}
+
 export const NAME_OFFSET = 0x294
 export const NAME_LENGTH = 0x20
 // Past story progress (0xEBC, 2 bytes), the furthest anything the editor reads reaches. Real saves are 0x1200
@@ -908,7 +915,7 @@ export function fullStat(get: (group: string, name: string) => number, who: stri
     if (!book || get('Skill Books', `${book} ${k}`) !== skill) continue
     full += by[get('Skill Books', `${book} ${k} Level`) - 1] ?? 0
   }
-  const cap = FIELDS.find((f) => f.group === who && f.name === stat)?.gameMax ?? full
+  const cap = field(who, stat).gameMax ?? full
   return Math.min(full, cap)
 }
 

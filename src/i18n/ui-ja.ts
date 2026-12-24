@@ -260,6 +260,14 @@ const ja: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'サイラム城・裏庭',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '「ポフの実」を手に入れた。',
+  '{name} from the VMU image': 'VMUイメージの{name}',
+  'VMU directory is full': 'VMUのディレクトリがいっぱいです',
+  '{name} needs {blocks} blocks, the VMU has {free} free':
+    '{name}には{blocks}ブロック必要ですが、VMUの空きは{free}ブロックです',
+  'Broken FAT chain for {name}': '{name}のFATチェーンが壊れています',
+  'FAT chain for {name} is shorter than its directory entry': '{name}のFATチェーンがディレクトリの記録より短いです',
+  '{name} is {expected} bytes on the VMU, the new file is {size}':
+    '{name}はVMU上で{expected}バイト、新しいファイルは{size}バイトです',
   // The VMU window (main.ts)
   'No save called {name} on this VMU': 'このVMUに{name}はありません',
   'Replaced {save} with {file}. Download to keep it':

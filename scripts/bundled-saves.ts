@@ -5,14 +5,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 import { openFile } from '../src/file.ts'
-import { FIELDS, load, read, readName, storyProgress } from '../src/save.ts'
+import { field, load, read, readName, storyProgress } from '../src/save.ts'
 
 const ID = 'virtual:bundled-saves'
-const field = (group: string, name: string) => {
-  const f = FIELDS.find((f) => f.group === group && f.name === name)
-  if (!f) throw new Error(`No field ${group} ${name}`)
-  return f
-}
 
 export const saveInfo = (bytes: Uint8Array) => {
   const view = load(openFile(new Uint8Array(bytes)).vms)

@@ -7,6 +7,7 @@ import {
   CHARACTERS,
   equipOptions,
   FIELDS,
+  field,
   ITEM_SAVE,
   ITEMS,
   itemByRecord,
@@ -70,11 +71,7 @@ const some = (names: string[]) =>
 // Then, what the party (0xFB4, a bit each from 0x80) has left empty, only where something spare could go in it: gear in
 // the items (which leaves out what's equipped) that they can wear, or skills learned from owned books that nobody has
 export const gaps = (view: DataView) => {
-  const get = (group: string, name: string) => {
-    const field = FIELDS.find((f) => f.group === group && f.name === name)
-    if (!field) throw new Error(`No field ${group} ${name}`)
-    return read(view, field)
-  }
+  const get = (group: string, name: string) => read(view, field(group, name))
   const party = CHARACTERS.filter((_, i) => view.getUint8(0xfb4) & (0x80 >> i))
   const texts: string[] = []
 

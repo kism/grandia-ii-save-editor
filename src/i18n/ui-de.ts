@@ -262,6 +262,14 @@ const de: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'BURG VON CYRUM, HINTERHOF',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '"Flaumnuss" erhalten.',
+  '{name} from the VMU image': '{name} aus dem VMU-Abbild',
+  'VMU directory is full': 'Das Verzeichnis der VMU ist voll',
+  '{name} needs {blocks} blocks, the VMU has {free} free': '{name} braucht {blocks} Blöcke, die VMU hat {free} frei',
+  'Broken FAT chain for {name}': 'Die FAT-Kette von {name} ist beschädigt',
+  'FAT chain for {name} is shorter than its directory entry':
+    'Die FAT-Kette von {name} ist kürzer als im Verzeichnis angegeben',
+  '{name} is {expected} bytes on the VMU, the new file is {size}':
+    '{name} hat {expected} Bytes auf der VMU, die neue Datei {size}',
   // The VMU window (main.ts)
   'No save called {name} on this VMU': 'Kein Spielstand {name} auf dieser VMU',
   'Replaced {save} with {file}. Download to keep it': '{save} durch {file} ersetzt. Zum Behalten herunterladen',

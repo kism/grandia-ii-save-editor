@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { Field } from '../src/save'
 import {
   AREAS,
   BOOK_RECORD,
@@ -8,6 +7,7 @@ import {
   crcMatches,
   expAgrees,
   FIELDS,
+  field as fieldIn,
   formatFrames,
   fullStat,
   icon,
@@ -64,7 +64,7 @@ describe('save', () => {
 
   it('reads and writes the player position as little endian floats, the read value writing back byte for byte', () => {
     const view = new DataView(vms().buffer)
-    const x = FIELDS.find((f) => f.group === 'Location' && f.name === 'X') as Field
+    const x = fieldIn('Location', 'X')
     expect(FIELDS.filter((f) => f.type === 'f32').map((f) => f.offset)).toEqual([0x2e0, 0x2e4, 0x2e8])
     view.setFloat32(0x2e0, 560.87, true)
     const bytes = view.getUint32(0x2e0)
@@ -96,11 +96,7 @@ describe('save', () => {
 
   it('lays out each character 0x6C apart, with u16 stats capped at the game limits', () => {
     const view = blank()
-    const tio = (name: string) => {
-      const f = FIELDS.find((f) => f.group === 'Tio' && f.name === name)
-      if (!f) throw new Error(`no Tio ${name}`)
-      return f
-    }
+    const tio = (name: string) => fieldIn('Tio', name)
     // The repo docs' typo: Tio's exp is 4CC, not 3CC
     expect(tio('EXP').offset).toBe(0x4cc)
     expect(tio('Level').offset).toBe(0x4ca)
@@ -324,16 +320,9 @@ describe('dci', () => {
 })
 
 describe('fullStat', () => {
-  const getter = (view: DataView) => (group: string, name: string) => {
-    const f = FIELDS.find((f) => f.group === group && f.name === name)
-    if (!f) throw new Error(`no field ${group} ${name}`)
-    return read(view, f)
-  }
-  const set = (view: DataView, group: string, name: string, value: number) => {
-    const f = FIELDS.find((f) => f.group === group && f.name === name)
-    if (!f) throw new Error(`no field ${group} ${name}`)
-    write(view, f, value, false)
-  }
+  const getter = (view: DataView) => (group: string, name: string) => read(view, fieldIn(group, name))
+  const set = (view: DataView, group: string, name: string, value: number) =>
+    write(view, fieldIn(group, name), value, false)
 
   it("matches a real save: Elena's Life Up Lv 4 on Max HP 517 (save-history #25)", () => {
     const name = readdirSync('save-history').find((f) => /_000025_.*\.vms$/i.test(f)) as string
