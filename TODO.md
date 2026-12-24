@@ -53,6 +53,11 @@
 - [x] Location: entrance positions load fine in the PC version (a few rooms tried): no exit or cutscene fires, and
       the facing angle and camera (0x2EC, 0x2F0) didn't need setting. A room whose story trigger sits on its door could
       still fire one.
+- [x] Location: save points checked against where save-history #1-125 stood: 31 of the 52 rooms, 70 spots, all within
+      60 units across and about 10 in height.
+- [ ] Location: entrances are only partly checked. 171 rooms use one; the saves cover 7, all inns, saved at the
+      innkeeper 150-480 units away: the same height in 6 (Carbo Inn's 75 is no other room's), 25 off in Cyrum Inn (a
+      step?). To do: load some non-inn rooms in the game, big outdoor ones with uneven ground, and note which.
 
 - [ ] Chest tracker: the guide's "Collected Items" sections list 375 pickups (chests and items lying about) as bits
       from 0x1004, each named with its room ("Treasure Chest (Witt Forest Path)", 0x1004 bit 5). Show per area what the

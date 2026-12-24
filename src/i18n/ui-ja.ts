@@ -57,8 +57,8 @@ const ja: Record<string, string> = {
   'Dangerous edits': '危険な変更',
   "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.":
     'ゲームのルールを外すと上限がなくなります。ゲームの上限を超える値はゲームを止めたり、おかしくしたりすることがあります。',
-  'The Location and Story window changes where the save loads. A room with a save point puts you on it; elsewhere X, Y, Z (Y is height) stay as they were.':
-    '場所とストーリーではロードする場所を変えられます。セーブポイントのある部屋ではその上に、それ以外ではX、Y、Z（Yは高さ）はそのままです。',
+  "The Location and Story window changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
+    '場所とストーリーではロードする場所を変えられます。セーブポイントのある部屋ではその上に移動します。ほかの部屋ではゲームのマップから取った入口に移動しますが、あまり確認していません。どちらもない部屋では、X、Y、Z（Yは高さ）はそのままです。',
   'Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special moves the game opens for upgrading after a boss stay locked.':
     'ストーリーは物語をゲームの決めたどの時点にも動かしますが、間のイベントやボスで手に入る物はありません。ボスの後に強化できるようになる必殺技は使えないままです。',
   'A bad spot or story point can leave you stuck: keep a copy of the original save.':

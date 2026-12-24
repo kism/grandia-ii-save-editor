@@ -56,8 +56,8 @@ const de: Record<string, string> = {
   'Dangerous edits': 'Riskante Änderungen',
   "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.":
     'Spielregeln abzuwählen hebt die Grenzen des Spiels auf: Werte über dem, was das Spiel erlaubt, können es abstürzen oder sich seltsam verhalten lassen.',
-  'The Location and Story window changes where the save loads. A room with a save point puts you on it; elsewhere X, Y, Z (Y is height) stay as they were.':
-    'Das Fenster Ort und Geschichte ändert, wo der Spielstand lädt. Ein Raum mit Speicherpunkt setzt dich darauf; sonst bleiben X, Y, Z (Y ist die Höhe) wie sie waren.',
+  "The Location and Story window changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
+    'Das Fenster Ort und Geschichte ändert, wo der Spielstand lädt. Ein Raum mit Speicherpunkt setzt dich darauf. Andere setzen dich an einen Eingang aus den Karten des Spiels, was weniger getestet ist. Einige haben beides nicht, dort bleiben X, Y, Z (Y ist die Höhe) wie sie waren.',
   'Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special moves the game opens for upgrading after a boss stay locked.':
     'Geschichte setzt die Handlung auf jeden Punkt, den das Spiel setzt, ohne das, was Szenen und Bosse dazwischen geben: Spezialaktionen, die das Spiel nach einem Boss zum Verbessern freigibt, bleiben gesperrt.',
   'A bad spot or story point can leave you stuck: keep a copy of the original save.':
