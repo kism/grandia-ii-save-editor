@@ -96,7 +96,9 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       that refill, rocks)? In the Underground Plant it filled up (0xFC) beside a bit for every fight, so not enemies there:
       switches? Three bits (0xD0) beside 16 enemy bits for 16 fights on Grail Mountain Road (#124) too. In
       Demon's Law it gained four bits round the three pillars (#144) and two more fetching two chests (#146), none for the
-      Naga Queens (#145). Check by using one switch and saving.
+      Naga Queens (#145). Switches, very likely: one toggle in Valmar's Body cleared 0x10C4 bit 2 (#155), when beaten
+      enemies' bits only clear on leaving, and the five fights before it changed nothing there (#154). To settle it: flip
+      that switch back and save, and see bit 2 return.
 - [x] 0x2CC (u32?) is the battle count: +1 per fight, the two tutorial fights in Liligue's item shop included (#30).
 - [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28) and once per Liligue tutorial fight (#30), but not
       at the Minotaur, Valmar's Tongue (#36), the Eyeball Bats (#55), Valmar's Eye (#63), Crimson Tails (#117) or
@@ -129,8 +131,8 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
 - [x] A level up keeps what Seeds added, as the editor does (`followLevel`): Ryudo at 26 is still +10 max HP and +3
       Strength over the table (#71).
 - [ ] 0x302 (0 -> 0x11) and 0x58C (Mareg's block +0x68, 0 -> 6) changed for the first time at #71; 0x302 went
-      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104, 0x01 at #107, 0x11 at #132 and 0x01 at #142. What
-      are they?
+      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104, 0x01 at #107, 0x11 at #132, 0x01 at #142 and
+      0x11 at #154. What are they?
 - [ ] Does a Seed of Life raise current HP when below full too? Both were full at #69.
 - [x] A character who leaves the party has accessory, Mana Egg and skill books unequipped into the inventory; weapon
       and armor stay (Elena at #36 and #57, Millenia at #63).
@@ -138,7 +140,7 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? 0x10F1 changes at
       almost every save, no pattern yet. #111 (load #110, save at once) moved 0xFD8 and 0x10F1, so loading or time sets
       them, not play. 0xFDC joins them in Garlan (2, then 1 with the story, 0 on leaving, #118-#123).
-      0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63).
+      0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63; 91.9, 26.2, 41.3 at #153-#155).
 - [x] A Mana Egg's level is the sum of its spells' stars: Soul starts with 19 and the guides start it at level
       19 (#119), and Gravity at 40 had learned everything up to level 30 and nothing the guides put at 40 or 50 (#125).
       Check against the game's menu: Soul should show level 30 and Gravity 40.
