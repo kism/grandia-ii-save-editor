@@ -912,7 +912,8 @@ export function fullStat(get: (group: string, name: string) => number, who: stri
   for (let j = 0; j < Math.min(get(who, 'Skill Slots'), 6); j++) {
     const book = BOOKS[get(who, `Skill ${j + 1} Book`) - BOOK_RECORD]
     const k = get(who, `Skill ${j + 1}`) + 1
-    if (!book || get('Skill Books', `${book} ${k}`) !== skill) continue
+    // A damaged save can hold any skill number, and a box being typed in none
+    if (!book || !(k >= 1 && k <= 6) || get('Skill Books', `${book} ${k}`) !== skill) continue
     full += by[get('Skill Books', `${book} ${k} Level`) - 1] ?? 0
   }
   const cap = field(who, stat).gameMax ?? full

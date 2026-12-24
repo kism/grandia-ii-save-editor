@@ -350,6 +350,15 @@ describe('fullStat', () => {
     set(view, 'Ryudo', 'Max HP', 9500)
     expect(fullStat(get, 'Ryudo', 'HP')).toBe(9999)
   })
+
+  it("skips a skill number no book has: a damaged save's, or a box emptied while typing", () => {
+    const view = blank()
+    set(view, 'Ryudo', 'Skill Slots', 1)
+    set(view, 'Ryudo', 'Skill 1 Book', BOOK_RECORD)
+    const get = getter(view)
+    for (const bad of [6, 255, -1, Number.NaN])
+      expect(fullStat((g, n) => (n === 'Skill 1' ? bad : get(g, n)), 'Ryudo', 'HP')).toBe(get('Ryudo', 'Max HP'))
+  })
 })
 
 it('stats grow by a fixed amount each level, per character', () => {
