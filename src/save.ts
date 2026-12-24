@@ -114,8 +114,9 @@ const character = (group: string, i: number): Field[] => {
   ]
 }
 
-// Ability slots: blocks of 4-byte slots (ability id, level 0-5, then the game's own data, such as the points a spell
-// needs to unlock), one block per character (moves), Mana Egg (magic) or skill book (skills): [first block, block size]
+// Ability slots: blocks of 4-byte slots, one block per character (moves), Mana Egg (magic) or skill book (skills):
+// [first block, block size]. A slot is an ability id, its level 0-5, then a little-endian u16 it stays locked until: the
+// story progress for a move, the total levels in its egg or book for a spell or skill (no save-history save breaks it)
 export const ABILITY_BLOCKS = { moves: [0x5fc, 0x18], magic: [0x6ec, 0x48], skills: [0x9d4, 0x18] } as const
 type Kind = keyof typeof ABILITY_BLOCKS
 // What a new game puts in each block (abilities.json, from the disc), byte for byte. Play only raises the levels: every

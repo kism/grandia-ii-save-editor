@@ -73,8 +73,10 @@
       scenes give (party members at 0xFB4, items, boss flags), which is how the guide's soft-locks happen. Try both, and
       word the warning from what happens. Spoiler protection still follows the story as loaded, not as edited.
       Found so far: skill books and Mana Eggs can be maxed at any point with enough coins, but special moves open for
-      upgrading as the story goes, and skipping ahead doesn't open them: probably boss flags, not the story counter. Find
-      which flags (diff saves from just before and after a boss).
+      upgrading as the story goes, and skipping ahead didn't open them. But the lock is the story counter, not a boss
+      flag: a move's slot holds the story point it opens at in bytes 2-3 (all five that have one hold an exact point;
+      Sky Dragon Slash's is 28600, opened between #126 and #127 with its slot unchanged). Check in the game why skipping
+      didn't work: set only the story of a copy of #126 to 28600 and see if Sky Dragon Slash opens.
 - [ ] Spoiler joins from the scripts: `JOINS` comes from the guide; the scripts that set each join point could
       confirm it, and find when King Roan rejoins (see "Check in the game" above).
 - [ ] Describe the other 244 story points: the text the script shows around each `09 08 00` write might name it.
@@ -140,9 +142,12 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       almost every save, no pattern yet. #111 (load #110, save at once) moved 0xFD8 and 0x10F1, so loading or time sets
       them, not play. 0xFDC joins them in Garlan (2, then 1 with the story, 0 on leaving, #118-#123).
       0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63).
-- [ ] A Mana Egg's level is probably the sum of its spells' stars: Soul starts with 19 and the guides start it at level
+- [x] A Mana Egg's level is the sum of its spells' stars: Soul starts with 19 and the guides start it at level
       19 (#119), and Gravity at 40 had learned everything up to level 30 and nothing the guides put at 40 or 50 (#125).
       Check against the game's menu: Soul should show level 30 and Gravity 40.
+      Confirmed over #1-128: a spell's slot holds the egg level it needs in bytes 2-3, no learned spell is in an
+      egg with fewer stars than that, and those locked at 40 and 50 turn up learned with exactly 40 and 50. Skill books
+      work the same way (15).
 - [ ] Tio and Mareg left 0xFB4 for one scene (#121, back at #122) and kept their accessories, eggs and books, so
       unequipping is separate from the party byte.
 - [ ] In Cyrum 0xEC7 is 1 + arm wrestling wins (01 before any, 06 after all five prizes, #110-#114). 0xEC6 went
