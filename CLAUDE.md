@@ -105,7 +105,7 @@ code, so a module calling `t()` at top level must import `look.ts` first, or it 
 - Values set through a picker (`slot`, `picker`) have hidden number rows that are still what's read and written; a row
   reappears only if its value is invalid, so the browser's validation can point at it.
 - Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
-  yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
+  yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`, its rows built on first open), `#equip-dialog`
   (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills), `#card-dialog` (VMU, in the
   toolbar for a Dreamcast save, and opening by itself for a VMU image, which shows nothing until a save is picked there
   (`picking`; `#card-pick` reopens it): each of the game's 10 slots on the card, to edit, download as a `.VMS`, or
@@ -145,7 +145,7 @@ as its Power Up menu draws money; the number as hidden text for screen readers, 
 English only, no script) filled in by `scripts/saves-page.ts`, whose `IMPORTANT` names the saves worth finding by number.
 Its Show choice (all, the first of each area, the important ones) is radios and `:has()` in `saves-page.css`.
 Its "Open in editor" links are `/?save=<file name>` (end of `main.ts`). `public/` has `robots.txt`, `sitemap.xml` and
-`_headers`, which keeps Previews out of search results.
+`_headers`, which keeps Previews out of search results and lets browsers keep the hashed `/assets/` for good.
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
@@ -217,7 +217,7 @@ questions about the data, and things to try in game, are in TODO.md.
   yellow border), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
   `--button-fill` and `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
   game's green-to-blue selection bar on hover and keyboard focus: always `background: var(--selection-bar)`, never the
-  gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background drift and the pickers' bobbing
+  gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background (`body::before`, a layer of its own so its drift repaints nothing) and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
 - Under the looks, "Pixel-perfect text" (`#pixel-text`, remembered; off by default) turns `bitmapText.ts` on or off; the WOFF text shows without it.
 - `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text; an inline script in `index.html` keeps a boring load hidden until then, so the theme never flashes. Any new layout

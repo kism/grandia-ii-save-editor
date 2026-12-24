@@ -123,12 +123,13 @@ byId('look').prepend(itemIcon(46))
 
 // A picker with a search box over a fixed list of rows (Search locations, Search story): every word typed must appear
 // in a row (its aria-label, else its text); Enter picks the first match. Rows close the dialog themselves when picked.
-// Returns the opener, which marks the rows isCurrent says hold the value now
-const searchPicker = (id: string, rows: HTMLButtonElement[], isCurrent: (i: number) => boolean) => {
+// Returns the opener, which marks the rows isCurrent says hold the value now. The rows are built the first time it opens:
+// thousands of elements the page needn't wait for
+const searchPicker = (id: string, build: () => HTMLButtonElement[], isCurrent: (i: number) => boolean) => {
+  let rows: HTMLButtonElement[] = []
   const dialog = byId<HTMLDialogElement>(`${id}-dialog`)
   const search = byId<HTMLInputElement>(`${id}-search`)
   const list = byId(`${id}-list`)
-  list.append(...rows)
   const showArrows = scrollArrows(list)
   const filter = () => {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
@@ -143,6 +144,10 @@ const searchPicker = (id: string, rows: HTMLButtonElement[], isCurrent: (i: numb
     rows.find((row) => !row.hidden)?.click()
   })
   return () => {
+    if (!rows.length) {
+      rows = build()
+      list.append(...rows)
+    }
     search.value = ''
     filter()
     rows.forEach((row, i) => {
@@ -165,9 +170,11 @@ const showChangesArrows = scrollArrows(changesList)
 // rows are hidden (set through pickers), and each egg's and book's row in the Eggs and Books windows opens them
 const WINDOW: Record<string, string> = { 'Mana Egg Magic': 'Eggs', 'Skill Books': 'Books' }
 const windowOf = (f: Field) => WINDOW[f.group] ?? f.group
-// A field's window, made when its first field comes up
+// A field's window, made when its first field comes up (Metadata's and Location's are in index.html). Kept in a map, as
+// searching the growing form for each field took half the page's start-up
+const windows = new Map([...form.querySelectorAll('fieldset')].map((w) => [w.dataset.group, w]))
 const windowFor = (f: Field) => {
-  const made = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${windowOf(f)}"]`)
+  const made = windows.get(windowOf(f))
   if (made) return made
   const group = make('fieldset')
   group.dataset.group = windowOf(f)
@@ -180,6 +187,7 @@ const windowFor = (f: Field) => {
   if (row >= 0 && row < 6 && language !== 'ja') legend.style.setProperty('--name-row', String(row))
   group.append(legend)
   form.append(group)
+  windows.set(windowOf(f), group)
   return group
 }
 const numberInput = (f: Field, i: number) => {
@@ -342,7 +350,8 @@ for (const [i, input] of inputs.entries()) {
 // skillSlotsFor), as the game keeps them. Typing EXP moves the level to match; typing a level moves EXP to that level's start. Remaining EXP is
 // worked out from EXP, so it's read only. A save that loads out of step shows EXP as invalid until one is edited.
 // The stats follow too (followLevel), by what the game adds at each level (save.ts levelStats)
-const inputFor = (group: string, name: string) => inputs[FIELDS.indexOf(field(group, name))]
+const inputOf = new Map(FIELDS.map((f, i) => [f, inputs[i]]))
+const inputFor = (group: string, name: string) => inputOf.get(field(group, name)) as HTMLInputElement
 // Whether someone has this Eggs field's egg equipped. Only characters met: Millenia's slot holds the Chaos Egg from a new
 // game on
 const eggHeld = (f: Field) =>
@@ -485,7 +494,7 @@ byId('location-open').addEventListener(
   'click',
   searchPicker(
     'location',
-    roomButtons.map((r) => r.button),
+    () => roomButtons.map((r) => r.button),
     (i) => roomButtons[i].area === area.valueAsNumber && roomButtons[i].room === room.valueAsNumber,
   ),
 )
@@ -769,7 +778,8 @@ const pickerButton = (text: string, onClick: () => void) => {
 // "Max": everything in a window at the game's limit, whether or not Game rules is ticked: gold and coins, books and
 // eggs owned, a character's level (EXP follows), stats and skill slots, and the level of every move, spell and skill a
 // slot holds. Equipment (equipped eggs included), equipped skills and item counts (no Max in the item windows) are left alone. Set as if typed,
-// so the change marks, Reset all and the level/EXP link all follow
+// so the change marks, Reset all and the level/EXP link all follow; but the marks once at the end, not per field
+let maxing = false
 const maxButton = (group: string) => {
   const targets = FIELDS.flatMap((f, i) => {
     if (windowOf(f) !== group || f.slot || f.picker === 'equipped') return []
@@ -779,9 +789,12 @@ const maxButton = (group: string) => {
   })
   if (!targets.length) return []
   const button = pickerButton(t('Max!'), () => {
+    maxing = true
     for (const { f, input, id } of targets)
       if ((!f.extra || allItems.checked) && (!id || id.valueAsNumber) && !eggHeld(f))
         setInput(input, String(limit(f, true)))
+    maxing = false
+    showChanges()
   })
   button.title = t("Everything in this window at the game's limit")
   button.ariaLabel = t('Max {window}', { window: t(group) })
@@ -893,7 +906,7 @@ const storyEvent = (at: number) => {
 }
 const bundledFile = async ({ url, name }: (typeof bundledSaves)[number]) =>
   new File([await (await fetch(url)).arrayBuffer()], name)
-const saveRows = bundledSaves.map((save) => {
+const saveRow = (save: (typeof bundledSaves)[number]) => {
   const button = make('button', { type: 'button', className: 'saves-row' })
   const cell = (text: string, className = '') => make('span', { textContent: text, className })
   const name = roomName(save.area, save.room)
@@ -937,8 +950,12 @@ const saveRows = bundledSaves.map((save) => {
     else open(file)
   })
   return button
-})
-const openSaves = searchPicker('saves', saveRows, (i) => original?.name === bundledSaves[i].name)
+}
+const openSaves = searchPicker(
+  'saves',
+  () => bundledSaves.map(saveRow),
+  (i) => original?.name === bundledSaves[i].name,
+)
 const savesList = byId('saves-list')
 const showSavesMore = () => {
   savesDialog.classList.toggle('more', savesMore.checked)
@@ -962,7 +979,7 @@ connectCard({ original: () => original, open, openSaves })
 // "Search story", under "Allow dangerous edits": any point the scripts set, in order (searchPicker).
 // ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
 const storyDialog = byId<HTMLDialogElement>('story-dialog')
-const storyButtons = STORY.map(({ at }) => {
+const storyButton = ({ at }: (typeof STORY)[number]) => {
   const button = make('button', { type: 'button', textContent: storyLabel(at, true) })
   button.addEventListener('click', () => {
     setInput(storyInput, String(at))
@@ -970,10 +987,14 @@ const storyButtons = STORY.map(({ at }) => {
     offerRooms()
   })
   return button
-})
+}
 byId('story-open').addEventListener(
   'click',
-  searchPicker('story', storyButtons, (i) => STORY[i].at === storyInput.valueAsNumber),
+  searchPicker(
+    'story',
+    () => STORY.map(storyButton),
+    (i) => STORY[i].at === storyInput.valueAsNumber,
+  ),
 )
 // After picking a story point, a popup offers to move to a room that sets it: the one room/story pairing the game is
 // known to produce. Not when the save is in one already
@@ -1289,7 +1310,9 @@ changesButton.addEventListener('click', () => {
   changesDialog.showModal()
   listChanges()
 })
-form.addEventListener('input', showChanges)
+form.addEventListener('input', () => {
+  if (!maxing) showChanges()
+})
 resetButton.addEventListener('click', () => {
   revert()
   refreshAll()
@@ -1388,4 +1411,7 @@ async function saveLocal(name: string, bytes: Uint8Array<ArrayBuffer>) {
 
 // "Open in editor" on the /saves page (scripts/saves-page.ts): ?save=<file name> opens that bundled save
 const asked = bundledSaves.find((s) => s.name === new URLSearchParams(location.search).get('save'))
-if (asked) open(await bundledFile(asked))
+// A file chosen while the page was still loading, before anything listened for it, comes first
+const early = fileInput.files?.[0]
+if (early) open(early)
+else if (asked) open(await bundledFile(asked))

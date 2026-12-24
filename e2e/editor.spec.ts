@@ -34,6 +34,21 @@ const upload = (name: string, buffer: Uint8Array) => ({
   buffer: Buffer.from(buffer),
 })
 
+test('a file chosen before the script has loaded still opens', async ({ page }) => {
+  let release = () => {}
+  const chosen = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/assets/index-*.js', async (route) => {
+    await chosen
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await page.locator('#file').setInputFiles(upload('EARLY.VMS', vms()))
+  release()
+  await expect(page.locator('#status')).toHaveText(/^Loaded EARLY\.VMS/)
+})
+
 test('loads a save, edits gold, downloads the patched file', async ({ page }) => {
   await page.goto('/')
   const save = vms((v) => {
@@ -293,7 +308,7 @@ test('the Look menu: bare words by default, then borders, or still, remembered',
   const look = () =>
     download.evaluate((e) => {
       const s = getComputedStyle(e)
-      return [s.borderTopColor, s.backgroundColor, getComputedStyle(document.body).animationPlayState]
+      return [s.borderTopColor, s.backgroundColor, getComputedStyle(document.body, '::before').animationPlayState]
     })
   const yellow = 'rgb(248, 216, 80)'
   const fill = 'rgb(32, 40, 96)'

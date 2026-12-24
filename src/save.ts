@@ -485,9 +485,10 @@ export const FIELDS: Field[] = [
   ...bookSkills,
 ]
 
+const byName = new Map(FIELDS.map((f) => [`${f.group}/${f.name}`, f]))
 // The one field of that group and name; a typo throws
 export const field = (group: string, name: string): Field => {
-  const found = FIELDS.find((f) => f.group === group && f.name === name)
+  const found = byName.get(`${group}/${name}`)
   if (!found) throw new Error(`No field ${group} ${name}`)
   return found
 }

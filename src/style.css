@@ -79,14 +79,24 @@ button {
   text-shadow: inherit;
 }
 
-/* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
-   game's is (fixed), drifting up and left in every look but reduce-motion (look.ts) */
 body {
   margin: 0;
-  background: #4d4c8c url("/ui/window.png") fixed;
+  background: #4d4c8c;
   image-rendering: pixelated;
-  animation: page-drift 8s steps(256) infinite paused;
   color: var(--text);
+}
+
+/* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
+   game's is (fixed), drifting up and left in every look but reduce-motion (look.ts). A layer of its own, larger than
+   the screen by the drift's 256px and moved with a transform: as body's background-position it repainted the whole
+   page at every step */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 -256px -256px 0;
+  z-index: -1;
+  background: url("/ui/window.png");
+  animation: page-drift 8s steps(256) infinite paused;
 }
 
 main {
@@ -554,7 +564,8 @@ form button.changed {
 
 form button.changed span {
   color: oklch(0.78 0.1 var(--hue));
-  animation: rainbow 3s linear infinite paused;
+  /* 30 steps, one per 0.1s as the delays below are, so all letters change together: smooth, it redrew every frame */
+  animation: rainbow 3s steps(30) infinite paused;
   /* Negative, so every letter is already under way; less for each one along, so it runs behind its left neighbour */
   animation-delay: calc(var(--i) * 0.1s - 3s);
 }
@@ -864,12 +875,13 @@ main > p a,
    diagonally, so the loop has no seam; 256 steps keep it on whole pixels */
 @keyframes page-drift {
   to {
-    background-position: -256px -256px;
+    transform: translate(-256px, -256px);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-look="reduce-motion"]) :is(body, form button.changed span) {
+  html:not([data-look="reduce-motion"]) body::before,
+  html:not([data-look="reduce-motion"]) form button.changed span {
     animation-play-state: running;
   }
 }

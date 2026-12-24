@@ -99,6 +99,7 @@ async function overBlackAndWhite(page: Page, target: Locator): Promise<Buffer[]>
   for (const colour of ['#000', '#fff']) {
     await style.evaluate((el, colour) => {
       el.textContent = `html, body { background: ${colour} !important; animation: none !important }
+        body::before { display: none !important }
         dialog::backdrop { background: transparent !important }
         dialog { background: ${colour} padding-box !important }`
     }, colour)
