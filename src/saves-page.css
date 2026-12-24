@@ -1,6 +1,6 @@
 /* The /saves page (saves.html), on top of style.css: plain HTML, with no script to draw anything */
 .saves-page a[href] {
-  color: #f8d850;
+  color: var(--gold);
 }
 
 .saves-page a:hover,
@@ -12,7 +12,7 @@
   margin-top: 2em;
   font-size: 24px;
   font-weight: normal;
-  color: #f8d850;
+  color: var(--gold);
 }
 
 .saves-page > p,
@@ -74,5 +74,5 @@
 /* The pixel font has no bold: the browser's is a smudge */
 .saves-page strong {
   font-weight: normal;
-  color: #f8d850;
+  color: var(--gold);
 }

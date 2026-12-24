@@ -576,15 +576,15 @@ const showItems = () => {
 }
 for (const [n, c] of CHARACTERS.entries()) {
   const slots = FIELDS.flatMap((field, i) => (field.group === c && field.slot ? [{ field, input: inputs[i] }] : []))
-  const open = make('button', { type: 'button', className: 'equip-open' })
+  const button = make('button', { type: 'button', className: 'equip-open' })
   const summary = () => {
     const icons = slots.flatMap(({ input }) => {
       const item = itemByRecord(input.valueAsNumber)
       return item && input.valueAsNumber ? [itemIcon(item.icon)] : []
     })
-    open.replaceChildren(t('Equipment'), ...icons)
+    button.replaceChildren(t('Equipment'), ...icons)
   }
-  open.addEventListener('click', () => {
+  button.addEventListener('click', () => {
     equipping = { character: n, slots, slot: 0 }
     byId('equip-title').textContent = t("{who}'s equipment", { who: t(c) })
     showSlots()
@@ -596,7 +596,7 @@ for (const [n, c] of CHARACTERS.entries()) {
   })
   for (const { input } of slots) input.addEventListener('input', summary)
   refresh.push(summary)
-  form.querySelector(`fieldset[data-group="${c}"]`)?.append(open)
+  form.querySelector(`fieldset[data-group="${c}"]`)?.append(button)
 }
 
 // Moves, Mana Egg magic and skill books: a picker of slots, each an ability (save.ts ABILITIES or SKILLS) chosen from a
@@ -807,7 +807,7 @@ for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-gr
   const reset = pickerButton(t('Reset'), () => {
     revert(group)
     refreshAll()
-    unsaved = showChanges()
+    showChanges()
     // Reset hides itself, so focus stays in the window
     group.querySelector<HTMLElement>('.window-actions button:not([hidden])')?.focus()
   })
@@ -882,9 +882,8 @@ const saveRows = bundledSaves.map((save) => {
     head.style.setProperty('--i', String(CHARACTERS.indexOf(c)))
     more.append(head)
   }
-  // An amount, then the game's own label for it (public/ui/money-*.png), named for screen readers
-  // An amount as the game's Power Up menu shows money: its tall grey digits (digitCell) with the label against the
-  // last. The number stays as text, for screen readers and the boring look (style.css hides it)
+  // An amount as the game's Power Up menu shows money: its tall grey digits (digitCell) with the label
+  // (public/ui/money-*.png) against the last. The number stays as text, for screen readers and the boring look (style.css hides it)
   const money = (v: number, label: string, name: string) => {
     const span = cell('', 'money-amount')
     const digits = cell('', 'money-digits')
@@ -1036,7 +1035,7 @@ function showIcon(view?: DataView) {
 }
 
 async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
-  const fieldsChanged = editable.some((input) => input.value !== input.defaultValue)
+  const fieldsChanged = changedInputs().length > 0
   if (
     (replaced ? fieldsChanged : unsaved) &&
     !confirm(t("Discard your changes to {file}? They haven't been downloaded.", { file: original?.name ?? '' }))
@@ -1068,7 +1067,7 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
     nameInput.defaultValue = nameInput.value = readName(view)
     original = { ...opened, name: file.name, local, replaced }
     refreshAll()
-    unsaved = showChanges()
+    showChanges()
     // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
     downloadButton.replaceChildren(
       ...[...(local ? t('Save to the SAVES folder') : t('Download edited save'))].map((c, i) => {
@@ -1099,17 +1098,21 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
   }
 }
 
-// What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
-// visible row, so its window is what shows), the Download button, and Reset. Returns whether anything does
+const changedInputs = () => editable.filter((input) => input.value !== input.defaultValue)
+// Edits not downloaded yet: leaving the page or opening another file asks first
+let unsaved = false
+
 const fieldName = (input: HTMLInputElement) => {
   const name = input.ariaLabel || input.labels?.[0]?.textContent?.trim().replace(/\s+/g, ' ') || input.id
   const character = input.closest('fieldset')?.dataset.group
   return character && CHARACTERS.includes(character) ? t('{who} {field}', { who: t(character), field: name }) : name
 }
+// What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
+// visible row, so its window is what shows), the Download button, and Reset. Sets unsaved
 function showChanges() {
   const changed = new Set<Element>()
-  const changedInputs = editable.filter((input) => input.value !== input.defaultValue)
-  for (const input of changedInputs) {
+  const edited = changedInputs()
+  for (const input of edited) {
     const label = input.closest('label')
     if (label) changed.add(label)
   }
@@ -1124,34 +1127,37 @@ function showChanges() {
   downloadButton.classList.toggle('changed', pending)
   downloadButton.toggleAttribute('data-own-text', pending)
   resetButton.disabled = changed.size === 0
-  changesButton.hidden = changedInputs.length === 0
-  changesButton.textContent = t('Changes ({n})', { n: changedInputs.length })
-  if (!changedInputs.length && changesDialog.open) changesDialog.close()
-  if (changesDialog.open) {
-    changesList.replaceChildren(
-      ...changedInputs.map((input, i) => {
-        const label = fieldName(input)
-        const value = t('{field}: {from} -> {to}', { field: label, from: input.defaultValue, to: input.value })
-        const button = make('button', {
-          type: 'button',
-          className: 'change-reset',
-          textContent: t('Reset'),
-        })
-        button.ariaLabel = t('Reset {field}', { field: label })
-        // The list is rebuilt, so focus goes to the row that took this one's place (or Close)
-        button.addEventListener('click', () => {
-          setInput(input, input.defaultValue)
-          ;(
-            changesList.querySelectorAll('button')[i] ?? changesDialog.querySelector<HTMLElement>('.picker-close')
-          )?.focus()
-        })
-        return make('li', { className: 'change-entry' }, make('span', { className: 'change-value' }, value), button)
-      }),
-    )
-    showChangesArrows()
-  }
+  changesButton.hidden = edited.length === 0
+  changesButton.textContent = t('Changes ({n})', { n: edited.length })
+  if (!edited.length && changesDialog.open) changesDialog.close()
+  if (changesDialog.open) listChanges()
   showIssues()
-  return pending
+  unsaved = pending
+}
+// Its Changes window's list. Apart from showChanges, as opening the window after a download mustn't count the edits as
+// unsaved again
+function listChanges() {
+  changesList.replaceChildren(
+    ...changedInputs().map((input, i) => {
+      const label = fieldName(input)
+      const value = t('{field}: {from} -> {to}', { field: label, from: input.defaultValue, to: input.value })
+      const button = make('button', {
+        type: 'button',
+        className: 'change-reset',
+        textContent: t('Reset'),
+      })
+      button.ariaLabel = t('Reset {field}', { field: label })
+      // The list is rebuilt, so focus goes to the row that took this one's place (or Close)
+      button.addEventListener('click', () => {
+        setInput(input, input.defaultValue)
+        ;(
+          changesList.querySelectorAll('button')[i] ?? changesDialog.querySelector<HTMLElement>('.picker-close')
+        )?.focus()
+      })
+      return make('li', { className: 'change-entry' }, make('span', { className: 'change-value' }, value), button)
+    }),
+  )
+  showChangesArrows()
 }
 function showIssues() {
   const invalid = [...form.querySelectorAll<HTMLInputElement>(':invalid')].filter((input) => input.willValidate)
@@ -1187,17 +1193,13 @@ issuesButton.addEventListener('click', () => {
 })
 changesButton.addEventListener('click', () => {
   changesDialog.showModal()
-  showChanges()
+  listChanges()
 })
-// Edits not downloaded yet: leaving the page or opening another file asks first
-let unsaved = false
-form.addEventListener('input', () => {
-  unsaved = showChanges()
-})
+form.addEventListener('input', showChanges)
 resetButton.addEventListener('click', () => {
   revert()
   refreshAll()
-  unsaved = showChanges()
+  showChanges()
 })
 addEventListener('beforeunload', (e) => {
   if (unsaved) e.preventDefault()
@@ -1286,7 +1288,7 @@ async function saveLocal(name: string, bytes: Uint8Array<ArrayBuffer>) {
   // The file now holds what the form shows, so nothing differs from it any more
   for (const input of editable) input.defaultValue = input.value
   if (original) original.replaced = false
-  unsaved = showChanges()
+  showChanges()
   status.textContent = t('Saved over {path} (the original is in {backup})', { path, backup })
 }
 

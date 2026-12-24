@@ -59,7 +59,7 @@
         <div id="local-saves-list" data-clips-text></div>
       </nav>
       <p id="status" role="status"></p>
-      <!-- A VMU image waits for a save to be picked (main.ts): this brings its VMU window back -->
+      <!-- A VMU image waits for a save to be picked (card.ts): this brings its VMU window back -->
       <button type="button" id="card-pick" aria-haspopup="dialog" hidden data-t>Pick a save</button>
       <form id="editor" hidden>
         <!-- Short names; the detail is each one's tooltip. Their own grid puts them in a row when there is room -->
@@ -110,7 +110,7 @@
     <dialog id="look-dialog" class="window picker" aria-labelledby="look-title">
       <h2 id="look-title" data-t>Look</h2>
       <div id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
-      <!-- Apart from the looks (main.ts): bitmapText.ts's canvas, off by default on touch screens -->
+      <!-- Apart from the looks (look.ts): bitmapText.ts's canvas, off by default on touch screens -->
       <div id="look-options">
         <label class="option"
           ><input type="checkbox" id="pixel-text" />
@@ -125,7 +125,7 @@
     <dialog id="saves-dialog" class="window picker" aria-labelledby="saves-title">
       <h2 id="saves-title" data-t>Example saves</h2>
       <p data-t>From the editor's author's own playthrough of the PC version, newest first.</p>
-      <!-- While picking a replacement for a Dreamcast save (main.ts, the VMU window) -->
+      <!-- While picking a replacement for a Dreamcast save (card.ts, the VMU window) -->
       <p id="saves-replacing" hidden></p>
       <div class="saves-tools">
         <input id="saves-search" type="search" placeholder="Search saves" autocomplete="off" />
@@ -166,7 +166,7 @@
       <div id="language-list" role="radiogroup" aria-labelledby="language-title"></div>
       <button type="button" class="picker-close" data-t>Close</button>
     </dialog>
-    <!-- A Dreamcast save's window (main.ts): the Grandia II saves on its VMU image (or the one file), each to edit or to
+    <!-- A Dreamcast save's window (card.ts): the Grandia II saves on its VMU image (or the one file), each to edit or to
          replace with an example save or a file -->
     <dialog id="card-dialog" class="window picker" aria-labelledby="card-title">
       <h2 id="card-title" data-t>Dreamcast saves</h2>

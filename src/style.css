@@ -18,6 +18,10 @@
      see-through border it covers the border too; sized to the padding box it would repeat there as green and blue
      strips at the top and bottom */
   --selection-bar: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  /* The opaque windows' fill: the colours the see-through ones (.window) come out as over the page */
+  --window-fill: linear-gradient(#262668, #2a4a6a) padding-box;
+  /* The game's yellow (bitmapText.ts SELECTED too) */
+  --gold: #f8d850;
   /* The menus' white text, as the game draws it (205 grey on its frames; reference/, scripts/compare-shots.ts) */
   --text: #cdcdcd;
   /* ponytail: the font is pixel squares on a 24px grid, so sizes stay at 24px to keep it crisp */
@@ -25,9 +29,9 @@
     24px / 1.25 Grandia,
     system-ui,
     sans-serif;
-  /* Buttons as the Look menu (main.ts html[data-look]) has them: filled and outlined, unless faithful (the default,
+  /* Buttons as the Look menu (look.ts html[data-look]) has them: filled and outlined, unless faithful (the default,
      index.html, below). The border is always 3px, see-through when off, so changing look moves nothing */
-  --button-border: #f8d850;
+  --button-border: var(--gold);
   --button-fill: #202860;
 }
 
@@ -76,7 +80,7 @@ button {
 }
 
 /* The game's menu background behind the whole page: an embossed emblem laid like bricks, held to the screen as the
-   game's is (fixed), drifting up and left in every look but reduce-motion (main.ts) */
+   game's is (fixed), drifting up and left in every look but reduce-motion (look.ts) */
 body {
   margin: 0;
   background: #4d4c8c url("/ui/window.png") fixed;
@@ -92,14 +96,14 @@ main {
 }
 
 h1 {
-  color: #f8d850;
+  color: var(--gold);
   font-size: 48px;
   font-weight: normal;
 }
 
 code {
   font: inherit;
-  color: #f8d850;
+  color: var(--gold);
 }
 
 /* A game window: gold tube frame around the game's blue to green gradient, a little see-through (the screenshot's
@@ -179,7 +183,7 @@ form:not([hidden]) {
   /* A game window like the rest (.window), but opaque: the windows' gradient as the game shows it */
   border: 12px solid transparent;
   border-image: url("/ui/frame.png") 24 / 24px / 6px round;
-  background: linear-gradient(#262668, #2a4a6a) padding-box;
+  background: var(--window-fill);
   image-rendering: pixelated;
 }
 
@@ -199,10 +203,10 @@ form:not([hidden]) {
   list-style: none;
 }
 
-/* Floated so it sits inside the window instead of cutting into the frame */
 /* A window's title, over the game's bar: the frame's tube across the window, edge to edge inside the frame (out over
    the window's padding), as the game's menus divide title from content */
 legend {
+  /* So it sits inside the window instead of cutting into the frame */
   float: left;
   /* In px, not em: a character's legend has font-size 0 (legend[style*="--name-row"]). 12px is the window's padding */
   width: calc(100% + 24px);
@@ -243,10 +247,9 @@ fieldset label:has(> input) {
 
 /* The dangerous edits popup's last line (index.html) */
 .warning {
-  color: #f8d850;
+  color: var(--gold);
 }
 
-/* Extra items (main.ts): display: flex above would show them through the hidden attribute */
 /* An item's menu icon (main.ts), from the game's 9-wide sheet of 26px cells; the name then sits next to it and the
    input is pushed right */
 .item-icon {
@@ -271,6 +274,7 @@ fieldset label > .item-icon {
   margin-right: -1em;
 }
 
+/* Extra items (main.ts): display: flex above would show them through the hidden attribute */
 fieldset label[hidden] {
   display: none;
 }
@@ -289,7 +293,7 @@ fieldset input {
   text-shadow: none;
 }
 
-/* A whole number as the game's menus show one (main.ts digitSprites): bare, in its tall grey digits, with no box unless
+/* A whole number as the game's menus show one (digits.ts digitSprites): bare, in its tall grey digits, with no box unless
    invalid (:where keeps this under :invalid) or focused, where the button's navy fill shows how wide the value can
    go. An item count is a digit wider for its x */
 fieldset :where(.spin) > input {
@@ -355,7 +359,7 @@ input[data-digits]::selection {
   background: url("/ui/digits.png") calc(var(--cell) * -12px) 0;
 }
 
-/* A level's stars (main.ts digitSprites), 15px, centred on the digits' line; 0's - in white rather than grey */
+/* A level's stars (digits.ts digitSprites), 15px, centred on the digits' line; 0's - in white rather than grey */
 .digits .star,
 .digits .star-max {
   width: 15px;
@@ -369,7 +373,7 @@ input[data-digits]::selection {
   background-image: url("/ui/star-max.png");
 }
 
-/* An item count's empty tens (main.ts digitSprites): a digit's width, nothing drawn */
+/* An item count's empty tens (digits.ts digitSprites): a digit's width, nothing drawn */
 .digits .blank {
   background: none;
 }
@@ -441,7 +445,7 @@ fieldset input[type="checkbox"] {
   width: 1em;
   height: 1em;
   margin: 0;
-  accent-color: #f8d850;
+  accent-color: var(--gold);
   cursor: pointer;
 }
 
@@ -573,7 +577,7 @@ button.issue-entry {
   overflow-wrap: anywhere;
 }
 
-/* The VMU window (main.ts): the save takes the room, its buttons pack at the right */
+/* The VMU window (card.ts): the save takes the room, its buttons pack at the right */
 #card-list .change-value {
   flex: 1;
 }
@@ -682,10 +686,10 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   width: 1em;
   height: 1em;
   margin: 0;
-  accent-color: #f8d850;
+  accent-color: var(--gold);
 }
 
-/* A whole-number input with the game font's - and + (main.ts) inside its box, at the right, instead of the browser's
+/* A whole-number input with the game font's - and + (digits.ts) inside its box, at the right, instead of the browser's
    spin buttons. The pair is what the row lays out, so it takes the input's place: not shrunk, at most about half the
    row */
 .spin {
@@ -721,7 +725,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   right: 2px;
   width: 0.75em;
   padding: 0;
-  color: #f8d850;
+  color: var(--gold);
   /* CSS content isn't a text node, so bitmapText.ts can't draw it: the WOFF shows instead */
   -webkit-text-fill-color: currentcolor;
   background: none;
@@ -786,7 +790,7 @@ fieldset label .row-open ~ .spin {
   margin-left: 0;
 }
 
-/* The Language and Look menus' buttons (main.ts): at the top of the page, scrolling away with it */
+/* The Language and Look menus' buttons (look.ts): at the top of the page, scrolling away with it */
 #corner {
   position: absolute;
   top: 0.5em;
@@ -796,7 +800,7 @@ fieldset label .row-open ~ .spin {
   gap: 0.5em;
 }
 
-/* The Look and Language menus' windows (main.ts): one row per choice (a look's note under its name), the one in use in
+/* The Look and Language menus' windows (look.ts): one row per choice (a look's note under its name), the one in use in
    yellow as the game marks what is chosen */
 :is(#look-dialog, #language-dialog) {
   width: min(28rem, 92vw);
@@ -809,7 +813,7 @@ fieldset label .row-open ~ .spin {
 
 main > p a,
 #info-dialog a {
-  color: #f8d848;
+  color: var(--gold);
 }
 
 /* The Info window's last line: Close at the left, the version and repository at the right (wrapping under it, still
@@ -844,7 +848,7 @@ main > p a,
 }
 
 :is(#look-list, #look-options, #language-list) .option:has(:checked) {
-  color: #f8d850;
+  color: var(--gold);
 }
 
 /* 256px along both ways is where the bricked tile (128 wide, rows 128 tall and half a tile along) next lines up
@@ -875,16 +879,15 @@ main > p a,
 
 html.bitmap-text body {
   -webkit-text-fill-color: transparent;
-  caret-color: #f8d850;
+  caret-color: var(--gold);
 }
 
 html.bitmap-text * {
   text-shadow: none;
 }
 
-/* Its button and file name are shadow DOM, which bitmapText.ts can't draw, so they keep the WOFF text */
-/* Search locations and story, equipment (main.ts): a game window, centred by the browser as a modal dialog. The open modal sits above
-   the bitmap text canvas, so it shows its own (WOFF) text and shadow */
+/* Search locations and story, equipment (main.ts): a game window, centred by the browser as a modal dialog. The
+   open modal sits above the bitmap text canvas, so it shows its own (WOFF) text and shadow */
 .picker {
   /* Over the viewport as a modal is: .window's position: relative would put it at the top of the page instead, and
      opening it would scroll there */
@@ -892,7 +895,7 @@ html.bitmap-text * {
   /* The browser centres a modal with margin: auto, which .window's margin would undo */
   margin: auto;
   /* Over the dark backdrop, not the page: opaque, in the colours the see-through windows come out as */
-  background: linear-gradient(#262668, #2a4a6a) padding-box;
+  background: var(--window-fill);
   width: min(44rem, 92vw);
   color: var(--text);
   -webkit-text-fill-color: currentcolor;
@@ -915,7 +918,7 @@ dialog.picker * {
   max-width: min(24em, 90vw);
   white-space: pre-line;
   margin: 0;
-  background: linear-gradient(#262668, #2a4a6a) padding-box;
+  background: var(--window-fill);
   color: var(--text);
   -webkit-text-fill-color: currentcolor;
   text-shadow: var(--text-shadow);
@@ -943,7 +946,7 @@ dialog.picker * {
   scrollbar-width: none;
 }
 
-/* The game's "more above / more below" arrows (main.ts scrollArrows), on the window's frame near its right corner as the
+/* The game's "more above / more below" arrows (dom.ts scrollArrows), on the window's frame near its right corner as the
    game puts them: the up arrow resting on the top tube, the down one hanging from the bottom (measured off the game's
    item menu). Offsets are from the padding box, inside the 12px frame. A modal dialog clips what overflows it, so
    this one doesn't. The dev server's SAVES list has them too */
@@ -993,8 +996,8 @@ dialog.picker * {
   }
 }
 
-/* Not the - and + in a slot's level box (.spin-step), which keep their own look */
-/* 36px rows, as in the windows; flex, so an inline icon doesn't make the line a pixel taller */
+/* 36px rows, as in the windows; flex, so an inline icon doesn't make the line a pixel taller. Not the - and + in a
+   slot's level box (.spin-step), which keep their own look */
 .picker-list button:not(.spin-step, .change-reset) {
   display: flex;
   align-items: center;
@@ -1048,7 +1051,7 @@ dialog.picker * {
 
 .picker-list button[aria-current="true"],
 #equip-slots button[aria-pressed="true"] {
-  color: #f8d850;
+  color: var(--gold);
 }
 
 /* A picker's title, and the dev server's SAVES list's */
@@ -1147,7 +1150,7 @@ dialog.picker * {
 }
 
 .saves-head {
-  color: #f8d848;
+  color: var(--gold);
 }
 
 .saves-more {
@@ -1379,7 +1382,7 @@ fieldset:has(> legend[data-face]) > .window-actions > .window-recover {
   width: calc(4 * 16px + 64px + 0.5em);
 }
 
-/* With game limits, a level is its stars and - +, not a box to type in (main.ts blocks typing; reached with Tab, the
+/* With game limits, a level is its stars and - +, not a box to type in (digits.ts blocks typing; reached with Tab, the
    arrow keys still step it) */
 html:has(#game-rules:checked) input[data-stars] {
   pointer-events: none;
@@ -1422,6 +1425,7 @@ html[data-keys] #slots-list .spin input:focus {
   margin-left: auto;
 }
 
+/* Its button and file name are shadow DOM, which bitmapText.ts can't draw, so they keep the WOFF text */
 #file {
   -webkit-text-fill-color: currentcolor;
   display: block;

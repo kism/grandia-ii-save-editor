@@ -1,4 +1,4 @@
-/* The plain stylesheet from before the game theme: the Look menu's last choice (main.ts) */
+/* The plain stylesheet from before the game theme: the Look menu's last choice (look.ts) */
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;
@@ -157,7 +157,7 @@ button.issue-entry {
   overflow-wrap: anywhere;
 }
 
-/* The VMU window (main.ts): the save takes the room, its buttons pack at the right */
+/* The VMU window (card.ts): the save takes the room, its buttons pack at the right */
 #card-list .change-value {
   flex: 1;
 }
@@ -208,7 +208,7 @@ fieldset.changed > legend {
   gap: 0.5em 1em;
 }
 
-/* The Language and Look menus' buttons (main.ts): at the top of the page, scrolling away with it */
+/* The Language and Look menus' buttons (look.ts): at the top of the page, scrolling away with it */
 #corner {
   position: absolute;
   top: 0.5em;
@@ -356,12 +356,12 @@ fieldset.changed > legend {
   margin: 1em auto 0;
 }
 
-/* The game theme's - and + beside number inputs (main.ts): the browser's own spin buttons do here */
+/* The game theme's - and + beside number inputs (digits.ts): the browser's own spin buttons do here */
 .spin-step {
   display: none;
 }
 
-/* The game theme's digit sprites (main.ts digitSprites, the HP slash's): the number shows as plain text here */
+/* The game theme's digit sprites (digits.ts digitSprites, main.ts's HP slash): the number shows as plain text here */
 .digits,
 .slash i {
   display: none;

@@ -264,6 +264,17 @@ test('changes show on their row and window, Reset puts them back, and unsaved on
   await expect(reset).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Download edited save' })).not.toHaveClass(/changed/)
   await expect(page.getByRole('button', { name: /^Changes/ })).toBeHidden()
+  // Downloaded edits still list as changes, but looking at them doesn't make them unsaved again: no question (which
+  // Playwright would dismiss, leaving G.VMS open)
+  await gold.fill('500')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  await download
+  await page.getByRole('button', { name: 'Changes (1)' }).click()
+  await expect(goldChange).toContainText(`${originalGold} -> 500`)
+  await changesDialog.getByRole('button', { name: 'Close' }).click()
+  await page.locator('#file').setInputFiles(upload('H.VMS', vms()))
+  await expect(page.locator('#status')).toContainText('Loaded H.VMS')
 })
 
 // The Look menu's choice by name (its label goes on with a note), opening the menu if it isn't
