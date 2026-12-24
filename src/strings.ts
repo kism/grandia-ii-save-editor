@@ -1,7 +1,7 @@
 // Every piece of UI text goes through t(), keyed by its English, so the code still reads as English and a string with
 // no translation shows in English. Word order differs between languages, so values go in as {name} placeholders:
 // t('Loaded {file}', { file }). No DOM until loadLanguage(), so save.ts and file.ts use it too. index.html's text is
-// marked data-t and translated by main.ts (translatePage).
+// marked data-t and translated by look.ts (translatePage).
 // A language's table is two halves: the game's own text (src/i18n/<lang>.json, item, magic and skill names and
 // descriptions, rooms and areas, ripped from the PC version by scripts/extract-assets.py) and the editor's own
 // (src/i18n/ui-<lang>.ts, written by hand). tests/strings.test.ts checks every t() key has a translation.

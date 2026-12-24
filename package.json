@@ -1,6 +1,6 @@
 {
   "name": "grandia-ii-save-editor",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "private": true,
   "license": "SGI-B-2.0",
   "type": "module",
@@ -18,8 +18,8 @@
     "deploy": "pnpm build && cf deploy --prebuilt"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
-    "@cloudflare/vite-plugin": "^2.2.2",
+    "@biomejs/biome": "^2.6.12",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",

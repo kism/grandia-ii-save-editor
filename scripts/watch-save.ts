@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, extname, resolve } from 'node:path'
-import { openFile } from '../src/file.ts'
-import { load, readName } from '../src/save.ts'
+import { openSave } from '../src/file.ts'
+import { readName } from '../src/save.ts'
 import { gaps, reminders } from './reminders.ts'
 import { stamp } from './saves-dir.ts'
 
@@ -36,7 +36,7 @@ const hasCode = (error: unknown, code: string) => error instanceof Error && 'cod
 const saveName = (bytes: Buffer) => {
   try {
     return (
-      readName(load(openFile(new Uint8Array(bytes)).vms))
+      readName(openSave(bytes))
         .replace(/[^A-Za-z0-9_-]+/g, '-')
         .replace(/^-+|-+$/g, '') || 'unnamed'
     )
@@ -50,7 +50,7 @@ const saveName = (bytes: Buffer) => {
 const remind = (bytes: Uint8Array) => {
   let texts: string[] = []
   try {
-    const view = load(openFile(new Uint8Array(bytes)).vms)
+    const view = openSave(bytes)
     texts = [...reminders(view), ...gaps(view)]
   } catch {
     // Not a save the editor can read: saveName has said so

@@ -1,10 +1,12 @@
 import bundledSaves from 'virtual:bundled-saves'
 import { version } from '../package.json'
-import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
-import boringCss from './boring.css?inline'
-import { type Opened, openFile, SLOTS } from './file'
-import { LANGUAGES, loadLanguage, t } from './strings'
-import { addFile, extract } from './vmu'
+import { connectCard, type OpenOptions, type Original, openCard, replaceSave, replacing } from './card'
+import { DIGIT_CELLS, digitCell, spinButtons } from './digits'
+import { byId, download, make, scrollArrows, setInput } from './dom'
+import { openFile, openSave } from './file'
+import { language } from './look'
+import { type Pickup, PLACES, placesReached, taken } from './pickups'
+import { t } from './strings'
 import './tooltip'
 import {
   ABILITIES,
@@ -19,6 +21,7 @@ import {
   expAgrees,
   FIELDS,
   type Field,
+  field,
   formatFrames,
   fullStat,
   GROWING,
@@ -37,7 +40,6 @@ import {
   read,
   readName,
   remainingExp,
-  replaceData,
   roomExists,
   roomName,
   roomPosition,
@@ -50,106 +52,8 @@ import {
   write,
   writeName,
 } from './save'
+import { type Unusual, unusual } from './unusual'
 
-// Top right, the Look menu: a picker window of looks, from the game's own to the plainest (style.css html[data-look]).
-// Picking one applies it at once, so the page shows it behind the window. The window background drifts and the
-// pickers' scroll arrows bob in all but reduce-motion (and not if the system asks for less motion); boring swaps the
-// game theme and bitmapText.ts's font for the pre-theme boring.css, kept in ?css=boring. Remembered; ?css=boring
-// starts it boring.
-// A boring load is kept hidden until here by index.html's inline script, so the game theme doesn't flash first
-// index.html's text in the page's language (strings.ts): each [data-t] element's content, inline markup and all, keyed
-// by its English with the spacing collapsed, and every title, placeholder and aria-label. Touches only what has a
-// translation. Before anything below reads them (the options copy their titles)
-// Before anything is built: the page's language and its text (strings.ts)
-const language = await loadLanguage()
-const translatePage = () => {
-  document.title = t(document.title)
-  for (const el of document.querySelectorAll('[data-t]')) {
-    const en = el.innerHTML.trim().replace(/\s+/g, ' ')
-    if (t(en) !== en) el.innerHTML = t(en)
-  }
-  for (const el of document.querySelectorAll('[title], [placeholder], [aria-label]'))
-    for (const name of ['title', 'placeholder', 'aria-label']) {
-      const en = el.getAttribute(name)
-      if (en && t(en) !== en) el.setAttribute(name, t(en))
-    }
-}
-translatePage()
-const LOOKS = [
-  { id: 'faithful', name: t('Faithful'), note: t('Buttons are bare words, as the game draws them') },
-  { id: 'borders', name: t('Buttons with borders'), note: t('Filled and outlined in yellow') },
-  { id: 'reduce-motion', name: t('Reduce motion'), note: t('Outlined, and the background holds still') },
-  { id: 'boring', name: t('Boring CSS'), note: t('A plain page in the system font') },
-]
-// Beside it, the Language menu, the same kind of picker. Picking one reloads the page in it (the page is built once, in
-// one language), remembered and in the URL so a link keeps it. Leaving with edits not downloaded asks first
-// (beforeunload, below)
-const languageList = document.getElementById('language-list') as HTMLElement
-for (const [code, name] of Object.entries(LANGUAGES)) {
-  const radio = Object.assign(document.createElement('input'), {
-    type: 'radio',
-    name: 'language',
-    value: code,
-    checked: code === language,
-  })
-  radio.addEventListener('change', () => {
-    localStorage.setItem('lang', code)
-    const url = new URL(location.href)
-    url.searchParams.set('lang', code)
-    location.assign(url)
-  })
-  const label = Object.assign(document.createElement('label'), { className: 'option', lang: code })
-  label.append(radio, Object.assign(document.createElement('span'), { textContent: name }))
-  languageList.append(label)
-}
-const languageDialog = document.getElementById('language-dialog') as HTMLDialogElement
-document.getElementById('language')?.addEventListener('click', () => languageDialog.showModal())
-const lookDialog = document.getElementById('look-dialog') as HTMLDialogElement
-const lookRadios = LOOKS.map(({ id, name, note }, i) => {
-  const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'look', value: id })
-  radio.addEventListener('change', () => {
-    localStorage.setItem('look', id)
-    applyLook(i)
-  })
-  const text = document.createElement('span')
-  text.append(name, Object.assign(document.createElement('small'), { textContent: note }))
-  const label = Object.assign(document.createElement('label'), { className: 'option' })
-  label.append(radio, text)
-  document.getElementById('look-list')?.append(label)
-  return radio
-})
-document.getElementById('look')?.addEventListener('click', () => lookDialog.showModal())
-const boringStyle = Object.assign(document.createElement('style'), { textContent: boringCss })
-let boring: boolean | undefined
-function applyCss(on: boolean) {
-  if (on === boring) return
-  boring = on
-  const url = new URL(location.href)
-  if (on) url.searchParams.set('css', 'boring')
-  else url.searchParams.delete('css')
-  history.replaceState(null, '', url)
-  // The game sheet is a <link> once built, Vite's <style> in dev
-  for (const el of document.querySelectorAll<HTMLLinkElement | HTMLStyleElement>(
-    'link[rel=stylesheet], style[data-vite-dev-id]',
-  ))
-    if (el.sheet) el.sheet.disabled = on
-  if (on) {
-    document.head.append(boringStyle)
-  } else boringStyle.remove()
-  pixelText.disabled = on
-  applyPixelText()
-}
-// "Pixel-perfect text": bitmapText.ts's canvas, with the game theme only. Remembered; off by default
-const pixelText = document.getElementById('pixel-text') as HTMLInputElement
-pixelText.checked = localStorage.getItem('pixel-text') === '1'
-function applyPixelText() {
-  if (pixelText.checked && !boring) startBitmapText()
-  else stopBitmapText()
-}
-pixelText.addEventListener('change', () => {
-  localStorage.setItem('pixel-text', pixelText.checked ? '1' : '0')
-  applyPixelText()
-})
 // A text box is :focus-visible however it was focused, so html[data-keys] tells Tab from a click: a clicked box shows
 // no focus box, only the bar on the row pointed at; one reached from the keyboard keeps it (style.css)
 addEventListener('pointerdown', () => delete document.documentElement.dataset.keys)
@@ -170,23 +74,7 @@ addEventListener('click', (e) => {
   if (e.target === justFocused && selectable(e.target)) e.target.select()
   justFocused = null
 })
-function applyLook(i: number) {
-  lookRadios[i].checked = true
-  document.documentElement.dataset.look = LOOKS[i].id
-  applyCss(LOOKS[i].id === 'boring')
-}
-const lookIndex = (id: string | null) => LOOKS.findIndex((look) => look.id === id)
-const savedLook = lookIndex(localStorage.getItem('look'))
-applyLook(
-  new URLSearchParams(location.search).get('css') === 'boring'
-    ? lookIndex('boring')
-    : savedLook >= 0
-      ? savedLook
-      : lookIndex('faithful'),
-)
-document.documentElement.style.visibility = ''
 
-const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const form = byId<HTMLFormElement>('editor')
 const fileInput = byId<HTMLInputElement>('file')
 const drop = byId<HTMLLabelElement>('drop')
@@ -197,6 +85,8 @@ const resetButton = byId<HTMLButtonElement>('reset')
 const changesButton = byId<HTMLButtonElement>('changes')
 const changesDialog = byId<HTMLDialogElement>('changes-dialog')
 const changesList = byId<HTMLUListElement>('changes-list')
+const cardButton = byId<HTMLButtonElement>('card')
+const cardPick = byId<HTMLButtonElement>('card-pick')
 const issuesButton = byId<HTMLButtonElement>('issues')
 const issuesList = byId<HTMLUListElement>('issues-list')
 
@@ -205,11 +95,6 @@ const issuesList = byId<HTMLUListElement>('issues-list')
 const refresh: (() => void)[] = []
 const refreshAll = () => {
   for (const r of refresh) r()
-}
-// Sets an input as if typed: through its input event, so what follows it (and the download button) sees the change
-const setInput = (input: HTMLInputElement, value: string) => {
-  input.value = value
-  input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 // Each option's detail is its label's tooltip; on the checkbox too, so screen readers say it
 for (const option of document.querySelectorAll<HTMLLabelElement>('.option'))
@@ -221,18 +106,9 @@ const gameRules = byId<HTMLInputElement>('game-rules')
 const allItems = byId<HTMLInputElement>('all-items')
 const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')
 
-// One cell of /ui/digits.png, the game's tall grey digits, in DIGIT_CELLS order (digitSprites, style.css .digits i)
-const DIGIT_CELLS = 'x0123456789+-/'
-const digitCell = (cell: number) => {
-  const i = document.createElement('i')
-  i.style.setProperty('--cell', String(cell))
-  return i
-}
-
 // An item's menu icon: cell `icon` of /ui/items.png (style.css .item-icon)
 const itemIcon = (icon: number) => {
-  const span = Object.assign(document.createElement('span'), { className: 'item-icon' })
-  span.ariaHidden = 'true'
+  const span = make('span', { className: 'item-icon', ariaHidden: 'true' })
   span.style.setProperty('--icon-x', String(icon % 9))
   span.style.setProperty('--icon-y', String(Math.floor(icon / 9)))
   return span
@@ -245,27 +121,15 @@ byId('info').addEventListener('click', () => byId<HTMLDialogElement>('info-dialo
 byId('language').prepend(itemIcon(45))
 byId('look').prepend(itemIcon(46))
 
-// The game's lists have no scrollbar: a yellow arrow on the top or bottom of the list's window frame, at the right,
-// says there is more that way (style.css, on the dialog or window). Returns the update, for after the list changes or its dialog
-// opens
-const scrollArrows = (list: HTMLElement) => {
-  const show = () => {
-    const { scrollTop, clientHeight, scrollHeight } = list
-    const frame = list.closest('dialog, .window')
-    frame?.classList.toggle('more-above', scrollTop > 0)
-    frame?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
-  }
-  list.addEventListener('scroll', show)
-  return show
-}
 // A picker with a search box over a fixed list of rows (Search locations, Search story): every word typed must appear
 // in a row (its aria-label, else its text); Enter picks the first match. Rows close the dialog themselves when picked.
-// Returns the opener, which marks the rows isCurrent says hold the value now
-const searchPicker = (id: string, rows: HTMLButtonElement[], isCurrent: (i: number) => boolean) => {
+// Returns the opener, which marks the rows isCurrent says hold the value now. The rows are built the first time it opens:
+// thousands of elements the page needn't wait for
+const searchPicker = (id: string, build: () => HTMLButtonElement[], isCurrent: (i: number) => boolean) => {
+  let rows: HTMLButtonElement[] = []
   const dialog = byId<HTMLDialogElement>(`${id}-dialog`)
   const search = byId<HTMLInputElement>(`${id}-search`)
   const list = byId(`${id}-list`)
-  list.append(...rows)
   const showArrows = scrollArrows(list)
   const filter = () => {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
@@ -280,6 +144,10 @@ const searchPicker = (id: string, rows: HTMLButtonElement[], isCurrent: (i: numb
     rows.find((row) => !row.hidden)?.click()
   })
   return () => {
+    if (!rows.length) {
+      rows = build()
+      list.append(...rows)
+    }
     search.value = ''
     filter()
     rows.forEach((row, i) => {
@@ -302,23 +170,28 @@ const showChangesArrows = scrollArrows(changesList)
 // rows are hidden (set through pickers), and each egg's and book's row in the Eggs and Books windows opens them
 const WINDOW: Record<string, string> = { 'Mana Egg Magic': 'Eggs', 'Skill Books': 'Books' }
 const windowOf = (f: Field) => WINDOW[f.group] ?? f.group
-let lastLabel: HTMLLabelElement | undefined
-const inputs = FIELDS.map((f, i) => {
-  let group = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${windowOf(f)}"]`)
-  if (!group) {
-    group = document.createElement('fieldset')
-    group.dataset.group = windowOf(f)
-    const legend = Object.assign(document.createElement('legend'), { textContent: t(windowOf(f)) })
-    // style.css shows the character's portrait from the game beside the name; King Roan is Roan's face
-    if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
-    // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text
-    const row = CHARACTERS.indexOf(f.group)
-    // (the English names: a Japanese page shows the name as text)
-    if (row >= 0 && row < 6 && language !== 'ja') legend.style.setProperty('--name-row', String(row))
-    group.append(legend)
-    form.append(group)
-  }
-  const input = Object.assign(document.createElement('input'), {
+// A field's window, made when its first field comes up (Metadata's and Location's are in index.html). Kept in a map, as
+// searching the growing form for each field took half the page's start-up
+const windows = new Map([...form.querySelectorAll('fieldset')].map((w) => [w.dataset.group, w]))
+const windowFor = (f: Field) => {
+  const made = windows.get(windowOf(f))
+  if (made) return made
+  const group = make('fieldset')
+  group.dataset.group = windowOf(f)
+  const legend = make('legend', { textContent: t(windowOf(f)) })
+  // style.css shows the character's portrait from the game beside the name; King Roan is Roan's face
+  if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
+  // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text
+  const row = CHARACTERS.indexOf(f.group)
+  // (the English names: a Japanese page shows the name as text)
+  if (row >= 0 && row < 6 && language !== 'ja') legend.style.setProperty('--name-row', String(row))
+  group.append(legend)
+  form.append(group)
+  windows.set(windowOf(f), group)
+  return group
+}
+const numberInput = (f: Field, i: number) => {
+  const input = make('input', {
     id: `field-${i}`,
     type: 'number',
     min: String(f.min ?? 0),
@@ -330,29 +203,46 @@ const inputs = FIELDS.map((f, i) => {
   // Sized to the widest value it can hold (style.css): 2 digits for items, 7 for gold, 10 for positions; while Game rules
   // is ticked, the widest the game allows (applyRules)
   input.style.setProperty('--digits', f.type === 'f32' ? '10' : String(String(limit(f, true)).length))
-  // "Max HP" and the like join the row before (HP) as "HP value / max". Both get their own names, as the label's would
-  // take in the slash and the values
-  if (f.name.startsWith('Max ') && lastLabel) {
-    const value = lastLabel.querySelector('input') as HTMLInputElement
-    const pair = Object.assign(document.createElement('span'), { className: 'pair' })
-    value.replaceWith(pair)
-    value.setAttribute('aria-label', t(FIELDS[i - 1].name))
-    input.setAttribute('aria-label', t(f.name))
-    // The slash as the status screen draws it, in the digits' grey (style.css .slash)
-    const slash = Object.assign(document.createElement('span'), { className: 'slash' })
-    slash.append(' / ', digitCell(DIGIT_CELLS.indexOf('/')))
-    pair.append(value, slash, input)
-    // With Game rules, the current value isn't typed: the window's Recover fills it as an inn does
-    refresh.push(() => {
-      value.readOnly = gameRules.checked
-    })
-    // Under what the stat does, the one skill that raises it
-    const { skill } = SKILL_BONUS[FIELDS[i - 1].name as keyof typeof SKILL_BONUS]
-    lastLabel.title += `\n${t('Max is before equipped {skill}', { skill: t(SKILLS[skill].name) })}`
-    return input
-  }
-  const label = document.createElement('label')
-  lastLabel = label
+  return input
+}
+// "Max HP" and the like join the row before (HP) as "HP value / max". Both get their own names, as the label's would
+// take in the slash and the values
+const joinMax = (label: HTMLLabelElement, input: HTMLInputElement, name: string) => {
+  const value = label.querySelector('input') as HTMLInputElement
+  const pair = make('span', { className: 'pair' })
+  value.replaceWith(pair)
+  value.setAttribute('aria-label', t(name))
+  input.setAttribute('aria-label', t(`Max ${name}`))
+  // The slash as the status screen draws it, in the digits' grey (style.css .slash)
+  const slash = make('span', { className: 'slash' }, ' / ', digitCell(DIGIT_CELLS.indexOf('/')))
+  pair.append(value, slash, input)
+  // With Game rules, the current value isn't typed: the window's Recover fills it as an inn does
+  refresh.push(() => {
+    value.readOnly = gameRules.checked
+  })
+  // Under what the stat does, the one skill that raises it
+  const { skill } = SKILL_BONUS[name as keyof typeof SKILL_BONUS]
+  label.title += `\n${t('Max is before equipped {skill}', { skill: t(SKILLS[skill].name) })}`
+}
+// What each stat does (dump/gamefaqs, AJoshua's Battle FAQ), as t() literals so tests/strings.test.ts sees them
+const TIPS: Record<string, string> = {
+  HP: t('At 0, this character falls'),
+  MP: t('Spent on magic'),
+  SP: t('Spent on moves, refilled by hitting and being hit'),
+  Level: t('Rises with EXP. The stats below follow it, as in the game'),
+  EXP: t('All the experience earned so far; it sets the level'),
+  'Remaining EXP': t('Experience left to the next level'),
+  'Skill Slots': t('How many skills can be equipped: one, and another every 10 levels, up to 6'),
+  Strength: t('Damage dealt by physical attacks'),
+  Vitality: t('Defense: less damage taken from physical attacks'),
+  Agility: t('How fast the icon moves along the IP bar in battle, so how often this character acts'),
+  Speed: t('How fast and how far this character runs in battle'),
+  Magic: t('Power of magic: more damage, more healing'),
+  Mentality: t('Magic defense: less damage taken from magic'),
+}
+// A field's row: its name, or HP, MP and SP's own art, with its tooltip and icon. Returns the name's text too, for showTime
+const fieldRow = (f: Field, input: HTMLInputElement) => {
+  const label = make('label')
   // The game's own item description (items.json) as a tooltip, and its menu icon: cell `icon` of /ui/items.png
   const item = ITEMS[`0x${f.offset.toString(16)}`]
   if (item) {
@@ -360,31 +250,60 @@ const inputs = FIELDS.map((f, i) => {
     // Its count as the item menu shows it, "x99" (digitSprites)
     input.dataset.prefix = 'x'
   }
-  // What each stat does (dump/gamefaqs, AJoshua's Battle FAQ), as t() literals so tests/strings.test.ts sees them
-  const tip = {
-    HP: t('At 0, this character falls'),
-    MP: t('Spent on magic'),
-    SP: t('Spent on moves, refilled by hitting and being hit'),
-    Level: t('Rises with EXP. The stats below follow it, as in the game'),
-    EXP: t('All the experience earned so far; it sets the level'),
-    'Remaining EXP': t('Experience left to the next level'),
-    'Skill Slots': t('How many skills can be equipped: one, and another every 10 levels, up to 6'),
-    Strength: t('Damage dealt by physical attacks'),
-    Vitality: t('Defense: less damage taken from physical attacks'),
-    Agility: t('How fast the icon moves along the IP bar in battle, so how often this character acts'),
-    Speed: t('How fast and how far this character runs in battle'),
-    Magic: t('Power of magic: more damage, more healing'),
-    Mentality: t('Magic defense: less damage taken from magic'),
-  }[f.name]
-  if (tip) label.title = tip
+  if (TIPS[f.name]) label.title = TIPS[f.name]
   const text = document.createTextNode(t(f.name))
   // HP, MP and SP in the status screen's coloured letters, where the page's word is the game's (style.css .stat)
   if (['HP', 'MP', 'SP'].includes(f.name) && t(f.name) === f.name) {
-    const stat = Object.assign(document.createElement('span'), { className: `stat stat-${f.name.toLowerCase()}` })
-    stat.append(text)
-    label.append(stat, input)
+    label.append(make('span', { className: `stat stat-${f.name.toLowerCase()}` }, text), input)
   } else label.append(text, input)
   if (item?.icon) label.prepend(itemIcon(item.icon))
+  return { label, text }
+}
+// Play time as h:mm:ss beside its name
+const showTime = (f: Field, input: HTMLInputElement, text: Text) => {
+  const show = () => {
+    text.data = input.validity.valid
+      ? t('{name} ({time})', { name: t(f.name), time: formatFrames(input.valueAsNumber) })
+      : t(f.name)
+  }
+  input.addEventListener('input', show)
+  refresh.push(show)
+}
+// Hard Mode always, books and eggs while game limits are on: a have-it-or-not checkbox. The number input stays the
+// value that is read and written; it comes back for a save that holds more than one, so that shows as invalid, not
+// clamped
+const addCheckbox = (f: Field, i: number, label: HTMLLabelElement, input: HTMLInputElement) => {
+  const box = make('input', { id: `field-${i}-box`, type: 'checkbox' })
+  label.append(box)
+  const sync = () => {
+    const useBox = limit(f, gameRules.checked) === 1 && Number(input.value) <= 1
+    box.hidden = !useBox
+    input.hidden = useBox
+    // An equipped egg isn't in the item count, but it is owned: ticked, and only unequipping changes that
+    box.disabled = eggHeld(f)
+    box.checked = box.disabled || input.value === '1'
+    // The label names (and clicking it toggles) whichever is showing
+    label.htmlFor = useBox ? box.id : input.id
+  }
+  box.addEventListener('change', () => setInput(input, box.checked ? '1' : '0'))
+  input.addEventListener('input', sync)
+  // Any change of equipment too. Not the box's own input event, which comes before the change event that stores its tick
+  if (f.group === 'Eggs')
+    form.addEventListener('input', (e) => {
+      if (e.target !== box) sync()
+    })
+  refresh.push(sync)
+}
+let lastLabel: HTMLLabelElement | undefined
+const inputs = FIELDS.map((f, i) => {
+  const group = windowFor(f)
+  const input = numberInput(f, i)
+  if (f.name.startsWith('Max ') && lastLabel) {
+    joinMax(lastLabel, input, FIELDS[i - 1].name)
+    return input
+  }
+  const { label, text } = fieldRow(f, input)
+  lastLabel = label
   // Equipment, moves and magic are set through pickers below, so their number rows stay hidden: unless the value is
   // invalid (on load, or when the browser blocks a download over it), so it can be seen and fixed
   if (f.slot || f.picker) {
@@ -397,150 +316,33 @@ const inputs = FIELDS.map((f, i) => {
     })
   }
   group.append(label)
-  if (f.frames) {
-    const show = () => {
-      text.data = input.validity.valid
-        ? t('{name} ({time})', { name: t(f.name), time: formatFrames(input.valueAsNumber) })
-        : t(f.name)
-    }
-    input.addEventListener('input', show)
-    refresh.push(show)
-  }
+  if (f.frames) showTime(f, input, text)
   // Items past the hand-picked ones show with "Show every item", or when the save holds an invalid value, so the
   // browser can point at what blocks the download. Only on load and toggling, so a row doesn't vanish mid-edit
   if (f.extra)
     refresh.push(() => {
       label.hidden = !allItems.checked && input.validity.valid
     })
-  // Hard Mode always, books and eggs while game limits are on: a have-it-or-not checkbox. The number input stays the
-  // value that is read and written; it comes back for a save that holds more than one, so that shows as invalid, not
-  // clamped
-  if (f.max === 1 || f.gameMax === 1) {
-    const box = Object.assign(document.createElement('input'), { id: `field-${i}-box`, type: 'checkbox' })
-    label.append(box)
-    const sync = () => {
-      const useBox = limit(f, gameRules.checked) === 1 && Number(input.value) <= 1
-      box.hidden = !useBox
-      input.hidden = useBox
-      // An equipped egg isn't in the item count, but it is owned: ticked, and only unequipping changes that
-      box.disabled = eggHeld(f)
-      box.checked = box.disabled || input.value === '1'
-      // The label names (and clicking it toggles) whichever is showing
-      label.htmlFor = useBox ? box.id : input.id
-    }
-    box.addEventListener('change', () => setInput(input, box.checked ? '1' : '0'))
-    input.addEventListener('input', sync)
-    // Any change of equipment too. Not the box's own input event, which comes before the change event that stores its tick
-    if (f.group === 'Eggs')
-      form.addEventListener('input', (e) => {
-        if (e.target !== box) sync()
-      })
-    refresh.push(sync)
-  }
+  if (f.max === 1 || f.gameMax === 1) addCheckbox(f, i, label, input)
   return input
 })
 
-// Whole numbers as the game's menus draw them, right-aligned in its tall grey digits (digitCell), item counts led by
-// its x ("x99"). Sprites in the page over the input's see-through text, so they scroll with it rather than being drawn
-// on bitmapText.ts's canvas. data-digits marks an input showing them (style.css); anything else (being typed: "", "-",
-// "1e") shows as text. Values set from code fire no event, so the input's own value setter redraws them too.
-// A move, magic or skill level (data-stars) shows as the magic and skill menus do: a star a level, the fifth with
-// "MAX" (/ui/star.png, star-max.png), and 0 as a white -. Past 5 (Game rules off), digits again
-const sprite = (className: string) => Object.assign(document.createElement('i'), { className })
-const digitSprites = (input: HTMLInputElement) => {
-  const sprites = Object.assign(document.createElement('span'), { className: 'digits' })
-  sprites.ariaHidden = 'true'
-  const show = () => {
-    // An item count as the item menu shows it: its x, then the number right-aligned in two digits ("x 5", "x14")
-    const value = input.dataset.prefix ? input.value.padStart(2, ' ') : input.value
-    const text = /^\d+$/.test(input.value) ? (input.dataset.prefix ?? '') + value : ''
-    input.toggleAttribute('data-digits', text !== '')
-    if (sprites.dataset.shown === text) return
-    sprites.dataset.shown = text
-    const level = input.dataset.stars !== undefined && /^[0-5]$/.test(text) ? Number(text) : -1
-    if (level === 0) sprites.replaceChildren(Object.assign(digitCell(DIGIT_CELLS.indexOf('-')), { className: 'none' }))
-    else if (level > 0)
-      sprites.replaceChildren(...Array.from({ length: level }, (_, i) => sprite(i === 4 ? 'star-max' : 'star')))
-    else
-      sprites.replaceChildren(
-        ...[...text].map((c) => (c === ' ' ? sprite('blank') : digitCell(DIGIT_CELLS.indexOf(c)))),
-      )
-  }
-  const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as PropertyDescriptor
-  Object.defineProperty(input, 'value', {
-    get: () => own.get?.call(input),
-    set: (v: string) => {
-      own.set?.call(input, v)
-      show()
-    },
-  })
-  input.addEventListener('input', show)
-  // With game limits a level isn't typed (style.css): only - +, or the arrow and page keys. Chrome reports their steps
-  // as typing ("insertText 2"), so what tells them apart is the key that was pressed
-  let stepping = false
-  input.addEventListener('keydown', (e) => {
-    stepping = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)
-  })
-  input.addEventListener('beforeinput', (e) => {
-    if (input.dataset.stars !== undefined && gameRules.checked && !stepping) e.preventDefault()
-  })
-  show()
-  return sprites
+// Every box in the form, and those within a window (else all) back as loaded. Fires no events: refreshAll and
+// showChanges after
+const editable = [nameInput, ...inputs]
+const revert = (within: HTMLElement = form) => {
+  for (const input of editable) if (within.contains(input)) input.value = input.defaultValue
 }
 
-// The game font's - and + beside each whole-number input, in place of the browser's spin buttons (style.css hides
-// those and draws these, as CSS content so the label's text stays just the name; boring.css hides these instead).
-// Stepped as if typed, so limits, the EXP link and change marks follow; held, they repeat. Out of the tab order and hidden from screen
-// readers: the input itself is still a spin button, arrow keys included. Also the pickers' level boxes (openSlots)
-const spinButtons = (input: HTMLInputElement) => {
-  const spin = Object.assign(document.createElement('span'), { className: 'spin' })
-  const step = (by: 1 | -1) => {
-    const button = Object.assign(document.createElement('button'), {
-      type: 'button',
-      className: `spin-step ${by > 0 ? 'up' : 'down'}`,
-      tabIndex: -1,
-    })
-    button.ariaHidden = 'true'
-    const once = () => {
-      if (input.readOnly) return
-      if (by > 0) input.stepUp()
-      else input.stepDown()
-      setInput(input, input.value)
-    }
-    // Held: one step at once, then after a pause repeating, a little faster each time. Captured, so it stops on
-    // release wherever the pointer is
-    let timer: ReturnType<typeof setTimeout> | undefined
-    button.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return
-      button.setPointerCapture(e.pointerId)
-      once()
-      let delay = 120
-      const repeat = () => {
-        once()
-        delay = Math.max(30, delay * 0.9)
-        timer = setTimeout(repeat, delay)
-      }
-      timer = setTimeout(repeat, 400)
-    })
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
-      button.addEventListener(type, () => clearTimeout(timer))
-    return button
-  }
-  input.replaceWith(spin)
-  spin.append(input, digitSprites(input), step(-1), step(1))
-  return spin
-}
 // Money's SC, MC or G after the amount, as the Power Up menu draws it (style.css .spin > .money)
 const MONEY: Record<string, string> = { 'Special Coins': 'sc', 'Magic Coins': 'mc', Gold: 'g' }
 for (const [i, input] of inputs.entries()) {
   const f = FIELDS[i]
   if (f.picker && f.name.endsWith(' Level')) input.dataset.stars = ''
   if (f.type === 'f32') continue
-  const spin = spinButtons(input)
+  const spin = spinButtons(input, gameRules)
   if (f.group === 'Currency' && MONEY[f.name]) {
-    const unit = Object.assign(document.createElement('i'), { className: `money money-${MONEY[f.name]}` })
-    unit.ariaHidden = 'true'
-    spin.append(unit)
+    spin.append(make('i', { className: `money money-${MONEY[f.name]}`, ariaHidden: 'true' }))
   }
 }
 
@@ -548,7 +350,8 @@ for (const [i, input] of inputs.entries()) {
 // skillSlotsFor), as the game keeps them. Typing EXP moves the level to match; typing a level moves EXP to that level's start. Remaining EXP is
 // worked out from EXP, so it's read only. A save that loads out of step shows EXP as invalid until one is edited.
 // The stats follow too (followLevel), by what the game adds at each level (save.ts levelStats)
-const inputFor = (group: string, name: string) => inputs[FIELDS.findIndex((f) => f.group === group && f.name === name)]
+const inputOf = new Map(FIELDS.map((f, i) => [f, inputs[i]]))
+const inputFor = (group: string, name: string) => inputOf.get(field(group, name)) as HTMLInputElement
 // Whether someone has this Eggs field's egg equipped. Only characters met: Millenia's slot holds the Chaos Egg from a new
 // game on
 const eggHeld = (f: Field) =>
@@ -670,7 +473,7 @@ const moveTo = (a: number, r: number) => {
   setInput(room, String(r))
 }
 const roomButtons = ROOMS.map((r) => {
-  const button = Object.assign(document.createElement('button'), {
+  const button = make('button', {
     type: 'button',
     textContent: `${placeName(r.area, r.room)} (${r.area}:${r.room}, ${hex(r.area)}:${hex(r.room)})`,
   })
@@ -691,7 +494,7 @@ byId('location-open').addEventListener(
   'click',
   searchPicker(
     'location',
-    roomButtons.map((r) => r.button),
+    () => roomButtons.map((r) => r.button),
     (i) => roomButtons[i].area === area.valueAsNumber && roomButtons[i].room === room.valueAsNumber,
   ),
 )
@@ -748,25 +551,24 @@ const equipList = byId('equip-list')
 const showEquipArrows = scrollArrows(equipList)
 type Slot = { field: (typeof FIELDS)[number]; input: HTMLInputElement }
 let equipping = { character: 0, slots: [] as Slot[], slot: 0 }
-const itemRow = (record: number, text?: string) => {
+const itemRow = (record: number, text?: string | Node) => {
   const item = itemByRecord(record)
   text ??= item ? t(item.name) : t('Unknown item {record}', { record })
   // No tooltip: the list shows each item's description under it, and the slot's item is highlighted there
-  const button = Object.assign(document.createElement('button'), { type: 'button' })
-  button.append(...(item ? [itemIcon(item.icon)] : []), text)
-  return button
+  return make('button', { type: 'button' }, ...(item ? [itemIcon(item.icon)] : []), text)
 }
 const showSlots = () =>
   equipSlots.replaceChildren(
     ...equipping.slots.map(({ field, input }, j) => {
       const record = input.valueAsNumber
-      const button = itemRow(
-        record,
-        t('{slot}: {item}', {
-          slot: t(field.name),
-          item: record ? t(itemByRecord(record)?.name ?? t('item {record}', { record })) : t('nothing'),
-        }),
-      )
+      const slot = t(field.name)
+      const text = t('{slot}: {item}', {
+        slot,
+        item: record ? t(itemByRecord(record)?.name ?? t('item {record}', { record })) : t('nothing'),
+      })
+      // The slot comes first in every language
+      const name = make('span', { className: 'slot-name' }, slot)
+      const button = itemRow(record, make('span', {}, name, text.slice(slot.length)))
       button.ariaPressed = String(j === equipping.slot)
       button.addEventListener('click', () => {
         equipping.slot = j
@@ -783,7 +585,7 @@ const showItems = () => {
     ...records.map((record) => {
       const button = record ? itemRow(record) : itemRow(0, t('Nothing'))
       const description = record ? t(itemByRecord(record)?.description ?? '') : ''
-      if (description) button.append(Object.assign(document.createElement('small'), { textContent: description }))
+      if (description) button.append(make('small', { textContent: description }))
       button.ariaCurrent = record === input.valueAsNumber ? 'true' : null
       button.addEventListener('click', () => {
         const heldBefore = FIELDS.map(eggHeld)
@@ -805,15 +607,15 @@ const showItems = () => {
 }
 for (const [n, c] of CHARACTERS.entries()) {
   const slots = FIELDS.flatMap((field, i) => (field.group === c && field.slot ? [{ field, input: inputs[i] }] : []))
-  const open = Object.assign(document.createElement('button'), { type: 'button', className: 'equip-open' })
+  const button = make('button', { type: 'button', className: 'equip-open' })
   const summary = () => {
     const icons = slots.flatMap(({ input }) => {
       const item = itemByRecord(input.valueAsNumber)
       return item && input.valueAsNumber ? [itemIcon(item.icon)] : []
     })
-    open.replaceChildren(t('Equipment'), ...icons)
+    button.replaceChildren(t('Equipment'), ...icons)
   }
-  open.addEventListener('click', () => {
+  button.addEventListener('click', () => {
     equipping = { character: n, slots, slot: 0 }
     byId('equip-title').textContent = t("{who}'s equipment", { who: t(c) })
     showSlots()
@@ -825,7 +627,7 @@ for (const [n, c] of CHARACTERS.entries()) {
   })
   for (const { input } of slots) input.addEventListener('input', summary)
   refresh.push(summary)
-  form.querySelector(`fieldset[data-group="${c}"]`)?.append(open)
+  form.querySelector(`fieldset[data-group="${c}"]`)?.append(button)
 }
 
 // Moves, Mana Egg magic and skill books: a picker of slots, each an ability (save.ts ABILITIES or SKILLS) chosen from a
@@ -842,14 +644,9 @@ const choiceSelect = (
   current: string,
   onChange: (v: string) => void,
 ) => {
-  const select = document.createElement('select')
-  select.ariaLabel = label
+  const select = make('select', { ariaLabel: label })
   if (!choices.some(([v]) => v === current)) choices.push([current, t('Unknown ({value})', { value: current }), ''])
-  select.append(
-    ...choices.map(([value, textContent, title]) =>
-      Object.assign(document.createElement('option'), { value, textContent, title }),
-    ),
-  )
+  select.append(...choices.map(([value, textContent, title]) => make('option', { value, textContent, title })))
   select.value = current
   select.addEventListener('change', () => onChange(select.value))
   return select
@@ -864,11 +661,7 @@ const showSlotsDialog = (title: string, rows: HTMLElement[], narrow = false) => 
   slotsList.scrollTop = 0
   showSlotsArrows() // only measurable once shown
 }
-const slotRow = (...children: (Node | string)[]) => {
-  const row = Object.assign(document.createElement('div'), { className: 'slot-row' })
-  row.append(...children)
-  return row
-}
+const slotRow = (...children: (Node | string)[]) => make('div', { className: 'slot-row' }, ...children)
 // With game limits, a slot's list holds just the ability the game puts there, so it is shown but can't change (and
 // one the game wouldn't put there is labelled as such). Without, any ability of the kind
 const openSlots = (title: string, group: string, prefix: string, kind: 'moves' | 'magic' | 'skills', n: number) => {
@@ -893,7 +686,7 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
         choices.push([String(current), t("{name} (not the game's)", { name: label(current) }), ''])
       const select = choiceSelect(t(name), choices, id.value, (v) => setInput(id, v))
       select.disabled = choices.length === 1
-      const levelBox = Object.assign(document.createElement('input'), {
+      const levelBox = make('input', {
         type: 'number',
         min: '0',
         max: level.max,
@@ -904,7 +697,7 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
       levelBox.dataset.stars = ''
       levelBox.addEventListener('input', () => setInput(level, levelBox.value))
       const row = slotRow(select, t('Lv'), levelBox)
-      spinButtons(levelBox)
+      spinButtons(levelBox, gameRules)
       return row
     }),
     kind !== 'moves',
@@ -978,15 +771,15 @@ const openSkills = (c: string) => {
   mark()
 }
 const pickerButton = (text: string, onClick: () => void) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'picker-open' })
-  button.append(text)
+  const button = make('button', { type: 'button', className: 'picker-open' }, text)
   button.addEventListener('click', onClick)
   return button
 }
 // "Max": everything in a window at the game's limit, whether or not Game rules is ticked: gold and coins, books and
 // eggs owned, a character's level (EXP follows), stats and skill slots, and the level of every move, spell and skill a
 // slot holds. Equipment (equipped eggs included), equipped skills and item counts (no Max in the item windows) are left alone. Set as if typed,
-// so the change marks, Reset all and the level/EXP link all follow
+// so the change marks, Reset all and the level/EXP link all follow; but the marks once at the end, not per field
+let maxing = false
 const maxButton = (group: string) => {
   const targets = FIELDS.flatMap((f, i) => {
     if (windowOf(f) !== group || f.slot || f.picker === 'equipped') return []
@@ -996,9 +789,12 @@ const maxButton = (group: string) => {
   })
   if (!targets.length) return []
   const button = pickerButton(t('Max!'), () => {
+    maxing = true
     for (const { f, input, id } of targets)
       if ((!f.extra || allItems.checked) && (!id || id.valueAsNumber) && !eggHeld(f))
         setInput(input, String(limit(f, true)))
+    maxing = false
+    showChanges()
   })
   button.title = t("Everything in this window at the game's limit")
   button.ariaLabel = t('Max {window}', { window: t(group) })
@@ -1031,8 +827,9 @@ const showRecover = () => {
 // Each character's Equipment, then Moves and Skills on a row under it
 for (const [n, c] of CHARACTERS.entries()) {
   const group = form.querySelector(`fieldset[data-group="${c}"]`) as HTMLFieldSetElement
-  const row = Object.assign(document.createElement('div'), { className: 'button-row' })
-  row.append(
+  const row = make(
+    'div',
+    { className: 'button-row' },
     pickerButton(t('Moves'), () => openSlots(t("{who}'s moves", { who: t(c) }), c, 'Move', 'moves', n)),
     pickerButton(t('Skills'), () => openSkills(c)),
   )
@@ -1043,9 +840,9 @@ for (const [n, c] of CHARACTERS.entries()) {
 for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-group]')) {
   const name = group.dataset.group ?? ''
   const reset = pickerButton(t('Reset'), () => {
-    for (const input of [nameInput, ...inputs]) if (group.contains(input)) input.value = input.defaultValue
+    revert(group)
     refreshAll()
-    unsaved = showChanges()
+    showChanges()
     // Reset hides itself, so focus stays in the window
     group.querySelector<HTMLElement>('.window-actions button:not([hidden])')?.focus()
   })
@@ -1053,8 +850,7 @@ for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-gr
   reset.hidden = true
   reset.title = t('Everything in this window back as loaded')
   reset.ariaLabel = t('Reset {window}', { window: t(name) })
-  const actions = Object.assign(document.createElement('div'), { className: 'window-actions' })
-  actions.append(reset, ...recoverButton(name), ...maxButton(name))
+  const actions = make('div', { className: 'window-actions' }, reset, ...recoverButton(name), ...maxButton(name))
   group.querySelector('legend')?.after(actions)
 }
 // Each egg's magic (18 spell slots) and each book's skills (6) from a button on its row. The row's inputs keep just the
@@ -1062,8 +858,7 @@ for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-gr
 const rowButton = (group: string, item: string, text: string, onClick: () => void) => {
   const input = inputFor(group, item)
   for (const control of input.labels?.[0].querySelectorAll('input') ?? []) control.ariaLabel = t(item)
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'row-open' })
-  button.textContent = t(text)
+  const button = make('button', { type: 'button', className: 'row-open' }, t(text))
   button.ariaLabel = t('{item} {what}', { item: t(item), what: t(text).toLowerCase() })
   button.addEventListener('click', onClick)
   // Before the input's - and + wrapper, not inside it
@@ -1098,7 +893,7 @@ const storyLabel = (at: number, allRooms = false) => {
 }
 // Top right, Saves: the saves shipped with the site (scripts/bundled-saves.ts), what each holds read at build time,
 // in a search picker. A row reads "room · story event" (the event without its place, which the room already says),
-// then play time and Ryudo's level; More info (remembered) adds who has joined as the battle meter's heads, the
+// then play time and Ryudo's level; More info (remembered) adds the party as the battle meter's heads, the
 // location as the location search words it, and the money. A row opens its save as if dropped, so unsaved edits ask
 // first
 const savesDialog = byId<HTMLDialogElement>('saves-dialog')
@@ -1111,21 +906,19 @@ const storyEvent = (at: number) => {
 }
 const bundledFile = async ({ url, name }: (typeof bundledSaves)[number]) =>
   new File([await (await fetch(url)).arrayBuffer()], name)
-const saveRows = bundledSaves.map((save) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'saves-row' })
-  const cell = (text: string, className = '') =>
-    Object.assign(document.createElement('span'), { textContent: text, className })
+const saveRow = (save: (typeof bundledSaves)[number]) => {
+  const button = make('button', { type: 'button', className: 'saves-row' })
+  const cell = (text: string, className = '') => make('span', { textContent: text, className })
   const name = roomName(save.area, save.room)
   const more = cell('', 'saves-more')
-  for (const c of metCharacters(save.story)) {
+  for (const c of save.party) {
     const head = cell('', 'party-icon')
     head.title = t(c)
     head.style.setProperty('--i', String(CHARACTERS.indexOf(c)))
     more.append(head)
   }
-  // An amount, then the game's own label for it (public/ui/money-*.png), named for screen readers
-  // An amount as the game's Power Up menu shows money: its tall grey digits (digitCell) with the label against the
-  // last. The number stays as text, for screen readers and the boring look (style.css hides it)
+  // An amount as the game's Power Up menu shows money: its tall grey digits (digitCell) with the label
+  // (public/ui/money-*.png) against the last. The number stays as text, for screen readers and the boring look (style.css hides it)
   const money = (v: number, label: string, name: string) => {
     const span = cell('', 'money-amount')
     const digits = cell('', 'money-digits')
@@ -1157,8 +950,12 @@ const saveRows = bundledSaves.map((save) => {
     else open(file)
   })
   return button
-})
-const openSaves = searchPicker('saves', saveRows, (i) => original?.name === bundledSaves[i].name)
+}
+const openSaves = searchPicker(
+  'saves',
+  () => bundledSaves.map(saveRow),
+  (i) => original?.name === bundledSaves[i].name,
+)
 const savesList = byId('saves-list')
 const showSavesMore = () => {
   savesDialog.classList.toggle('more', savesMore.checked)
@@ -1177,206 +974,27 @@ quill.classList.add('saves-icon')
 byId('saves').prepend(quill)
 byId('saves').addEventListener('click', openSaves)
 
-// A Dreamcast save's VMU window (toolbar VMU): the Grandia II saves on its VMU image, or the one .VMS or .dci, each to
-// edit, or to replace with an example save (the Saves window, picking for it) or a file. The replacement keeps the
-// target's header and icon (replaceData), and the card reopens at that save with Download lit until it's downloaded
-const cardButton = byId<HTMLButtonElement>('card')
-const cardDialog = byId<HTMLDialogElement>('card-dialog')
-const cardList = byId('card-list')
-const cardFile = byId<HTMLInputElement>('card-file')
-const cardPick = byId<HTMLButtonElement>('card-pick')
-// A VMU image open with no save picked yet (open)
-let picking = false
-const showCardArrows = scrollArrows(cardList)
-// Which save the Saves window is picking a replacement for, while it is
-let replacing: string | undefined
-const savesReplacing = byId('saves-replacing')
-savesDialog.addEventListener('close', () => {
-  replacing = undefined
-  savesReplacing.hidden = true
-})
+connectCard({ original: () => original, open, openSaves })
 
-// Into an empty slot (card.empty) the save goes as a new file, under its own header if it's a Dreamcast save, else
-// under the first Grandia II save's on the card (for the icon)
-async function replaceSave(target: string, source: File) {
-  if (!original) return
-  const { card, local, name } = original
-  const fresh = !!card?.empty.includes(target)
-  try {
-    const from = openFile(new Uint8Array(await source.arrayBuffer())).vms
-    let file: Uint8Array<ArrayBuffer>
-    if (card && fresh) {
-      file = card.raw.slice()
-      addFile(file, target, replaceData(isPc(load(from)) ? openFile(card.raw, card.saves[0]).vms : from, from))
-    } else {
-      const into = card ? openFile(card.raw, target) : original
-      file = into.pack(replaceData(into.vms, from))
-    }
-    if (await open(new File([file], name), { local, pick: card && target, replaced: true })) {
-      status.textContent = fresh
-        ? t('Put {file} in {save}. Download to keep it', { save: target, file: source.name })
-        : t('Replaced {save} with {file}. Download to keep it', { save: target, file: source.name })
-      // Still open after File or an example save: show the slot's new save point
-      if (cardDialog.open) openCard()
-    }
-  } catch (e) {
-    // The VMU window stays open after File or an example save; close it so the reason shows
-    cardDialog.close()
-    const reason = e instanceof Error ? e.message : String(e)
-    status.textContent = fresh
-      ? t('Could not put {file} in {save}: {reason}', { save: target, file: source.name, reason })
-      : t('Could not replace {save}: {reason}', { save: target, reason })
-  }
-}
-
-function openCard() {
-  if (!original) return
-  const { card, local, name: fileName, vms } = original
-  const button = (text: string, label: string, onClick: () => void, close = true) => {
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'change-reset' })
-    b.textContent = text
-    b.ariaLabel = label
-    b.addEventListener('click', () => {
-      if (close) cardDialog.close()
-      onClick()
-    })
-    return b
-  }
-  // A card's saves and empty slots in slot order
-  const rows = card ? [...card.saves, ...card.empty].sort() : [fileName]
-  cardList.replaceChildren(
-    ...rows.map((save) => {
-      const item = Object.assign(document.createElement('li'), { className: 'change-entry' })
-      const empty = !!card?.empty.includes(save)
-      const current = !card || (!picking && save === card.name)
-      // As the game's save menu numbers it, and its save point name as its load menu shows it
-      const slot = SLOTS.indexOf(save)
-      const label = slot < 0 ? save : t('Slot {n} ({save})', { n: slot + 1, save })
-      let point = ''
-      try {
-        if (!empty) point = readName(load(card ? openFile(card.raw, save).vms : vms))
-      } catch {}
-      const text = empty
-        ? t('{save}: empty', { save: label })
-        : point
-          ? t('{save}: {point}', { save: label, point })
-          : label
-      item.append(
-        Object.assign(document.createElement('span'), {
-          className: 'change-value',
-          textContent: text,
-        }),
-      )
-      // The open save says so where the others have Edit (style.css .card-open lines it up with the buttons)
-      if (current)
-        item.append(Object.assign(document.createElement('span'), { className: 'card-open', textContent: t('(open)') }))
-      else if (!empty)
-        item.append(
-          button(t('Edit'), t('Edit {save}', { save }), () =>
-            open(new File([card.raw], fileName), { local, pick: save, replaced: original?.replaced }),
-          ),
-        )
-      // The card's copy, as a .VMS: what this editor opens, and what the VMU window can put back in a slot.
-      // ponytail: the open save's edits aren't in it; the toolbar's Download has them
-      if (card && !empty)
-        item.append(
-          button(
-            t('Download'),
-            t('Download {save}', { save }),
-            () => {
-              const a = document.createElement('a')
-              a.href = URL.createObjectURL(new Blob([new Uint8Array(extract(card.raw, save))]))
-              a.download = `${save}.VMS`
-              a.click()
-              URL.revokeObjectURL(a.href)
-            },
-            false,
-          ),
-        )
-      // What can go into the slot, behind its Replace (Set when empty): on a line of its own under it after the game's
-      // hand pointing up (style.css .card-into), one slot's at a time
-      const into = Object.assign(document.createElement('span'), {
-        className: 'card-into',
-        id: `card-into-${save}`,
-        hidden: true,
-      })
-      const arrow = document.createElement('i')
-      arrow.ariaHidden = 'true'
-      into.append(arrow)
-      const toggle = button(
-        empty ? t('Set') : t('Replace'),
-        empty ? t('Set {save}', { save }) : t('Replace {save}', { save }),
-        () => {
-          const show = into.hidden
-          for (const other of cardList.querySelectorAll<HTMLElement>('.card-into')) other.hidden = true
-          for (const other of cardList.querySelectorAll('[aria-controls^="card-into-"]'))
-            other.setAttribute('aria-expanded', 'false')
-          into.hidden = !show
-          toggle.setAttribute('aria-expanded', String(show))
-          showCardArrows()
-        },
-        false,
-      )
-      toggle.setAttribute('aria-expanded', 'false')
-      toggle.setAttribute('aria-controls', into.id)
-      item.append(toggle, into)
-      if (bundledSaves.length)
-        into.append(
-          button(
-            t('Example save'),
-            empty ? t('Put an example save in {save}', { save }) : t('Replace {save} with an example save', { save }),
-            () => {
-              openSaves()
-              replacing = save
-              savesReplacing.textContent = empty
-                ? t('Pick the save to put in {save}', { save })
-                : t('Pick the save to put in place of {save}', { save })
-              savesReplacing.hidden = false
-            },
-            // The Saves window opens over this one, which then shows the slot's new save, as after File
-            false,
-          ),
-        )
-      into.append(
-        button(
-          t('File'),
-          empty ? t('Put a file in {save}', { save }) : t('Replace {save} with a file', { save }),
-          () => {
-            cardFile.dataset.target = save
-            cardFile.value = ''
-            cardFile.click()
-          },
-          false,
-        ),
-      )
-      return item
-    }),
-  )
-  // Already open after a replacement (File and Example save keep the window open): just its list redrawn
-  if (!cardDialog.open) cardDialog.showModal()
-  showCardArrows()
-}
-cardButton.addEventListener('click', openCard)
-cardPick.addEventListener('click', openCard)
-cardFile.addEventListener('change', () => {
-  const file = cardFile.files?.[0]
-  if (file && cardFile.dataset.target) replaceSave(cardFile.dataset.target, file)
-})
 // "Search story", under "Allow dangerous edits": any point the scripts set, in order (searchPicker).
 // ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
 const storyDialog = byId<HTMLDialogElement>('story-dialog')
-const storyButtons = STORY.map(({ at }) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', textContent: storyLabel(at, true) })
+const storyButton = ({ at }: (typeof STORY)[number]) => {
+  const button = make('button', { type: 'button', textContent: storyLabel(at, true) })
   button.addEventListener('click', () => {
     setInput(storyInput, String(at))
     storyDialog.close()
     offerRooms()
   })
   return button
-})
+}
 byId('story-open').addEventListener(
   'click',
-  searchPicker('story', storyButtons, (i) => STORY[i].at === storyInput.valueAsNumber),
+  searchPicker(
+    'story',
+    () => STORY.map(storyButton),
+    (i) => STORY[i].at === storyInput.valueAsNumber,
+  ),
 )
 // After picking a story point, a popup offers to move to a room that sets it: the one room/story pairing the game is
 // known to produce. Not when the save is in one already
@@ -1386,7 +1004,7 @@ const offerRooms = () => {
   if (!rooms.length || rooms.some(([a, r]) => a === area.valueAsNumber && r === room.valueAsNumber)) return
   byId('story-rooms').replaceChildren(
     ...rooms.map(([a, r]) => {
-      const button = Object.assign(document.createElement('button'), {
+      const button = make('button', {
         type: 'button',
         textContent: t('Go to {place}', { place: placeName(a, r) }),
       })
@@ -1413,6 +1031,71 @@ refresh.push(() => {
     const group = form.querySelector(`fieldset[data-group="${c}"]`) as HTMLFieldSetElement
     group.hidden = hideSpoilers.checked && !met.includes(c) && !group.querySelector(':invalid')
   }
+})
+
+// Signs that the save as loaded was edited, less what's about characters hidden as spoilers
+const unusualBox = byId<HTMLDetailsElement>('unusual')
+let unusualFound: Unusual[] = []
+const showUnusual = () => {
+  const met = metCharacters(Number(storyInput.defaultValue))
+  const shown = unusualFound.filter(({ who }) => !who || !hideSpoilers.checked || met.includes(who))
+  unusualBox.hidden = !shown.length
+  const summary = unusualBox.querySelector('summary') as HTMLElement
+  summary.textContent = t('This save looks edited ({n})', { n: shown.length })
+  byId('unusual-list').replaceChildren(...shown.map(({ text }) => make('li', { textContent: text })))
+}
+refresh.push(showUnusual)
+
+// Pickups: the chests and items lying about, by place (pickups.ts), as the save was loaded. View only. Hide spoilers
+// leaves out the places after the last one reached, but says how many
+const pickupsDialog = byId<HTMLDialogElement>('pickups-dialog')
+const pickupsList = byId('pickups-list')
+// Nothing in it takes focus, so the list does, to scroll from the keyboard
+Object.assign(pickupsList, { tabIndex: 0, role: 'group', ariaLabel: t('Pickups') })
+const pickupsMissing = byId<HTMLInputElement>('pickups-missing')
+const showPickupsArrows = scrollArrows(pickupsList)
+let pickupsView: DataView | undefined
+const pickupName = ({ item, gold }: Pickup) =>
+  item ? t(item.name) : gold ? t('{n} Gold', { n: gold.toLocaleString(language) }) : t('Treasure Chest')
+const listPickups = () => {
+  const view = pickupsView
+  if (!view) return
+  const reached = hideSpoilers.checked ? placesReached(view) : PLACES.length
+  const rows = PLACES.slice(0, reached).flatMap(({ room, later, pickups }) => {
+    const got = pickups.filter((p) => taken(view, p)).length
+    if (pickupsMissing.checked && got === pickups.length) return []
+    const place = later ? t('{place} (later visit)', { place: t(room) }) : t(room)
+    const count = make('span', {}, t('{n} of {total}', { n: got, total: pickups.length }))
+    const items = pickups.flatMap((p) => {
+      const has = taken(view, p)
+      if (pickupsMissing.checked && has) return []
+      return make(
+        'li',
+        { className: has ? '' : 'missing' },
+        ...(p.item ? [itemIcon(p.item.icon)] : []),
+        make('span', {}, pickupName(p)),
+        make('small', {}, has ? t('Collected') : t('Missing')),
+      )
+    })
+    return [make('h3', {}, make('span', {}, place), count), make('ul', {}, ...items)]
+  })
+  const hidden = PLACES.length - reached
+  if (!rows.length) rows.push(make('p', {}, t('Nothing missing')))
+  if (hidden) rows.push(make('p', {}, t('Places not reached yet, hidden as spoilers: {n}', { n: hidden })))
+  pickupsList.replaceChildren(...rows)
+  pickupsList.scrollTop = 0
+  showPickupsArrows()
+}
+const pickupsButton = pickerButton('', () => {
+  pickupsDialog.showModal()
+  listPickups()
+})
+form.querySelector('fieldset[data-group="Metadata"]')?.append(pickupsButton)
+pickupsMissing.addEventListener('change', listPickups)
+refresh.push(() => {
+  const all = PLACES.flatMap((p) => p.pickups)
+  const n = pickupsView ? all.filter((p) => taken(pickupsView as DataView, p)).length : 0
+  pickupsButton.textContent = t('Pickups ({n} of {total})', { n, total: all.length })
 })
 
 // Game limits, while "Game rules" is ticked: fields with a gameMax (books, eggs) cap at what regular play allows. The
@@ -1443,6 +1126,9 @@ gameRules.disabled = !dangerous.checked
 for (const box of [allItems, hideSpoilers]) box.addEventListener('change', refreshAll)
 refreshAll()
 
+// The save that's open (card.ts Original)
+let original: Original | undefined
+
 // The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
 const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement
 const siteIcon = favicon.href
@@ -1451,20 +1137,13 @@ function showIcon(view?: DataView) {
     favicon.href = siteIcon
     return
   }
-  const canvas = Object.assign(document.createElement('canvas'), { width: 32, height: 32 })
+  const canvas = make('canvas', { width: 32, height: 32 })
   canvas.getContext('2d')?.putImageData(new ImageData(icon(view), 32), 0, 0)
   favicon.href = canvas.toDataURL()
 }
 
-// The opened file's VMS, and how to pack the edit back into the same kind of file (file.ts)
-// replaced: a save on it was replaced (the VMU window), so it differs from the file even with no field changed
-let original: (Opened & { name: string; local?: true; replaced?: boolean }) | undefined
-
-// local: from the SAVES folder. pick: which save on a VMU image. replaced: the file is the card as the VMU window left
-// it, so only field edits ask before they're dropped. Returns whether the file loaded
-type OpenOptions = { local?: true; pick?: string; replaced?: boolean }
 async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
-  const fieldsChanged = [nameInput, ...inputs].some((input) => input.value !== input.defaultValue)
+  const fieldsChanged = changedInputs().length > 0
   if (
     (replaced ? fieldsChanged : unsaved) &&
     !confirm(t("Discard your changes to {file}? They haven't been downloaded.", { file: original?.name ?? '' }))
@@ -1472,15 +1151,17 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
     fileInput.value = ''
     return false
   }
+  unusualFound = []
+  unusualBox.open = false
   try {
     const opened = openFile(new Uint8Array(await file.arrayBuffer()), pick)
     // A VMU image may hold several saves: nothing shows until one is picked in its VMU window (Pick a save reopens it)
-    picking = !!opened.card && !pick
+    const picking = !!opened.card && !pick
     cardPick.hidden = !picking
     if (picking) {
       // So the fields left from the last save count as unchanged (replaceSave asks before discarding changes)
-      for (const input of [nameInput, ...inputs]) input.value = input.defaultValue
-      original = { ...opened, name: file.name, local }
+      revert()
+      original = { ...opened, name: file.name, local, picking }
       unsaved = false
       showIcon()
       form.hidden = true
@@ -1489,18 +1170,22 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
       return true
     }
     const view = load(opened.vms)
-    // defaultValue is what the file had, so the form can tell when something differs from it
+    // defaultValue is what the file had, so the form can tell when something differs from it. Read back from value: a
+    // damaged save's NaN shows as an empty box, which isn't a change
     FIELDS.forEach((f, i) => {
-      inputs[i].defaultValue = inputs[i].value = String(read(view, f))
+      inputs[i].value = String(read(view, f))
+      inputs[i].defaultValue = inputs[i].value
     })
     nameInput.defaultValue = nameInput.value = readName(view)
     original = { ...opened, name: file.name, local, replaced }
+    unusualFound = unusual(view)
+    pickupsView = view
     refreshAll()
-    unsaved = showChanges()
+    showChanges()
     // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
     downloadButton.replaceChildren(
       ...[...(local ? t('Save to the SAVES folder') : t('Download edited save'))].map((c, i) => {
-        const span = Object.assign(document.createElement('span'), { textContent: c })
+        const span = make('span', { textContent: c })
         span.style.setProperty('--i', String(i))
         return span
       }),
@@ -1522,22 +1207,27 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
     status.textContent = e instanceof Error ? e.message : String(e)
     return false
   } finally {
+    showUnusual()
     // Where saves live, until one is open
     byId('help').hidden = !form.hidden
   }
 }
 
-// What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
-// visible row, so its window is what shows), the Download button, and Reset. Returns whether anything does
+const changedInputs = () => editable.filter((input) => input.value !== input.defaultValue)
+// Edits not downloaded yet: leaving the page or opening another file asks first
+let unsaved = false
+
 const fieldName = (input: HTMLInputElement) => {
   const name = input.ariaLabel || input.labels?.[0]?.textContent?.trim().replace(/\s+/g, ' ') || input.id
   const character = input.closest('fieldset')?.dataset.group
   return character && CHARACTERS.includes(character) ? t('{who} {field}', { who: t(character), field: name }) : name
 }
+// What differs from the loaded save: each changed row, the windows holding one (style.css; a picker's values have no
+// visible row, so its window is what shows), the Download button, and Reset. Sets unsaved
 function showChanges() {
   const changed = new Set<Element>()
-  const changedInputs = [nameInput, ...inputs].filter((input) => input.value !== input.defaultValue)
-  for (const input of changedInputs) {
+  const edited = changedInputs()
+  for (const input of edited) {
     const label = input.closest('label')
     if (label) changed.add(label)
   }
@@ -1552,38 +1242,37 @@ function showChanges() {
   downloadButton.classList.toggle('changed', pending)
   downloadButton.toggleAttribute('data-own-text', pending)
   resetButton.disabled = changed.size === 0
-  changesButton.hidden = changedInputs.length === 0
-  changesButton.textContent = t('Changes ({n})', { n: changedInputs.length })
-  if (!changedInputs.length && changesDialog.open) changesDialog.close()
-  if (changesDialog.open) {
-    changesList.replaceChildren(
-      ...changedInputs.map((input, i) => {
-        const label = fieldName(input)
-        const value = document.createElement('span')
-        value.className = 'change-value'
-        value.textContent = t('{field}: {from} -> {to}', { field: label, from: input.defaultValue, to: input.value })
-        const button = Object.assign(document.createElement('button'), {
-          type: 'button',
-          className: 'change-reset',
-          textContent: t('Reset'),
-        })
-        button.ariaLabel = t('Reset {field}', { field: label })
-        // The list is rebuilt, so focus goes to the row that took this one's place (or Close)
-        button.addEventListener('click', () => {
-          setInput(input, input.defaultValue)
-          ;(
-            changesList.querySelectorAll('button')[i] ?? changesDialog.querySelector<HTMLElement>('.picker-close')
-          )?.focus()
-        })
-        const item = Object.assign(document.createElement('li'), { className: 'change-entry' })
-        item.append(value, button)
-        return item
-      }),
-    )
-    showChangesArrows()
-  }
+  changesButton.hidden = edited.length === 0
+  changesButton.textContent = t('Changes ({n})', { n: edited.length })
+  if (!edited.length && changesDialog.open) changesDialog.close()
+  if (changesDialog.open) listChanges()
   showIssues()
-  return pending
+  unsaved = pending
+}
+// Its Changes window's list. Apart from showChanges, as opening the window after a download mustn't count the edits as
+// unsaved again
+function listChanges() {
+  changesList.replaceChildren(
+    ...changedInputs().map((input, i) => {
+      const label = fieldName(input)
+      const value = t('{field}: {from} -> {to}', { field: label, from: input.defaultValue, to: input.value })
+      const button = make('button', {
+        type: 'button',
+        className: 'change-reset',
+        textContent: t('Reset'),
+      })
+      button.ariaLabel = t('Reset {field}', { field: label })
+      // The list is rebuilt, so focus goes to the row that took this one's place (or Close)
+      button.addEventListener('click', () => {
+        setInput(input, input.defaultValue)
+        ;(
+          changesList.querySelectorAll('button')[i] ?? changesDialog.querySelector<HTMLElement>('.picker-close')
+        )?.focus()
+      })
+      return make('li', { className: 'change-entry' }, make('span', { className: 'change-value' }, value), button)
+    }),
+  )
+  showChangesArrows()
 }
 function showIssues() {
   const invalid = [...form.querySelectorAll<HTMLInputElement>(':invalid')].filter((input) => input.willValidate)
@@ -1597,7 +1286,7 @@ function showIssues() {
   issuesList.replaceChildren(
     ...invalid.map((input) => {
       const label = fieldName(input)
-      const button = Object.assign(document.createElement('button'), {
+      const button = make('button', {
         type: 'button',
         className: 'issue-entry',
         textContent: t('{field}: {problem}', { field: label, problem: input.validationMessage }),
@@ -1608,9 +1297,7 @@ function showIssues() {
         input.closest('label')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
         input.focus({ preventScroll: true })
       })
-      const item = document.createElement('li')
-      item.append(button)
-      return item
+      return make('li', {}, button)
     }),
   )
 }
@@ -1621,17 +1308,15 @@ issuesButton.addEventListener('click', () => {
 })
 changesButton.addEventListener('click', () => {
   changesDialog.showModal()
-  showChanges()
+  listChanges()
 })
-// Edits not downloaded yet: leaving the page or opening another file asks first
-let unsaved = false
 form.addEventListener('input', () => {
-  unsaved = showChanges()
+  if (!maxing) showChanges()
 })
 resetButton.addEventListener('click', () => {
-  for (const input of [nameInput, ...inputs]) input.value = input.defaultValue
+  revert()
   refreshAll()
-  unsaved = showChanges()
+  showChanges()
 })
 addEventListener('beforeunload', (e) => {
   if (unsaved) e.preventDefault()
@@ -1669,12 +1354,8 @@ form.addEventListener('submit', (e) => {
     writeName(view, nameInput.value)
     updateCrc(view)
     if (import.meta.env.DEV && original.local) return saveLocal(original.name, original.pack(bytes))
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([original.pack(bytes)]))
-    a.download = original.name
-    a.click()
+    download(original.pack(bytes), original.name)
     unsaved = false
-    setTimeout(() => URL.revokeObjectURL(a.href))
   } catch (err) {
     status.textContent = t('Could not save: {reason}', { reason: err instanceof Error ? err.message : String(err) })
   }
@@ -1693,10 +1374,8 @@ if (import.meta.env.DEV) {
     const names = (await res.json()) as string[]
     const url = (name: string) => `/__saves/${encodeURIComponent(name)}`
     const spinners = names.map((name) => {
-      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: name })
-      const loading = Object.assign(document.createElement('i'), { className: 'loading' })
-      loading.ariaHidden = 'true'
-      button.append(loading)
+      const loading = make('i', { className: 'loading', ariaHidden: 'true' })
+      const button = make('button', { type: 'button' }, name, loading)
       button.addEventListener('click', async () =>
         open(new File([await (await fetch(url(name))).arrayBuffer()], name), { local: true }),
       )
@@ -1708,7 +1387,7 @@ if (import.meta.env.DEV) {
     for (const [i, name] of names.entries()) {
       try {
         const bytes = new Uint8Array(await (await fetch(url(name))).arrayBuffer())
-        spinners[i].replaceWith(` ${readName(load(openFile(bytes).vms))}`)
+        spinners[i].replaceWith(` ${readName(openSave(bytes))}`)
       } catch {
         spinners[i].remove()
       }
@@ -1724,12 +1403,15 @@ async function saveLocal(name: string, bytes: Uint8Array<ArrayBuffer>) {
   }
   const { path, backup } = await res.json()
   // The file now holds what the form shows, so nothing differs from it any more
-  for (const input of [nameInput, ...inputs]) input.defaultValue = input.value
+  for (const input of editable) input.defaultValue = input.value
   if (original) original.replaced = false
-  unsaved = showChanges()
+  showChanges()
   status.textContent = t('Saved over {path} (the original is in {backup})', { path, backup })
 }
 
 // "Open in editor" on the /saves page (scripts/saves-page.ts): ?save=<file name> opens that bundled save
 const asked = bundledSaves.find((s) => s.name === new URLSearchParams(location.search).get('save'))
-if (asked) open(await bundledFile(asked))
+// A file chosen while the page was still loading, before anything listened for it, comes first
+const early = fileInput.files?.[0]
+if (early) open(early)
+else if (asked) open(await bundledFile(asked))

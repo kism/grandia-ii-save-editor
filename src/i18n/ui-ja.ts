@@ -57,8 +57,8 @@ const ja: Record<string, string> = {
   'Dangerous edits': '危険な変更',
   "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.":
     'ゲームのルールを外すと上限がなくなります。ゲームの上限を超える値はゲームを止めたり、おかしくしたりすることがあります。',
-  'The Location and Story window changes where the save loads. A room with a save point puts you on it; elsewhere X, Y, Z (Y is height) stay as they were.':
-    '場所とストーリーではロードする場所を変えられます。セーブポイントのある部屋ではその上に、それ以外ではX、Y、Z（Yは高さ）はそのままです。',
+  "The Location and Story window changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
+    '場所とストーリーではロードする場所を変えられます。セーブポイントのある部屋ではその上に移動します。ほかの部屋ではゲームのマップから取った入口に移動しますが、あまり確認していません。どちらもない部屋では、X、Y、Z（Yは高さ）はそのままです。',
   'Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special moves the game opens for upgrading after a boss stay locked.':
     'ストーリーは物語をゲームの決めたどの時点にも動かしますが、間のイベントやボスで手に入る物はありません。ボスの後に強化できるようになる必殺技は使えないままです。',
   'A bad spot or story point can leave you stuck: keep a copy of the original save.':
@@ -260,6 +260,14 @@ const ja: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'サイラム城・裏庭',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '「ポフの実」を手に入れた。',
+  '{name} from the VMU image': 'VMUイメージの{name}',
+  'VMU directory is full': 'VMUのディレクトリがいっぱいです',
+  '{name} needs {blocks} blocks, the VMU has {free} free':
+    '{name}には{blocks}ブロック必要ですが、VMUの空きは{free}ブロックです',
+  'Broken FAT chain for {name}': '{name}のFATチェーンが壊れています',
+  'FAT chain for {name} is shorter than its directory entry': '{name}のFATチェーンがディレクトリの記録より短いです',
+  '{name} is {expected} bytes on the VMU, the new file is {size}':
+    '{name}はVMU上で{expected}バイト、新しいファイルは{size}バイトです',
   // The VMU window (main.ts)
   'No save called {name} on this VMU': 'このVMUに{name}はありません',
   'Replaced {save} with {file}. Download to keep it':
@@ -296,5 +304,33 @@ const ja: Record<string, string> = {
   'Put an example save in {save}': '{save}にサンプルのセーブを入れる',
   'Pick the save to put in {save}': '{save}に入れるセーブを選んでください',
   'Put a file in {save}': '{save}にファイルを入れる',
+  '{names} and {n} more': '{names}、他{n}',
+  "{n} isn't a point the game sets": '{n}はゲームにない進行度です',
+  "over the game's maximum: {names}": 'ゲームの上限を超えています：{names}',
+  "Level and EXP don't match": 'レベルとEXPが合いません',
+  'too low for level {level}: {names}': 'レベル{level}には低すぎます：{names}',
+  "can't equip {names}": '{names}は装備できません',
+  'equipped skills not learned, or used twice: {names}': '覚えていない、または重複した装備スキル：{names}',
+  'not as the game has them: {names}': 'ゲームと違います：{names}',
+  'learned too early: {names}': '早すぎる習得：{names}',
+  'This save looks edited ({n})': '編集されたセーブのようです（{n}）',
+  "Normal play is very unlikely to give what's listed here. The save opens and downloads as usual.":
+    '普通のプレイではまずありえない内容です。いつもどおり開いてダウンロードできます。',
+  'exactly the most Gold there can be, very unlikely in normal play':
+    'ゴールドがちょうど上限です。普通のプレイではまずありえません',
+  'far too much EXP for {n} battles': '{n}回の戦闘にしてはEXPが多すぎます',
+  Pickups: '拾えるアイテム',
+  'Pickups ({n} of {total})': '拾ったアイテム（{n}/{total}）',
+  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
+    '宝箱と落ちているアイテムです。もらった物と店の商品はありません。',
+  'Missing only': 'まだの物だけ',
+  '{n} Gold': '{n}ゴールド',
+  'Treasure Chest': '宝箱',
+  '{place} (later visit)': '{place}（ふたたび）',
+  '{n} of {total}': '{n}/{total}',
+  Collected: '入手済み',
+  Missing: 'まだ',
+  'Nothing missing': 'のこりはありません',
+  'Places not reached yet, hidden as spoilers: {n}': 'まだ行っていない場所（ネタバレ防止）：{n}',
 }
 export default ja

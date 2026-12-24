@@ -11,7 +11,7 @@ import {
   equipOptions,
   expAgrees,
   FIELDS,
-  type Field,
+  field,
   load,
   read,
   readName,
@@ -65,10 +65,7 @@ describe('openFile', () => {
     expect(list(opened.pack(edited))).toEqual(list(img)) // directory and FAT unchanged
   })
 
-  it('says which save it took from a card with several, and what a card without one holds', () => {
-    expect(openFile(card([vms(), 'GRANDIA2_000'], [vms(), 'GRANDIA2_001'])).source).toBe(
-      'GRANDIA2_000 from the VMU image, the first of 2 Grandia II saves on it',
-    )
+  it('says what a card without a Grandia II save holds', () => {
     expect(() => openFile(card([vms(), 'SONIC_ADV']))).toThrow(
       'This VMU image has no Grandia II save on it (it has SONIC_ADV)',
     )
@@ -165,7 +162,7 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
     expect(storyPoint(storyProgress(view))?.exact).toBe(true)
     // Every character's level, exp and remaining exp agree with the disc's exp table
     for (const c of CHARACTERS) {
-      const get = (name: string) => read(view, FIELDS.find((f) => f.group === c && f.name === name) as Field)
+      const get = (name: string) => read(view, field(c, name))
       expect(expAgrees(get('Level'), get('EXP'), get('Remaining EXP')), c).toBe(true)
       // and everything equipped is empty or something the game lets that character equip in that slot
       for (const f of FIELDS.filter((f) => f.group === c && f.slot)) {
@@ -179,7 +176,7 @@ describe.skipIf(!real.length)('real saves in saves/', () => {
         const name = BOOKS[book - BOOK_RECORD]
         expect(name, `${c} skill ${j}`).toBeDefined()
         const skill = `${name} ${get(`Skill ${j}`) + 1}`
-        const at = (n: string) => read(view, FIELDS.find((f) => f.group === 'Skill Books' && f.name === n) as Field)
+        const at = (n: string) => read(view, field('Skill Books', n))
         expect(at(`${skill} Level`), `${c} skill ${j}: ${skill}`).toBeGreaterThan(0)
       }
     }

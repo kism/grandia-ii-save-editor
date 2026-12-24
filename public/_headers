@@ -1,3 +1,7 @@
 # Previews (cloudflare.config.ts) stay out of search results, where they'd compete with the real site
 https://:preview.grandia-ii-save-editor-preview.autist.network/*
   X-Robots-Tag: noindex
+
+# Built files have a hash of their content in the name, so a browser can keep them for good
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

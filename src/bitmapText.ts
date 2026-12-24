@@ -3,7 +3,7 @@
 // matching WOFF, made invisible with -webkit-text-fill-color, so selection, copy, find, screen readers and the caret
 // still work; each character is drawn where the browser laid out that invisible character.
 // Ported from subnet-calculator's src/bitmapText.ts, minus its Motif stipple and per-size atlases, plus text-shadow.
-// Always on with the game theme; main.ts stops it for boring.css.
+// Always on with the game theme; look.ts stops it for boring.css.
 
 // In font pixels: where it is in its atlas, its size, and how it sits on the pen position and baseline
 type Glyph = [x: number, y: number, width: number, height: number, left: number, ascent: number, advance: number]
@@ -75,6 +75,7 @@ function withShadow(shadow: Shadow, colour: string, draw: (tint: Tint, dx: numbe
 }
 
 // The real text is see-through, so ::selection's colour never reaches the glyphs: selected characters get this instead
+// (style.css --gold)
 const SELECTED = '#f8d850'
 
 function selectedRanges(): Range[] {
@@ -148,7 +149,7 @@ function drawTextNodes(): void {
 // Input values aren't text nodes: lay them out from the content box, vertically centred like the browser does
 function drawInputs(): void {
   const n = (s: string) => parseFloat(s) || 0
-  // Not numbers showing the game's digits (main.ts digitSprites), whose own text is see-through
+  // Not numbers showing the game's digits (digits.ts digitSprites), whose own text is see-through
   for (const el of document.querySelectorAll<HTMLInputElement>(
     'input:not([type=file], [type=checkbox], [data-digits])',
   )) {

@@ -18,6 +18,7 @@
 // editor's counterpart (open returns the element to capture).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium, type Locator, type Page } from '@playwright/test'
+import { vmsFiles } from './saves-dir.ts'
 
 const BASE = process.env.BASE ?? 'http://localhost:5173'
 const ZOOM = Number(process.env.ZOOM ?? 2)
@@ -30,12 +31,9 @@ const WOFF = process.env.PIXEL_TEXT === '0'
 const SPECK = 4
 
 // The newest save of the playthrough in save-history/, so the windows hold real values
-const SAVE = `save-history/${readdirSync('save-history')
-  .filter((f) => /\.vms$/i.test(f))
-  .sort()
-  .at(-1)}`
+const SAVE = `save-history/${vmsFiles('save-history').at(-1)}`
 
-// Every frame of a set, oldest first: "upgrade-magic-1" is reference/Grandia II (USA)-upgrade-magic-1-<date>-<time>.png
+// Every frame of a set, oldest first: "main-menu" is reference/Grandia II (USA)-main-menu-<date>-<time>.png
 const frames = (set: string) =>
   readdirSync('reference')
     .filter(
@@ -57,7 +55,7 @@ type Shot = {
   crop: readonly [x: number, y: number, w: number, h: number]
   open: (page: Page) => Promise<Locator>
 }
-const COINS = { set: 'upgrade-magic-1', crop: [18, 276, 270, 100] } as const
+const COINS = { set: 'main-menu', crop: [354, 276, 270, 100] } as const
 const SHOTS: Record<string, Shot> = {
   coins: {
     ...COINS,
@@ -77,7 +75,7 @@ const SHOTS: Record<string, Shot> = {
   },
   items: {
     set: 'items-menu',
-    crop: [28, 84, 584, 146],
+    crop: [28, 84, 584, 292],
     open: async (page) => {
       await loadSave(page)
       return editorWindow(page, 'Consumables')
@@ -101,6 +99,7 @@ async function overBlackAndWhite(page: Page, target: Locator): Promise<Buffer[]>
   for (const colour of ['#000', '#fff']) {
     await style.evaluate((el, colour) => {
       el.textContent = `html, body { background: ${colour} !important; animation: none !important }
+        body::before { display: none !important }
         dialog::backdrop { background: transparent !important }
         dialog { background: ${colour} padding-box !important }`
     }, colour)

@@ -1,7 +1,7 @@
 import { defineConfig } from 'cf/config'
 
-// An assets-only Worker: the Cloudflare Vite plugin builds dist/ and decides which files are assets, so there's no
-// main module and no bindings.
+// An assets-only Worker: the Cloudflare Vite plugin builds .cloudflare/output/ and decides which files are
+// assets, so there's no main module and no bindings.
 export default defineConfig({
   worker: {
     // The Worker Cloudflare's builds are connected to; a different name here is overridden with a warning

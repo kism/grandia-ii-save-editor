@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" href="%VITE_FAVICON%" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta http-equiv="X-Clacks-Overhead" content="GNU Terry Pratchett" />
-    <!-- A boring load (?css=boring, or the Look menu's remembered choice) stays unpainted until main.ts has swapped the
+    <!-- A boring load (?css=boring, or the Look menu's remembered choice) stays unpainted until look.ts has swapped the
          game theme for boring.css, so the theme doesn't flash first. Shown anyway after 3 s, should main.ts fail -->
     <script>
       try {
@@ -28,6 +28,8 @@
         }
       } catch {}
     </script>
+    <!-- Else found only once the stylesheet is in, and text shifts as it arrives -->
+    <link rel="preload" href="/ui/grandia.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -59,7 +61,14 @@
         <div id="local-saves-list" data-clips-text></div>
       </nav>
       <p id="status" role="status"></p>
-      <!-- A VMU image waits for a save to be picked (main.ts): this brings its VMU window back -->
+      <!-- Signs that the save as loaded was edited (unusual.ts, main.ts). Only a note.
+           Its own text, as the canvas would draw the list while it's closed (bitmapText.ts) -->
+      <details id="unusual" data-own-text hidden>
+        <summary></summary>
+        <p data-t>Normal play is very unlikely to give what's listed here. The save opens and downloads as usual.</p>
+        <ul id="unusual-list"></ul>
+      </details>
+      <!-- A VMU image waits for a save to be picked (card.ts): this brings its VMU window back -->
       <button type="button" id="card-pick" aria-haspopup="dialog" hidden data-t>Pick a save</button>
       <form id="editor" hidden>
         <!-- Short names; the detail is each one's tooltip. Their own grid puts them in a row when there is room -->
@@ -110,7 +119,7 @@
     <dialog id="look-dialog" class="window picker" aria-labelledby="look-title">
       <h2 id="look-title" data-t>Look</h2>
       <div id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
-      <!-- Apart from the looks (main.ts): bitmapText.ts's canvas, off by default on touch screens -->
+      <!-- Apart from the looks (look.ts): bitmapText.ts's canvas, off by default on touch screens -->
       <div id="look-options">
         <label class="option"
           ><input type="checkbox" id="pixel-text" />
@@ -125,7 +134,7 @@
     <dialog id="saves-dialog" class="window picker" aria-labelledby="saves-title">
       <h2 id="saves-title" data-t>Example saves</h2>
       <p data-t>From the editor's author's own playthrough of the PC version, newest first.</p>
-      <!-- While picking a replacement for a Dreamcast save (main.ts, the VMU window) -->
+      <!-- While picking a replacement for a Dreamcast save (card.ts, the VMU window) -->
       <p id="saves-replacing" hidden></p>
       <div class="saves-tools">
         <input id="saves-search" type="search" placeholder="Search saves" autocomplete="off" />
@@ -166,7 +175,7 @@
       <div id="language-list" role="radiogroup" aria-labelledby="language-title"></div>
       <button type="button" class="picker-close" data-t>Close</button>
     </dialog>
-    <!-- A Dreamcast save's window (main.ts): the Grandia II saves on its VMU image (or the one file), each to edit or to
+    <!-- A Dreamcast save's window (card.ts): the Grandia II saves on its VMU image (or the one file), each to edit or to
          replace with an example save or a file -->
     <dialog id="card-dialog" class="window picker" aria-labelledby="card-title">
       <h2 id="card-title" data-t>Dreamcast saves</h2>
@@ -196,8 +205,9 @@
         Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.
       </p>
       <p data-t>
-        The Location and Story window changes where the save loads. A room with a save point puts you on it; elsewhere
-        X, Y, Z (Y is height) stay as they were.
+        The Location and Story window changes where the save loads. A room with a save point puts you on it. Others
+        put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is
+        height) stay as they were.
       </p>
       <p data-t>
         Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special
@@ -223,6 +233,13 @@
     <dialog id="slots-dialog" class="window picker" aria-labelledby="slots-title">
       <h2 id="slots-title" data-t>Moves</h2>
       <div id="slots-list" class="picker-list"></div>
+      <button type="button" class="picker-close" data-t>Close</button>
+    </dialog>
+    <dialog id="pickups-dialog" class="window picker" aria-labelledby="pickups-title">
+      <h2 id="pickups-title" data-t>Pickups</h2>
+      <p data-t>Chests and items lying about, as the save has them. Gifts and shop items aren't listed.</p>
+      <label class="option"><input type="checkbox" id="pickups-missing" /> <span data-t>Missing only</span></label>
+      <div id="pickups-list" class="picker-list"></div>
       <button type="button" class="picker-close" data-t>Close</button>
     </dialog>
     <dialog id="equip-dialog" class="window picker" aria-labelledby="equip-title">

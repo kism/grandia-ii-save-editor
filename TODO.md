@@ -14,14 +14,10 @@
       load (Garlan Inn PC save: Ryudo 2098 / 1298 with Life Up 5 shows 2098/2098; Elena 2015 / 1263 shows 2015/2063). Max
       sets both to 9999 and the game shows 9999/9999 even with Life Up, so it caps there.
 - [x] Golden Potion and Indigo Potion: the game's item table settles it (0xB41 Indigo, 0xB4B Golden).
-- [ ] Party in the Saves window: its More info heads follow `metCharacters` (the guide's join points), so early saves
-      show Ryudo alone while Elena travels with him. Use the save's own party once 0xFB4 is understood. It looks like
-      one bit per character in `CHARACTERS` order from 0x80: Ryudo 0x80 always, Elena 0x40 (gone in Garmia Tower, #6-8,
-      and while Millenia was out, #15-23), Millenia 0x20 (#15-23), Roan 0x10 (from #19), Mareg 0x04 (from "Mareg
-      joined", #33). Confirmed at Aira's Space: 0xD4 -> 0xB4 as Millenia took Elena's place (#57), back to 0xD4 after
-      Valmar's Eye (#63); it stayed 0xD4 when Elena rejoined in Lumir Forest (#38). But Elena's bit stayed after she
-      left at #36, and the late `.dci` (Room of Chaos) has only Ryudo, Elena and Millenia (0xE0). Tio is 0x08
-      (#110). Check King Roan's (0x02?) when he joins.
+- [x] Party in the Saves window: its heads show the save's own party (`partyOf`, 0xFB4: a bit per character in `CHARACTERS`
+      order from 0x80), so Elena shows while she travels with Ryudo (#5). One oddity: her bit stayed after she
+      left at #36.
+- [ ] King Roan's party bit (0x02?): check when he joins.
 - [x] King Roan: rejoins at 0x8DCC ("Fought Valmar Young", Cyrum Kingdom after Valmar's Moon, per the GameFAQs
       walkthroughs in `dump/gamefaqs/`); neither Roan shows from his goodbye (0x62D4) until then.
 - [ ] Mareg dies before that return (GameFAQs walkthroughs), so he could hide again: find the story point.
@@ -42,9 +38,10 @@
 - [x] Ability slots are fixed by the game (XLS_DATA entries 2, 3, 5 = a new game's eggs, moves, books); only levels
       change, so with game limits only levels are editable. A slot's third byte is the unlock requirement ("BookLvl" 15
       for each book's last skill in `dump/gamefaqs/10151.txt`; 6-50 for egg spells), the fourth game data too.
-- [ ] Unlock rule: is a book's last skill (BookLvl 15) learnable once the book's other skill levels add up to 15? The
-      PC save fits that, and so does this playthrough: Adventure Book's five reached 15 at #30 (4+5+3+3) and its last,
-      Pirate's Ring, was bought by #35. Not yet seen refused below 15; with game limits, a level above 0 there could be checked.
+- [x] Unlock rule: a book's last skill (BookLvl 15) opens once the book's other skill levels add up to 15. Adventure Book's
+      reached 15 at #30 and its last, Pirate's Ring, was bought by #35. Below 15 the Power Up menu shows it greyed with
+      no price: at level 7, with 87,339 SC to spend, the four other skills have one (the old `upgrade-book-1`
+      screenshots, in git before 1e01332). `src/unusual.ts` notes one learned early.
 
 - [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
 - [x] Location: moving to a room puts the player on its save point (`src/save-points.json`, 52 rooms).
@@ -53,14 +50,16 @@
 - [x] Location: entrance positions load fine in the PC version (a few rooms tried): no exit or cutscene fires, and
       the facing angle and camera (0x2EC, 0x2F0) didn't need setting. A room whose story trigger sits on its door could
       still fire one.
+- [x] Location: save points checked against where save-history #1-125 stood: 31 of the 52 rooms, 70 spots, all within
+      60 units across and about 10 in height.
+- [ ] Location: entrances are only partly checked. 171 rooms use one; the saves cover 7, all inns, saved at the
+      innkeeper 150-480 units away: the same height in 6 (Carbo Inn's 75 is no other room's), 25 off in Cyrum Inn (a
+      step?). To do: load some non-inn rooms in the game, big outdoor ones with uneven ground, and note which.
 
-- [ ] Chest tracker: the guide's "Collected Items" sections list 375 pickups (chests and items lying about) as bits
-      from 0x1004, each named with its room ("Treasure Chest (Witt Forest Path)", 0x1004 bit 5). Show per area what the
-      save has collected and what's still out there (a checklist for completionists, and a way to re-open a missed or
-      one-time chest). Parse the guide into JSON once (third-party data: credit it), or better, find the flags in the
-      map scripts (slot 19 placed objects next to the save point's kind 6?) to get every chest with its room and contents.
-      Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path. Parsed into `src/flags.json`
-      (with the guide's 15 walk-up boss flags); `scripts/diff-saves.ts` names them. Still to do: the editor window.
+- [x] Chest tracker: Metadata's Pickups button lists the guide's 375 (`src/flags.json`, `src/pickups.ts`) by place,
+      collected or missing, view only. Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path.
+- [ ] Chest tracker, more: what the guide's 23 plain "Treasure Chest"s hold (map script slot 19's placed objects?), and
+      putting a missed or one-time chest back by clearing its bit, untried in the game.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
 - [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.
@@ -68,8 +67,10 @@
       scenes give (party members at 0xFB4, items, boss flags), which is how the guide's soft-locks happen. Try both, and
       word the warning from what happens. Spoiler protection still follows the story as loaded, not as edited.
       Found so far: skill books and Mana Eggs can be maxed at any point with enough coins, but special moves open for
-      upgrading as the story goes, and skipping ahead doesn't open them: probably boss flags, not the story counter. Find
-      which flags (diff saves from just before and after a boss).
+      upgrading as the story goes, and skipping ahead didn't open them. But the lock is the story counter, not a boss
+      flag: a move's slot holds the story point it opens at in bytes 2-3 (all five that have one hold an exact point;
+      Sky Dragon Slash's is 28600, opened between #126 and #127 with its slot unchanged). Check in the game why skipping
+      didn't work: set only the story of a copy of #126 to 28600 and see if Sky Dragon Slash opens.
 - [ ] Spoiler joins from the scripts: `JOINS` comes from the guide; the scripts that set each join point could
       confirm it, and find when King Roan rejoins (see "Check in the game" above).
 - [ ] Describe the other 244 story points: the text the script shows around each `09 08 00` write might name it.
@@ -93,13 +94,17 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       probably enemies too. 0x10C4-0x10C6 is reset the same way and held two of #61's six enemies (0x10A4 0x40, 0x10A7
       0x8C, 0x10C4 0x90), but gained 9 bits for #45's 10 fights on top of those ten: something else as well (chests
       that refill, rocks)? In the Underground Plant it filled up (0xFC) beside a bit for every fight, so not enemies there:
-      switches? Three bits (0xD0) beside 16 enemy bits for 16 fights on Grail Mountain Road (#124) too. Check by using
-      one switch and saving.
+      switches? Three bits (0xD0) beside 16 enemy bits for 16 fights on Grail Mountain Road (#124) too. In
+      Demon's Law it gained four bits round the three pillars (#144) and two more fetching two chests (#146), none for the
+      Naga Queens (#145). Switches, very likely: one toggle in Valmar's Body cleared 0x10C4 bit 2 (#155), when beaten
+      enemies' bits only clear on leaving, and the five fights before it changed nothing there (#154). To settle it: flip
+      that switch back and save, and see bit 2 return.
 - [x] 0x2CC (u32?) is the battle count: +1 per fight, the two tutorial fights in Liligue's item shop included (#30).
 - [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28) and once per Liligue tutorial fight (#30), but not
       at the Minotaur, Valmar's Tongue (#36), the Eyeball Bats (#55), Valmar's Eye (#63), Crimson Tails (#117) or
       random fights (none in 19 at #39-#46). Fights that end by event rather than a win? Melfice's in Cyrum, which
-      does, raised it (#108). Did Beast Man end in a cutscene?
+      does, raised it (#108). So did the Tio Clone's (#147), which pays EXP and coins; the Leck Guarder's (#142) and the
+      Naga Queens' (#145) didn't. Did Beast Man and the Tio Clone end in a cutscene?
 - [x] 0x2D8 is the load count: it rose at #3, #10, #17, #26 and #32, each after a save was loaded, at #38, #39, #40,
       #43 and #45, each after the game was restarted with no game over, never while it kept running (#41, #42, #44,
       #46), and at #62, a game over to Valmar's Eye and #61 loaded. The lost fight left nothing (0x2CC, EXP and items
@@ -126,7 +131,8 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
 - [x] A level up keeps what Seeds added, as the editor does (`followLevel`): Ryudo at 26 is still +10 max HP and +3
       Strength over the table (#71).
 - [ ] 0x302 (0 -> 0x11) and 0x58C (Mareg's block +0x68, 0 -> 6) changed for the first time at #71; 0x302 went
-      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104 and 0x01 at #107. What are they?
+      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104, 0x01 at #107, 0x11 at #132, 0x01 at #142 and
+      0x11 at #154. What are they?
 - [ ] Does a Seed of Life raise current HP when below full too? Both were full at #69.
 - [x] A character who leaves the party has accessory, Mana Egg and skill books unequipped into the inventory; weapon
       and armor stay (Elena at #36 and #57, Millenia at #63).
@@ -134,17 +140,32 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? 0x10F1 changes at
       almost every save, no pattern yet. #111 (load #110, save at once) moved 0xFD8 and 0x10F1, so loading or time sets
       them, not play. 0xFDC joins them in Garlan (2, then 1 with the story, 0 on leaving, #118-#123).
-      0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63).
-- [ ] A Mana Egg's level is probably the sum of its spells' stars: Soul starts with 19 and the guides start it at level
+      0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63; 91.9, 26.2, 41.3 at #153-#155).
+- [x] A Mana Egg's level is the sum of its spells' stars: Soul starts with 19 and the guides start it at level
       19 (#119), and Gravity at 40 had learned everything up to level 30 and nothing the guides put at 40 or 50 (#125).
       Check against the game's menu: Soul should show level 30 and Gravity 40.
-- [ ] Tio and Mareg left 0xFB4 for one scene (#121, back at #122) and kept their accessories, eggs and books, so
-      unequipping is separate from the party byte.
-- [ ] In Cyrum 0xEC7 is 1 + arm wrestling wins (01 before any, 06 after all five prizes, #110-#114). 0xEC6 went
-      01 -> 02 along the way, held 0x14-0x46 in earlier areas and went to 0x14 on leaving Cyrum (#115): per-area state?
+      Confirmed over #1-128: a spell's slot holds the egg level it needs in bytes 2-3, no learned spell is in an
+      egg with fewer stars than that, and those locked at 40 and 50 turn up learned with exactly 40 and 50. Skill books
+      work the same way (15).
+- [ ] Tio and Mareg left 0xFB4 for scenes (#121, back at #122; #134-#135, back at #136) and kept their accessories, eggs and
+      books, so unequipping is separate from the party byte.
+- [ ] 0xEC7 counts minigame wins: in Cyrum 1 + arm wrestling wins (01 before any, 06 after all five prizes, #110-#114),
+      in Nanan the walnut game's (1 after the first, #135, 5 after the fifth, #137), 0 on arriving there (#132). 0xEC6
+      went 01 -> 02 along the way in Cyrum, held 0x14-0x46 in earlier areas, went to 0x14 on leaving Cyrum (#115), to 02
+      with the first walnut win and stayed 02 after Nanan (#138-#150). What is it?
 - Probably: 0x2B4 (u16) the music playing (0xFFFF none; 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits),
   0x2EC camera distance (0x888 in inns, 0x16C1 at Lumir Forest's save point), 0x2F0 facing angle (signed u32: 0xFFFFC09D
   at #48; 65536 a turn; 8192 at inn save points).
+
+- [x] Edited saves from online: `src/unusual.ts` notes what the game's own tables rule out (caps, EXP against level, stats
+      below the level's, who can equip what, abilities learned before they open, story points and rooms that don't
+      exist), and maxed gold or EXP far beyond the battles fought (0x2CC). Tried on the 48 different saves in
+      `reference/online-saves/`: it flags the 9 plainly edited and none that look genuine, which have at most 309 EXP a battle and
+      371,802 G.
+- [ ] Edited saves it still misses: extra coins (`gamespot/grandia-ii.1407.dci` has exactly 99,999 SC, but up to 82,449 looks genuine),
+      extra items, and stats above the level's. Look at items held before the story or their pickup's flag
+      (`flags.json`) allows, pickups ticked in areas not reached, and what Seeds can add in total (steps of 10 and 3
+      seen). The online saves that look genuine, many of them late, give ranges without waiting for this playthrough.
 
 Left out on purpose: plot events (edited), party members and boss flags (the guide says they soft-lock or crash), the name at
 +0x00 (unused).

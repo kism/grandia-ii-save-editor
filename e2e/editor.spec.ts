@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { crc } from '../src/save.ts'
@@ -31,6 +32,21 @@ const upload = (name: string, buffer: Uint8Array) => ({
   name,
   mimeType: 'application/octet-stream',
   buffer: Buffer.from(buffer),
+})
+
+test('a file chosen before the script has loaded still opens', async ({ page }) => {
+  let release = () => {}
+  const chosen = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/assets/index-*.js', async (route) => {
+    await chosen
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await page.locator('#file').setInputFiles(upload('EARLY.VMS', vms()))
+  release()
+  await expect(page.locator('#status')).toHaveText(/^Loaded EARLY\.VMS/)
 })
 
 test('loads a save, edits gold, downloads the patched file', async ({ page }) => {
@@ -264,6 +280,17 @@ test('changes show on their row and window, Reset puts them back, and unsaved on
   await expect(reset).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Download edited save' })).not.toHaveClass(/changed/)
   await expect(page.getByRole('button', { name: /^Changes/ })).toBeHidden()
+  // Downloaded edits still list as changes, but looking at them doesn't make them unsaved again: no question (which
+  // Playwright would dismiss, leaving G.VMS open)
+  await gold.fill('500')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  await download
+  await page.getByRole('button', { name: 'Changes (1)' }).click()
+  await expect(goldChange).toContainText(`${originalGold} -> 500`)
+  await changesDialog.getByRole('button', { name: 'Close' }).click()
+  await page.locator('#file').setInputFiles(upload('H.VMS', vms()))
+  await expect(page.locator('#status')).toContainText('Loaded H.VMS')
 })
 
 // The Look menu's choice by name (its label goes on with a note), opening the menu if it isn't
@@ -281,7 +308,7 @@ test('the Look menu: bare words by default, then borders, or still, remembered',
   const look = () =>
     download.evaluate((e) => {
       const s = getComputedStyle(e)
-      return [s.borderTopColor, s.backgroundColor, getComputedStyle(document.body).animationPlayState]
+      return [s.borderTopColor, s.backgroundColor, getComputedStyle(document.body, '::before').animationPlayState]
     })
   const yellow = 'rgb(248, 216, 80)'
   const fill = 'rgb(32, 40, 96)'
@@ -1175,4 +1202,173 @@ test('Open in editor on /saves opens that save', async ({ page }) => {
   await page.getByRole('link', { name: "Open in editor: Before Valmar's Eye, save 62" }).click()
   await expect(page.locator('#status')).toHaveText(/^Loaded GRANDIA2_000_000062_/)
   await expect(page.locator('fieldset[data-group="Ryudo"]').getByLabel('Level', { exact: true })).toHaveValue('23')
+})
+
+// tests/damaged.test.ts has the many random ones; these are what only the page can get wrong
+test('a damaged save opens with its problems listed, every window works, and it only downloads once fixed', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  const issues = page.getByRole('button', { name: /^Issues/ })
+  const changes = page.getByRole('button', { name: /^Changes/ })
+  const status = page.locator('#status')
+  // All the game data after the marker and name, as the worst a file can hold
+  for (const byte of [0x00, 0x7f, 0xff]) {
+    const name = `ALL-${byte}.VMS`
+    await page.locator('#file').setInputFiles(
+      upload(
+        name,
+        vms((v) => new Uint8Array(v.buffer).fill(byte, 0x2b4, 0x1104)),
+      ),
+    )
+    await expect(status).toContainText(`Loaded ${name}`)
+    await expect(changes).toBeHidden()
+    await expect(issues).toBeVisible()
+    // Every window's pickers and buttons, opened and closed
+    await page.evaluate(() => {
+      for (const button of document.querySelectorAll<HTMLButtonElement>('#editor fieldset button:not(.spin-step)')) {
+        button.click()
+        for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close()
+      }
+    })
+    await page.evaluate(() => document.querySelector<HTMLButtonElement>('#reset')?.click())
+    await expect(changes).toBeHidden()
+  }
+  expect(errors).toEqual([])
+
+  // A position that isn't a number: an empty box, which is a problem but not a change, and blocks the download
+  await page.locator('#file').setInputFiles(
+    upload(
+      'NAN.VMS',
+      vms((v) => v.setFloat32(0x2e0, Number.NaN, true)),
+    ),
+  )
+  await expect(status).toContainText('Loaded NAN.VMS')
+  await expect(changes).toBeHidden()
+  await expect(issues).toHaveText('Issues (1)')
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  await allowDangerous(page)
+  expect(downloads).toBe(0)
+  await page.getByLabel('X', { exact: true }).fill('12.5')
+  await expect(issues).toBeHidden()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const saved = await readFile(await (await download).path())
+  expect(saved.readFloatLE(0x2e0)).toBe(12.5)
+  expect(errors).toEqual([])
+})
+
+test('a file it refuses says why, and a good one still opens after it', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  const status = page.locator('#status')
+  for (const [name, bytes, reason] of [
+    ['EMPTY.VMS', new Uint8Array(), /Not a Dreamcast save file/],
+    ['HALF.VMS', vms().slice(0, 2000), /cut short/],
+    ['HALF.DCI', dci(vms()).slice(0, 2000), /cut short/],
+    ['CARD.BIN', emptyVmu(), /no Grandia II save on it/],
+  ] as const) {
+    await page.locator('#file').setInputFiles(upload(name, bytes))
+    await expect(status).toContainText(reason)
+    await expect(page.locator('#editor')).toBeHidden()
+    await page.locator('#file').setInputFiles(upload('GOOD.VMS', vms()))
+    await expect(status).toContainText('Loaded GOOD.VMS')
+    await expect(page.locator('#editor')).toBeVisible()
+  }
+  expect(errors).toEqual([])
+})
+
+test('notes signs of an edited save, sparing spoilers, and still downloads it', async ({ page }) => {
+  await page.goto('/')
+  const note = page.locator('#unusual')
+  // At the first story point: Ryudo alone, with his EXP and Tio's (0x4CC) not fitting their level
+  const save = vms((v) => {
+    v.setUint16(0xebc, 10320)
+    v.setUint32(0x31c, 5000, true)
+    v.setUint32(0x4cc, 5000, true)
+  })
+  await page.locator('#file').setInputFiles(upload('EDITED.VMS', save))
+  await expect(note.locator('summary')).toHaveText(/^This save looks edited \(\d+\)$/)
+  await expect(note.locator('ul')).toBeHidden()
+  // Its own text shows with the bitmap text on, whose canvas would draw the closed list
+  await page.evaluate(() => document.querySelector<HTMLInputElement>('#pixel-text:not(:checked)')?.click())
+  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
+  await expect(note.locator('summary')).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
+  await note.locator('summary').click()
+  await expect(note.locator('ul')).toContainText("Ryudo: Level and EXP don't match")
+  await expect(note.locator('ul')).not.toContainText('Tio')
+  await page.getByLabel('Hide spoilers').uncheck()
+  await expect(note.locator('ul')).toContainText("Tio: Level and EXP don't match")
+
+  // A genuine one, from the site's own, takes the note away; so does a file that's refused
+  const real = readdirSync('save-history').filter((f) => f.endsWith('.VMS'))[0]
+  await page.locator('#file').setInputFiles(upload('REAL.VMS', await readFile(`save-history/${real}`)))
+  await expect(page.locator('#status')).toContainText('Loaded REAL.VMS')
+  await expect(note).toBeHidden()
+  await page.locator('#file').setInputFiles(upload('EDITED.VMS', save))
+  await expect(note).toBeVisible()
+  await page.locator('#file').setInputFiles(upload('EMPTY.VMS', new Uint8Array()))
+  await expect(page.locator('#status')).toContainText('Not a Dreamcast save file')
+  await expect(note).toBeHidden()
+
+  // Only a note: with nothing under Issues, it downloads. Here an equipped skill nobody learned
+  await page.locator('#file').setInputFiles(
+    upload(
+      'SKILL.VMS',
+      vms((v) => v.setUint8(0x355, 0xae7 - 0xab4)),
+    ),
+  )
+  await expect(note).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  await download
+})
+
+test('Pickups lists what the save has collected and missed, sparing places not reached', async ({ page }) => {
+  await page.goto('/')
+  // Two of Witt Forest Path's four, and one of the Black Forest 1's one
+  const save = vms((v) => {
+    v.setUint8(0x1004, 0x60)
+    v.setUint8(0x1005, 0x10)
+  })
+  await page.locator('#file').setInputFiles(upload('PICKUPS.VMS', save))
+  await page.getByRole('button', { name: 'Pickups (3 of 375)' }).click()
+  const list = page.locator('#pickups-list')
+  await expect(list.locator('h3')).toHaveText(['WITT FOREST PATH2 of 4', 'THE BLACK FOREST 11 of 1'])
+  await expect(list.locator('li').first()).toHaveText('Wound SalveCollected')
+  await expect(list.locator('li.missing')).toHaveText(['Blizzard CharmMissing', 'Treasure ChestMissing'])
+  await expect(list).toContainText('Places not reached yet, hidden as spoilers: 59')
+  await page.getByLabel('Missing only').check()
+  await expect(list.locator('h3')).toHaveCount(1)
+  await expect(list.locator('li')).toHaveCount(2)
+  await page.locator('#pickups-dialog .picker-close').click()
+
+  // Every place with spoilers on show, and another save's own counts
+  await page.getByLabel('Hide spoilers').uncheck()
+  await page.getByRole('button', { name: 'Pickups (3 of 375)' }).click()
+  await expect(list.locator('h3')).toHaveCount(60)
+  await expect(list).not.toContainText('hidden as spoilers')
+  await page.locator('#pickups-dialog .picker-close').click()
+  await page.locator('#file').setInputFiles(upload('NONE.VMS', vms()))
+  await expect(page.getByRole('button', { name: 'Pickups (0 of 375)' })).toBeVisible()
+})
+
+test("Saves shows each save's own party", async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#saves').click()
+  await page.getByLabel('More info').check()
+  // The oldest is Ryudo alone; Elena travels with him at #5, before the story point she joins at
+  const rows = page.locator('#saves-list .saves-row')
+  const heads = (row: number) =>
+    rows
+      .nth(row)
+      .locator('.party-icon')
+      .evaluateAll((l) => l.map((h) => h.getAttribute('title')))
+  expect(await heads(-1)).toEqual(['Ryudo'])
+  expect(await heads(-5)).toEqual(['Ryudo', 'Elena'])
 })

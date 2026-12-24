@@ -68,6 +68,13 @@ hunting for new art.
 - Downloads write into a copy of the original bytes, so undocumented bytes survive. An unedited download of any real
   save is byte for byte identical (`tests/file.test.ts`).
 
+### `src/unusual.ts`: signs of an edited save
+
+`unusual(view)` lists what the game's own tables rule out, plus maxed gold and EXP far beyond the battles fought, shown under the status line (`#unusual`)
+for the save as loaded: only a note, apart from Issues and Game rules. No genuine save may turn up in it
+(`tests/unusual.test.ts` runs all of `save-history/`), so a rule one breaks is wrong and goes. `reference/online-saves/`
+holds other people's, edited and genuine, to try rules on: a folder per site, each with its `CREDITS.md`.
+
 ### `src/file.ts`, `src/vmu.ts`: containers
 
 `openFile` turns whatever was dropped into the VMS inside plus a `pack()` that puts an edited copy back into the same
@@ -82,6 +89,11 @@ a Dreamcast save's header and icon.
 
 ### `src/main.ts`: the UI
 
+Split from it, none importing it back: `dom.ts` (`make`, `byId`, `setInput`, `download`, `scrollArrows`), `look.ts` (loads
+the language, translates `index.html`, the Language and Look menus), `digits.ts` (the game's digits, stars and - +) and
+`card.ts` (the VMU window; `main.ts` hands it what it needs through `connectCard`). Imports run before `main.ts`'s own
+code, so a module calling `t()` at top level must import `look.ts` first, or it gets English.
+
 - `refresh` is the list of per-field UI updates. Setting `.value` from code fires no event, so loading a save and the
   option checkboxes call `refreshAll()`; anything that changes a value as if typed uses `setInput()` (dispatches
   `input`), so follow-on logic and change tracking see it.
@@ -93,7 +105,7 @@ a Dreamcast save's header and icon.
 - Values set through a picker (`slot`, `picker`) have hidden number rows that are still what's read and written; a row
   reappears only if its value is invalid, so the browser's validation can point at it.
 - Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
-  yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`), `#equip-dialog`
+  yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`, its rows built on first open), `#equip-dialog`
   (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills), `#card-dialog` (VMU, in the
   toolbar for a Dreamcast save, and opening by itself for a VMU image, which shows nothing until a save is picked there
   (`picking`; `#card-pick` reopens it): each of the game's 10 slots on the card, to edit, download as a `.VMS`, or
@@ -126,14 +138,14 @@ a Dreamcast save's header and icon.
 `virtual:bundled-saves`, each save as a hashed `?url` asset plus what the Saves window (top right, `#saves-dialog`)
 shows about it, read at build time with `save.ts` as plain numbers so the page words them in its language. A save
 that won't load fails the build. The window is a `searchPicker`; "More info" (remembered) adds each save's party
-(`metCharacters`, as `party-icons.png` heads), location and money (the game's digits with G, SC or MC against them,
+(`partyOf`, as `party-icons.png` heads), location and money (the game's digits with G, SC or MC against them,
 as its Power Up menu draws money; the number as hidden text for screen readers, shown in `boring`).
 
 `/saves` lists the same saves as plain HTML, for search engines: `saves.html` (the prose, a second Vite entry,
 English only, no script) filled in by `scripts/saves-page.ts`, whose `IMPORTANT` names the saves worth finding by number.
 Its Show choice (all, the first of each area, the important ones) is radios and `:has()` in `saves-page.css`.
 Its "Open in editor" links are `/?save=<file name>` (end of `main.ts`). `public/` has `robots.txt`, `sitemap.xml` and
-`_headers`, which keeps Previews out of search results.
+`_headers`, which keeps Previews out of search results and lets browsers keep the hashed `/assets/` for good.
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
@@ -159,7 +171,9 @@ outside the game go in an `edited/` folder, which it skips):
 - `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
   fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is
-  `1 << (8 - n)`, checked against a playthrough). Only `scripts/diff-saves.ts` uses it so far.
+  `1 << (8 - n)`, checked against a playthrough). `scripts/diff-saves.ts` names
+  changed bits with it, and `src/pickups.ts` matches the pickups to the game's item and room names for the Pickups
+  window (Metadata's button; view only, as loaded; Hide spoilers leaves out places past the last one reached).
 
 Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
 `dump/other_steam_save_guide.txt`). Known deviations from the guide: Tio's current
@@ -190,7 +204,7 @@ questions about the data, and things to try in game, are in TODO.md.
     hidden rows outside it;
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
     canvas draws the text underneath over it.
-  - whole numbers aren't font text at all: `digitSprites` (`main.ts`) puts the game's tall grey digits
+  - whole numbers aren't font text at all: `digitSprites` (`digits.ts`) puts the game's tall grey digits
     (`public/ui/digits.png`, cells in `DIGIT_CELLS` order) over each spin input's see-through text, item counts as
     "x99", and move, magic and skill levels (`data-stars`) as the game's stars (`star.png`, the fifth `star-max.png`;
     0 a white -); it hooks the input's `value` setter, so values set from code redraw too. `bitmapText.ts` skips
@@ -203,7 +217,7 @@ questions about the data, and things to try in game, are in TODO.md.
   yellow border), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
   `--button-fill` and `--button-border` (a see-through border when off, so nothing moves); list rows have no fill. Everything shows the
   game's green-to-blue selection bar on hover and keyboard focus: always `background: var(--selection-bar)`, never the
-  gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background drift and the pickers' bobbing
+  gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background (`body::before`, a layer of its own so its drift repaints nothing) and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
 - Under the looks, "Pixel-perfect text" (`#pixel-text`, remembered; off by default) turns `bitmapText.ts` on or off; the WOFF text shows without it.
 - `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text; an inline script in `index.html` keeps a boring load hidden until then, so the theme never flashes. Any new layout
@@ -216,10 +230,13 @@ story (every character shows), in Carbo Village room 0x10, characters at level 1
 check passes) and one skill slot, ability slots as a new game. Playwright loads it outside Vite, which is why `save.ts` imports JSON
 `with { type: 'json' }`.
 
+`tests/damaged.test.ts` opens thousands of damaged saves, `.dci` files and VMU images (seeded, so a failure repeats): each
+must open or be refused with a plain `Error` (any other kind counts as a crash), and pack back byte for byte unedited.
+
 ## Conventions
 
-- Biome: single quotes, no semicolons, 120 columns, and it lints CSS. Its `noDescendingSpecificity` dictates rule
-  order (why `#file` is last in `style.css`).
+- Biome: single quotes, no semicolons, 120 columns, and it lints CSS. `noDescendingSpecificity` is off: `style.css`
+  groups rules by what they style, not by specificity.
 - A CSS `display` on an element overrides its `hidden` attribute: `#editor` is `form:not([hidden])`, and
   `fieldset label[hidden]` needs its own `display: none`, in both sheets.
 - A `<select>` inside a `<label>` takes every option's text into the label's name; name it with `aria-labelledby` or

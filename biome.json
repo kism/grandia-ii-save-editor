@@ -15,6 +15,13 @@
       "semicolons": "asNeeded"
     }
   },
+  "linter": {
+    "rules": {
+      "style": {
+        "noDescendingSpecificity": "off"
+      }
+    }
+  },
   "files": {
     "includes": ["**", "!pnpm-lock.yaml"]
   },

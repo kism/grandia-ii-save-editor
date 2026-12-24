@@ -56,8 +56,8 @@ const fr: Record<string, string> = {
   'Dangerous edits': 'Modifications risquées',
   "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.":
     'Décocher Règles du jeu lève les limites du jeu : des valeurs au-delà de ce que le jeu permet peuvent le planter ou le dérégler.',
-  'The Location and Story window changes where the save loads. A room with a save point puts you on it; elsewhere X, Y, Z (Y is height) stay as they were.':
-    "La fenêtre Lieu et histoire change l'endroit où la sauvegarde reprend. Une salle avec un point de sauvegarde vous y place ; ailleurs X, Y, Z (Y est la hauteur) restent tels quels.",
+  "The Location and Story window changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
+    "La fenêtre Lieu et histoire change l'endroit où la sauvegarde reprend. Une salle avec un point de sauvegarde vous y place. Les autres vous placent à une entrée tirée des cartes du jeu, ce qui est moins testé. Quelques-unes n'ont ni l'un ni l'autre, et X, Y, Z (Y est la hauteur) restent tels quels.",
   'Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special moves the game opens for upgrading after a boss stay locked.':
     "Histoire déplace l'intrigue à n'importe quel point fixé par le jeu, sans ce que donnent les scènes et les boss entre-temps : les actions spéciales que le jeu ouvre à l'amélioration après un boss restent verrouillées.",
   'A bad spot or story point can leave you stuck: keep a copy of the original save.':
@@ -260,6 +260,15 @@ const fr: Record<string, string> = {
   'CYRUM CASTLE, BACKYARD': 'CHÂTEAU DE CYRUM, ARRIÈRE-COUR',
   // what the game writes as the save point name in a few rooms, as is
   '"Poff Nut" acquired.': '"Noix velue" obtenue.',
+  '{name} from the VMU image': "{name} de l'image VMU",
+  'VMU directory is full': 'Le répertoire de la VMU est plein',
+  '{name} needs {blocks} blocks, the VMU has {free} free':
+    '{name} a besoin de {blocks} blocs, la VMU en a {free} de libres',
+  'Broken FAT chain for {name}': 'Chaîne FAT de {name} endommagée',
+  'FAT chain for {name} is shorter than its directory entry':
+    'La chaîne FAT de {name} est plus courte que ne le dit le répertoire',
+  '{name} is {expected} bytes on the VMU, the new file is {size}':
+    '{name} fait {expected} octets sur la VMU, le nouveau fichier {size}',
   // The VMU window (main.ts)
   'No save called {name} on this VMU': 'Aucune sauvegarde {name} sur cette VMU',
   'Replaced {save} with {file}. Download to keep it': '{save} remplacée par {file}. Téléchargez pour la garder',
@@ -295,5 +304,33 @@ const fr: Record<string, string> = {
   'Put an example save in {save}': "Placer une sauvegarde d'exemple dans {save}",
   'Pick the save to put in {save}': 'Choisissez la sauvegarde à placer dans {save}',
   'Put a file in {save}': 'Placer un fichier dans {save}',
+  '{names} and {n} more': '{names} et {n} autres',
+  "{n} isn't a point the game sets": "{n} n'est pas un point défini par le jeu",
+  "over the game's maximum: {names}": 'au-dessus du maximum du jeu : {names}',
+  "Level and EXP don't match": "Le niveau et l'EXP ne correspondent pas",
+  'too low for level {level}: {names}': 'trop bas pour le niveau {level} : {names}',
+  "can't equip {names}": 'ne peut pas équiper {names}',
+  'equipped skills not learned, or used twice: {names}': 'compétences équipées non apprises ou en double : {names}',
+  'not as the game has them: {names}': 'différents de ceux du jeu : {names}',
+  'learned too early: {names}': 'appris trop tôt : {names}',
+  'This save looks edited ({n})': 'Cette sauvegarde semble modifiée ({n})',
+  "Normal play is very unlikely to give what's listed here. The save opens and downloads as usual.":
+    "Le jeu normal a très peu de chances de donner ce qui suit. La sauvegarde s'ouvre et se télécharge comme d'habitude.",
+  'exactly the most Gold there can be, very unlikely in normal play':
+    "exactement le maximum d'or possible, très improbable en jeu normal",
+  'far too much EXP for {n} battles': "beaucoup trop d'EXP pour {n} combats",
+  Pickups: 'Objets à ramasser',
+  'Pickups ({n} of {total})': 'Objets ramassés ({n} sur {total})',
+  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
+    "Les coffres et objets posés au sol, selon la sauvegarde. Les cadeaux et les objets de magasin n'y sont pas.",
+  'Missing only': 'Manquants seulement',
+  '{n} Gold': '{n} Or',
+  'Treasure Chest': 'Coffre au trésor',
+  '{place} (later visit)': '{place} (plus tard)',
+  '{n} of {total}': '{n} sur {total}',
+  Collected: 'Ramassé',
+  Missing: 'Manquant',
+  'Nothing missing': 'Rien ne manque',
+  'Places not reached yet, hidden as spoilers: {n}': 'Lieux pas encore atteints, masqués : {n}',
 }
 export default fr

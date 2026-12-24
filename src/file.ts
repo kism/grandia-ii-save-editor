@@ -1,7 +1,7 @@
 // Whatever was dropped, as the plain Grandia II VMS inside it plus how to pack an edited copy back into the same kind of
 // file: a .VMS as is, a .dci (directory entry + word-swapped VMS), or a whole VMU image (Flycast's vmu_save_A1.bin).
 // load() in save.ts then checks the VMS itself.
-import { DCI_HEADER, isDci, swapWords } from './save.ts'
+import { DCI_HEADER, isDci, load, swapWords } from './save.ts'
 import { t } from './strings.ts'
 import { BLOCK, extract, freeBlocks, list, replace, VMU_SIZE } from './vmu.ts'
 
@@ -11,7 +11,7 @@ export type Opened = {
   source?: string
   pack: (vms: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>
   // A VMU image: the card as opened, the names of the Grandia II saves on it and of the slots a new one could take
-  // (main.ts's VMU window), and which save this is
+  // (card.ts's VMU window), and which save this is
   card?: { raw: Uint8Array<ArrayBuffer>; saves: string[]; empty: string[]; name: string }
 }
 
@@ -41,7 +41,6 @@ export function openFile(raw: Uint8Array<ArrayBuffer>, pick?: string): Opened {
     }
     const name = pick ?? saves[0].name
     if (!saves.some((e) => e.name === name)) throw new Error(t('No save called {name} on this VMU', { name }))
-    const more = saves.length > 1 && !pick ? `, the first of ${saves.length} Grandia II saves on it` : ''
     return {
       card: {
         raw,
@@ -50,7 +49,7 @@ export function openFile(raw: Uint8Array<ArrayBuffer>, pick?: string): Opened {
         name,
       },
       vms: new Uint8Array(extract(raw, name)),
-      source: `${name} from the VMU image${more}`,
+      source: t('{name} from the VMU image', { name }),
       pack: (vms) => {
         const img = raw.slice()
         replace(img, name, vms)
@@ -85,3 +84,6 @@ export function openFile(raw: Uint8Array<ArrayBuffer>, pick?: string): Opened {
 
   return { vms: raw.slice(), pack: (vms) => vms }
 }
+
+// A dropped or saved file's bytes straight to its save's data, for reading (a Buffer will do)
+export const openSave = (bytes: Uint8Array) => load(openFile(new Uint8Array(bytes)).vms)
