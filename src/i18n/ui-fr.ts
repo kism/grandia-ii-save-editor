@@ -304,5 +304,17 @@ const fr: Record<string, string> = {
   'Put an example save in {save}': "Placer une sauvegarde d'exemple dans {save}",
   'Pick the save to put in {save}': 'Choisissez la sauvegarde à placer dans {save}',
   'Put a file in {save}': 'Placer un fichier dans {save}',
+  "Normal play can't produce this save ({n})": 'Le jeu normal ne peut pas produire cette sauvegarde ({n})',
+  'So it was probably edited. It opens and downloads as usual.':
+    "Elle a donc sans doute été modifiée. Elle s'ouvre et se télécharge comme d'habitude.",
+  '{names} and {n} more': '{names} et {n} autres',
+  "{n} isn't a point the game sets": "{n} n'est pas un point défini par le jeu",
+  "over the game's maximum: {names}": 'au-dessus du maximum du jeu : {names}',
+  "Level and EXP don't match": "Le niveau et l'EXP ne correspondent pas",
+  'too low for level {level}: {names}': 'trop bas pour le niveau {level} : {names}',
+  "can't equip {names}": 'ne peut pas équiper {names}',
+  'equipped skills not learned, or used twice: {names}': 'compétences équipées non apprises ou en double : {names}',
+  'not as the game has them: {names}': 'différents de ceux du jeu : {names}',
+  'learned too early: {names}': 'appris trop tôt : {names}',
 }
 export default fr

@@ -51,6 +51,7 @@ import {
   write,
   writeName,
 } from './save'
+import { type Unusual, unusual } from './unusual'
 
 // A text box is :focus-visible however it was focused, so html[data-keys] tells Tab from a click: a clicked box shows
 // no focus box, only the bar on the row pointed at; one reached from the keyboard keeps it (style.css)
@@ -1009,6 +1010,19 @@ refresh.push(() => {
   }
 })
 
+// What the save as loaded holds that normal play can't produce, less what's about characters hidden as spoilers
+const unusualBox = byId<HTMLDetailsElement>('unusual')
+let unusualFound: Unusual[] = []
+const showUnusual = () => {
+  const met = metCharacters(Number(storyInput.defaultValue))
+  const shown = unusualFound.filter(({ who }) => !who || !hideSpoilers.checked || met.includes(who))
+  unusualBox.hidden = !shown.length
+  const summary = unusualBox.querySelector('summary') as HTMLElement
+  summary.textContent = t("Normal play can't produce this save ({n})", { n: shown.length })
+  byId('unusual-list').replaceChildren(...shown.map(({ text }) => make('li', { textContent: text })))
+}
+refresh.push(showUnusual)
+
 // Game limits, while "Game rules" is ticked: fields with a gameMax (books, eggs) cap at what regular play allows. The
 // native max flags values over it and blocks the download; write() checks again
 const applyRules = () => {
@@ -1062,6 +1076,8 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
     fileInput.value = ''
     return false
   }
+  unusualFound = []
+  unusualBox.open = false
   try {
     const opened = openFile(new Uint8Array(await file.arrayBuffer()), pick)
     // A VMU image may hold several saves: nothing shows until one is picked in its VMU window (Pick a save reopens it)
@@ -1087,6 +1103,7 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
     })
     nameInput.defaultValue = nameInput.value = readName(view)
     original = { ...opened, name: file.name, local, replaced }
+    unusualFound = unusual(view)
     refreshAll()
     showChanges()
     // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
@@ -1114,6 +1131,7 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
     status.textContent = e instanceof Error ? e.message : String(e)
     return false
   } finally {
+    showUnusual()
     // Where saves live, until one is open
     byId('help').hidden = !form.hidden
   }

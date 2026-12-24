@@ -21,6 +21,7 @@ import {
   storyProgress,
   write,
 } from '../src/save'
+import { unusual } from '../src/unusual'
 import { addFile, extract, list } from '../src/vmu'
 import { dci, emptyVmu, vms } from './fixture'
 
@@ -90,6 +91,7 @@ const use = (raw: Uint8Array<ArrayBuffer>) => {
   storyPoint(storyProgress(view))
   roomName(get('Location', 'Area'), get('Location', 'Room'))
   formatFrames(get('Metadata', 'Play Time'))
+  unusual(view)
   reminders(view)
   gaps(view)
   for (const who of CHARACTERS) for (const stat of ['HP', 'MP', 'SP'] as const) fullStat(get, who, stat)

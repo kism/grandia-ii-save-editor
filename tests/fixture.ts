@@ -1,5 +1,15 @@
 // Test saves built from scratch, for Vitest and Playwright: the real ones in saves/ are third-party and gitignored.
-import { ABILITY_BLOCKS, STARTING, swapWords, updateCrc } from '../src/save.ts'
+import {
+  ABILITY_BLOCKS,
+  CHARACTERS,
+  field,
+  GROWING,
+  levelStats,
+  STARTING,
+  swapWords,
+  updateCrc,
+  write,
+} from '../src/save.ts'
 
 // A minimal Grandia II VMS shaped like the real ones: 9 blocks, one icon, 0xE84 bytes of game data, correct CRC
 export function vms(edit?: (view: DataView) => void): Uint8Array<ArrayBuffer> {
@@ -23,6 +33,10 @@ export function vms(edit?: (view: DataView) => void): Uint8Array<ArrayBuffer> {
     view.setUint32(0x308 + i * 0x6c + 0x18, 12, true)
     view.setUint8(0x308 + i * 0x6c + 0x4c, 1)
   }
+  // and that level's stats
+  CHARACTERS.forEach((who, i) => {
+    for (const [k, stat] of GROWING.entries()) write(view, field(who, stat), levelStats(i, 1)[k])
+  })
   // Every move, Mana Egg spell and skill book slot as a new game has them
   for (const [kind, [at, size]] of Object.entries(ABILITY_BLOCKS))
     STARTING[kind as keyof typeof STARTING].forEach((block, i) => {

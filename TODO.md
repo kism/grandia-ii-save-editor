@@ -156,6 +156,14 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
   0x2EC camera distance (0x888 in inns, 0x16C1 at Lumir Forest's save point), 0x2F0 facing angle (signed u32: 0xFFFFC09D
   at #48; 65536 a turn; 8192 at inn save points).
 
+- [ ] Edited saves from online: `src/unusual.ts` notes what the game's own tables rule out (caps, EXP against level, stats
+      below the level's, who can equip what, abilities learned before they open, story points and rooms that don't
+      exist). No save-history save breaks any. Extra gold, coins or items still pass, so once the playthrough is done,
+      look at EXP per battle (0x2CC) and per hour, and gold and coins for the point in the story (69-124 EXP a battle
+      over #15-#136); at items held before the story or their pickup's flag (`flags.json`) allows, and pickups ticked in
+      areas not reached; and at what Seeds can add in total, to judge stats above the level's (steps of 10 and 3 seen).
+      One playthrough gives poor ranges: try it on saves known to be edited, and on someone else's genuine ones.
+
 Left out on purpose: plot events (edited), party members and boss flags (the guide says they soft-lock or crash), the name at
 +0x00 (unused).
 

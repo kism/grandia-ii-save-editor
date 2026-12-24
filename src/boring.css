@@ -80,6 +80,10 @@ form:not([hidden]) {
   background: #fff;
 }
 
+#unusual summary {
+  cursor: pointer;
+}
+
 #issues-list {
   grid-column: 1 / -1;
   max-height: 12em;

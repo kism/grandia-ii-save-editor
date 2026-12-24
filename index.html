@@ -59,6 +59,13 @@
         <div id="local-saves-list" data-clips-text></div>
       </nav>
       <p id="status" role="status"></p>
+      <!-- What the save as loaded holds that normal play can't produce (unusual.ts, main.ts). Only a note.
+           Its own text, as the canvas would draw the list while it's closed (bitmapText.ts) -->
+      <details id="unusual" data-own-text hidden>
+        <summary></summary>
+        <p data-t>So it was probably edited. It opens and downloads as usual.</p>
+        <ul id="unusual-list"></ul>
+      </details>
       <!-- A VMU image waits for a save to be picked (card.ts): this brings its VMU window back -->
       <button type="button" id="card-pick" aria-haspopup="dialog" hidden data-t>Pick a save</button>
       <form id="editor" hidden>

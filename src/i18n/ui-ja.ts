@@ -304,5 +304,17 @@ const ja: Record<string, string> = {
   'Put an example save in {save}': '{save}にサンプルのセーブを入れる',
   'Pick the save to put in {save}': '{save}に入れるセーブを選んでください',
   'Put a file in {save}': '{save}にファイルを入れる',
+  "Normal play can't produce this save ({n})": '普通のプレイではありえないセーブです（{n}）',
+  'So it was probably edited. It opens and downloads as usual.':
+    '編集されたセーブと思われます。いつもどおり開いてダウンロードできます。',
+  '{names} and {n} more': '{names}、他{n}',
+  "{n} isn't a point the game sets": '{n}はゲームにない進行度です',
+  "over the game's maximum: {names}": 'ゲームの上限を超えています：{names}',
+  "Level and EXP don't match": 'レベルとEXPが合いません',
+  'too low for level {level}: {names}': 'レベル{level}には低すぎます：{names}',
+  "can't equip {names}": '{names}は装備できません',
+  'equipped skills not learned, or used twice: {names}': '覚えていない、または重複した装備スキル：{names}',
+  'not as the game has them: {names}': 'ゲームと違います：{names}',
+  'learned too early: {names}': '早すぎる習得：{names}',
 }
 export default ja

@@ -68,6 +68,12 @@ hunting for new art.
 - Downloads write into a copy of the original bytes, so undocumented bytes survive. An unedited download of any real
   save is byte for byte identical (`tests/file.test.ts`).
 
+### `src/unusual.ts`: signs of an edited save
+
+`unusual(view)` lists what the game's own tables say normal play can't produce, shown under the status line (`#unusual`)
+for the save as loaded: only a note, apart from Issues and Game rules. No genuine save may turn up in it
+(`tests/unusual.test.ts` runs all of `save-history/`), so a rule one breaks is wrong and goes.
+
 ### `src/file.ts`, `src/vmu.ts`: containers
 
 `openFile` turns whatever was dropped into the VMS inside plus a `pack()` that puts an edited copy back into the same

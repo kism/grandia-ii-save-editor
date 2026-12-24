@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { crc } from '../src/save.ts'
@@ -1265,4 +1266,50 @@ test('a file it refuses says why, and a good one still opens after it', async ({
     await expect(page.locator('#editor')).toBeVisible()
   }
   expect(errors).toEqual([])
+})
+
+test("notes what normal play can't produce, sparing spoilers, and still downloads it", async ({ page }) => {
+  await page.goto('/')
+  const note = page.locator('#unusual')
+  // At the first story point: Ryudo alone, with his EXP and Tio's (0x4CC) not fitting their level
+  const save = vms((v) => {
+    v.setUint16(0xebc, 10320)
+    v.setUint32(0x31c, 5000, true)
+    v.setUint32(0x4cc, 5000, true)
+  })
+  await page.locator('#file').setInputFiles(upload('EDITED.VMS', save))
+  await expect(note.locator('summary')).toHaveText(/^Normal play can't produce this save \(\d+\)$/)
+  await expect(note.locator('ul')).toBeHidden()
+  // Its own text shows with the bitmap text on, whose canvas would draw the closed list
+  await page.evaluate(() => document.querySelector<HTMLInputElement>('#pixel-text:not(:checked)')?.click())
+  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
+  await expect(note.locator('summary')).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
+  await note.locator('summary').click()
+  await expect(note.locator('ul')).toContainText("Ryudo: Level and EXP don't match")
+  await expect(note.locator('ul')).not.toContainText('Tio')
+  await page.getByLabel('Hide spoilers').uncheck()
+  await expect(note.locator('ul')).toContainText("Tio: Level and EXP don't match")
+
+  // A genuine one, from the site's own, takes the note away; so does a file that's refused
+  const real = readdirSync('save-history').filter((f) => f.endsWith('.VMS'))[0]
+  await page.locator('#file').setInputFiles(upload('REAL.VMS', await readFile(`save-history/${real}`)))
+  await expect(page.locator('#status')).toContainText('Loaded REAL.VMS')
+  await expect(note).toBeHidden()
+  await page.locator('#file').setInputFiles(upload('EDITED.VMS', save))
+  await expect(note).toBeVisible()
+  await page.locator('#file').setInputFiles(upload('EMPTY.VMS', new Uint8Array()))
+  await expect(page.locator('#status')).toContainText('Not a Dreamcast save file')
+  await expect(note).toBeHidden()
+
+  // Only a note: with nothing under Issues, it downloads. Here an equipped skill nobody learned
+  await page.locator('#file').setInputFiles(
+    upload(
+      'SKILL.VMS',
+      vms((v) => v.setUint8(0x355, 0xae7 - 0xab4)),
+    ),
+  )
+  await expect(note).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  await download
 })
