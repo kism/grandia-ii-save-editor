@@ -541,7 +541,7 @@ const equipList = byId('equip-list')
 const showEquipArrows = scrollArrows(equipList)
 type Slot = { field: (typeof FIELDS)[number]; input: HTMLInputElement }
 let equipping = { character: 0, slots: [] as Slot[], slot: 0 }
-const itemRow = (record: number, text?: string) => {
+const itemRow = (record: number, text?: string | Node) => {
   const item = itemByRecord(record)
   text ??= item ? t(item.name) : t('Unknown item {record}', { record })
   // No tooltip: the list shows each item's description under it, and the slot's item is highlighted there
@@ -551,13 +551,14 @@ const showSlots = () =>
   equipSlots.replaceChildren(
     ...equipping.slots.map(({ field, input }, j) => {
       const record = input.valueAsNumber
-      const button = itemRow(
-        record,
-        t('{slot}: {item}', {
-          slot: t(field.name),
-          item: record ? t(itemByRecord(record)?.name ?? t('item {record}', { record })) : t('nothing'),
-        }),
-      )
+      const slot = t(field.name)
+      const text = t('{slot}: {item}', {
+        slot,
+        item: record ? t(itemByRecord(record)?.name ?? t('item {record}', { record })) : t('nothing'),
+      })
+      // The slot comes first in every language
+      const name = make('span', { className: 'slot-name' }, slot)
+      const button = itemRow(record, make('span', {}, name, text.slice(slot.length)))
       button.ariaPressed = String(j === equipping.slot)
       button.addEventListener('click', () => {
         equipping.slot = j

@@ -121,7 +121,7 @@ fieldset {
   /* Tight, as the game packs its menus */
   padding: 6px 12px;
   /* A variable so bitmapText.ts can draw it too (see html.bitmap-text below) */
-  --text-shadow: 2px 2px #000;
+  --text-shadow: 1px 1px #000;
   text-shadow: var(--text-shadow);
   /* For .window-actions */
   position: relative;
@@ -1098,6 +1098,11 @@ dialog.picker * {
 #equip-slots button:hover,
 #equip-slots button[aria-pressed="true"] {
   background: var(--selection-bar);
+}
+
+/* The slot's name in teal, as the game's Equip menu heads each; plain on the selection bar, where teal is hard to read */
+#equip-slots button:not(:hover, :focus-visible, [aria-pressed="true"]) .slot-name {
+  color: #44a9cb;
 }
 
 #equip-list {
