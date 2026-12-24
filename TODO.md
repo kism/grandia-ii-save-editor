@@ -100,13 +100,15 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       probably enemies too. 0x10C4-0x10C6 is reset the same way and held two of #61's six enemies (0x10A4 0x40, 0x10A7
       0x8C, 0x10C4 0x90), but gained 9 bits for #45's 10 fights on top of those ten: something else as well (chests
       that refill, rocks)? In the Underground Plant it filled up (0xFC) beside a bit for every fight, so not enemies there:
-      switches? Three bits (0xD0) beside 16 enemy bits for 16 fights on Grail Mountain Road (#124) too. Check by using
-      one switch and saving.
+      switches? Three bits (0xD0) beside 16 enemy bits for 16 fights on Grail Mountain Road (#124) too. In
+      Demon's Law it gained four bits round the three pillars (#144) and two more fetching two chests (#146), none for the
+      Naga Queens (#145). Check by using one switch and saving.
 - [x] 0x2CC (u32?) is the battle count: +1 per fight, the two tutorial fights in Liligue's item shop included (#30).
 - [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28) and once per Liligue tutorial fight (#30), but not
       at the Minotaur, Valmar's Tongue (#36), the Eyeball Bats (#55), Valmar's Eye (#63), Crimson Tails (#117) or
       random fights (none in 19 at #39-#46). Fights that end by event rather than a win? Melfice's in Cyrum, which
-      does, raised it (#108). Did Beast Man end in a cutscene?
+      does, raised it (#108). So did the Tio Clone's (#147), which pays EXP and coins; the Leck Guarder's (#142) and the
+      Naga Queens' (#145) didn't. Did Beast Man and the Tio Clone end in a cutscene?
 - [x] 0x2D8 is the load count: it rose at #3, #10, #17, #26 and #32, each after a save was loaded, at #38, #39, #40,
       #43 and #45, each after the game was restarted with no game over, never while it kept running (#41, #42, #44,
       #46), and at #62, a game over to Valmar's Eye and #61 loaded. The lost fight left nothing (0x2CC, EXP and items
@@ -133,7 +135,8 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
 - [x] A level up keeps what Seeds added, as the editor does (`followLevel`): Ryudo at 26 is still +10 max HP and +3
       Strength over the table (#71).
 - [ ] 0x302 (0 -> 0x11) and 0x58C (Mareg's block +0x68, 0 -> 6) changed for the first time at #71; 0x302 went
-      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104 and 0x01 at #107. What are they?
+      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104, 0x01 at #107, 0x11 at #132 and 0x01 at #142. What
+      are they?
 - [ ] Does a Seed of Life raise current HP when below full too? Both were full at #69.
 - [x] A character who leaves the party has accessory, Mana Egg and skill books unequipped into the inventory; weapon
       and armor stay (Elena at #36 and #57, Millenia at #63).
@@ -148,10 +151,12 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       Confirmed over #1-128: a spell's slot holds the egg level it needs in bytes 2-3, no learned spell is in an
       egg with fewer stars than that, and those locked at 40 and 50 turn up learned with exactly 40 and 50. Skill books
       work the same way (15).
-- [ ] Tio and Mareg left 0xFB4 for one scene (#121, back at #122) and kept their accessories, eggs and books, so
-      unequipping is separate from the party byte.
-- [ ] In Cyrum 0xEC7 is 1 + arm wrestling wins (01 before any, 06 after all five prizes, #110-#114). 0xEC6 went
-      01 -> 02 along the way, held 0x14-0x46 in earlier areas and went to 0x14 on leaving Cyrum (#115): per-area state?
+- [ ] Tio and Mareg left 0xFB4 for scenes (#121, back at #122; #134-#135, back at #136) and kept their accessories, eggs and
+      books, so unequipping is separate from the party byte.
+- [ ] 0xEC7 counts minigame wins: in Cyrum 1 + arm wrestling wins (01 before any, 06 after all five prizes, #110-#114),
+      in Nanan the walnut game's (1 after the first, #135, 5 after the fifth, #137), 0 on arriving there (#132). 0xEC6
+      went 01 -> 02 along the way in Cyrum, held 0x14-0x46 in earlier areas, went to 0x14 on leaving Cyrum (#115), to 02
+      with the first walnut win and stayed 02 after Nanan (#138-#150). What is it?
 - Probably: 0x2B4 (u16) the music playing (0xFFFF none; 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits),
   0x2EC camera distance (0x888 in inns, 0x16C1 at Lumir Forest's save point), 0x2F0 facing angle (signed u32: 0xFFFFC09D
   at #48; 65536 a turn; 8192 at inn save points).
