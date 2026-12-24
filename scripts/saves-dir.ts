@@ -7,6 +7,12 @@ import type { Plugin } from 'vite'
 const SAVE = /\.(vms|dci|bin)$/i
 export const listSaves = (dir: string) => readdirSync(dir).filter((f) => SAVE.test(f))
 
+// A folder's .VMS saves in name order, which for save-history/ is the order they were saved in
+export const vmsFiles = (dir: string) =>
+  readdirSync(dir)
+    .filter((f) => /\.vms$/i.test(f))
+    .sort()
+
 // Only a name the listing holds, so a request can't reach outside the folder
 export const savePath = (dir: string, name: string) => (listSaves(dir).includes(name) ? join(dir, name) : undefined)
 

@@ -11,6 +11,7 @@ import {
   ITEM_SAVE,
   ITEMS,
   itemByRecord,
+  partyOf,
   read,
   SKILLS,
   storyProgress,
@@ -68,11 +69,11 @@ export const reminders = (view: DataView) => {
 const some = (names: string[]) =>
   names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ')
 
-// Then, what the party (0xFB4, a bit each from 0x80) has left empty, only where something spare could go in it: gear in
+// Then, what the party has left empty, only where something spare could go in it: gear in
 // the items (which leaves out what's equipped) that they can wear, or skills learned from owned books that nobody has
 export const gaps = (view: DataView) => {
   const get = (group: string, name: string) => read(view, field(group, name))
-  const party = CHARACTERS.filter((_, i) => view.getUint8(0xfb4) & (0x80 >> i))
+  const party = partyOf(view)
   const texts: string[] = []
 
   for (const { name, slot } of FIELDS.filter((f) => f.group === CHARACTERS[0] && f.slot)) {

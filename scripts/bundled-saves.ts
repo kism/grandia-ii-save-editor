@@ -1,16 +1,17 @@
 // `virtual:bundled-saves`: the playthrough saves in save-history/ shipped with the site, newest first, for the Saves
 // window (main.ts). Each file becomes a hashed asset through Vite's ?url, and what the window shows about it is read
 // here, at build time, as plain numbers so the page can word them in its own language
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { openFile } from '../src/file.ts'
-import { field, load, read, readName, storyProgress } from '../src/save.ts'
+import { openSave } from '../src/file.ts'
+import { field, read, readName, storyProgress } from '../src/save.ts'
+import { vmsFiles } from './saves-dir.ts'
 
 const ID = 'virtual:bundled-saves'
 
 export const saveInfo = (bytes: Uint8Array) => {
-  const view = load(openFile(new Uint8Array(bytes)).vms)
+  const view = openSave(bytes)
   return {
     point: readName(view),
     frames: read(view, field('Metadata', 'Play Time')),
@@ -21,8 +22,6 @@ export const saveInfo = (bytes: Uint8Array) => {
     magic: read(view, field('Currency', 'Magic Coins')),
     area: read(view, field('Location', 'Area')),
     room: read(view, field('Location', 'Room')),
-    // Who is in the party now, a bit each in CHARACTERS order from 0x80 (TODO.md)
-    party: view.getUint8(0xfb4),
   }
 }
 
@@ -33,10 +32,7 @@ export const bundledSaves = (dir: string): Plugin => ({
   load(id) {
     if (id !== `\0${ID}`) return
     // A save that won't load fails the build: it's our own folder
-    const names = readdirSync(dir)
-      .filter((f) => /\.vms$/i.test(f))
-      .sort()
-      .reverse()
+    const names = vmsFiles(dir).reverse()
     const imports = names.map((name, i) => `import u${i} from ${JSON.stringify(`${resolve(dir, name)}?url`)}`)
     const rows = names.map(
       (name, i) =>

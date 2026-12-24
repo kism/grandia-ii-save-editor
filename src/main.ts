@@ -3,7 +3,7 @@ import { version } from '../package.json'
 import { connectCard, type OpenOptions, type Original, openCard, replaceSave, replacing } from './card'
 import { DIGIT_CELLS, digitCell, spinButtons } from './digits'
 import { byId, download, make, scrollArrows, setInput } from './dom'
-import { openFile } from './file'
+import { openFile, openSave } from './file'
 import { language } from './look'
 import { t } from './strings'
 import './tooltip'
@@ -163,22 +163,24 @@ const showChangesArrows = scrollArrows(changesList)
 // rows are hidden (set through pickers), and each egg's and book's row in the Eggs and Books windows opens them
 const WINDOW: Record<string, string> = { 'Mana Egg Magic': 'Eggs', 'Skill Books': 'Books' }
 const windowOf = (f: Field) => WINDOW[f.group] ?? f.group
-let lastLabel: HTMLLabelElement | undefined
-const inputs = FIELDS.map((f, i) => {
-  let group = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${windowOf(f)}"]`)
-  if (!group) {
-    group = make('fieldset')
-    group.dataset.group = windowOf(f)
-    const legend = make('legend', { textContent: t(windowOf(f)) })
-    // style.css shows the character's portrait from the game beside the name; King Roan is Roan's face
-    if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
-    // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text
-    const row = CHARACTERS.indexOf(f.group)
-    // (the English names: a Japanese page shows the name as text)
-    if (row >= 0 && row < 6 && language !== 'ja') legend.style.setProperty('--name-row', String(row))
-    group.append(legend)
-    form.append(group)
-  }
+// A field's window, made when its first field comes up
+const windowFor = (f: Field) => {
+  const made = form.querySelector<HTMLFieldSetElement>(`fieldset[data-group="${windowOf(f)}"]`)
+  if (made) return made
+  const group = make('fieldset')
+  group.dataset.group = windowOf(f)
+  const legend = make('legend', { textContent: t(windowOf(f)) })
+  // style.css shows the character's portrait from the game beside the name; King Roan is Roan's face
+  if (CHARACTERS.includes(f.group)) legend.dataset.face = f.group.split(' ').at(-1)?.toLowerCase()
+  // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text
+  const row = CHARACTERS.indexOf(f.group)
+  // (the English names: a Japanese page shows the name as text)
+  if (row >= 0 && row < 6 && language !== 'ja') legend.style.setProperty('--name-row', String(row))
+  group.append(legend)
+  form.append(group)
+  return group
+}
+const numberInput = (f: Field, i: number) => {
   const input = make('input', {
     id: `field-${i}`,
     type: 'number',
@@ -191,28 +193,46 @@ const inputs = FIELDS.map((f, i) => {
   // Sized to the widest value it can hold (style.css): 2 digits for items, 7 for gold, 10 for positions; while Game rules
   // is ticked, the widest the game allows (applyRules)
   input.style.setProperty('--digits', f.type === 'f32' ? '10' : String(String(limit(f, true)).length))
-  // "Max HP" and the like join the row before (HP) as "HP value / max". Both get their own names, as the label's would
-  // take in the slash and the values
-  if (f.name.startsWith('Max ') && lastLabel) {
-    const value = lastLabel.querySelector('input') as HTMLInputElement
-    const pair = make('span', { className: 'pair' })
-    value.replaceWith(pair)
-    value.setAttribute('aria-label', t(FIELDS[i - 1].name))
-    input.setAttribute('aria-label', t(f.name))
-    // The slash as the status screen draws it, in the digits' grey (style.css .slash)
-    const slash = make('span', { className: 'slash' }, ' / ', digitCell(DIGIT_CELLS.indexOf('/')))
-    pair.append(value, slash, input)
-    // With Game rules, the current value isn't typed: the window's Recover fills it as an inn does
-    refresh.push(() => {
-      value.readOnly = gameRules.checked
-    })
-    // Under what the stat does, the one skill that raises it
-    const { skill } = SKILL_BONUS[FIELDS[i - 1].name as keyof typeof SKILL_BONUS]
-    lastLabel.title += `\n${t('Max is before equipped {skill}', { skill: t(SKILLS[skill].name) })}`
-    return input
-  }
+  return input
+}
+// "Max HP" and the like join the row before (HP) as "HP value / max". Both get their own names, as the label's would
+// take in the slash and the values
+const joinMax = (label: HTMLLabelElement, input: HTMLInputElement, name: string) => {
+  const value = label.querySelector('input') as HTMLInputElement
+  const pair = make('span', { className: 'pair' })
+  value.replaceWith(pair)
+  value.setAttribute('aria-label', t(name))
+  input.setAttribute('aria-label', t(`Max ${name}`))
+  // The slash as the status screen draws it, in the digits' grey (style.css .slash)
+  const slash = make('span', { className: 'slash' }, ' / ', digitCell(DIGIT_CELLS.indexOf('/')))
+  pair.append(value, slash, input)
+  // With Game rules, the current value isn't typed: the window's Recover fills it as an inn does
+  refresh.push(() => {
+    value.readOnly = gameRules.checked
+  })
+  // Under what the stat does, the one skill that raises it
+  const { skill } = SKILL_BONUS[name as keyof typeof SKILL_BONUS]
+  label.title += `\n${t('Max is before equipped {skill}', { skill: t(SKILLS[skill].name) })}`
+}
+// What each stat does (dump/gamefaqs, AJoshua's Battle FAQ), as t() literals so tests/strings.test.ts sees them
+const TIPS: Record<string, string> = {
+  HP: t('At 0, this character falls'),
+  MP: t('Spent on magic'),
+  SP: t('Spent on moves, refilled by hitting and being hit'),
+  Level: t('Rises with EXP. The stats below follow it, as in the game'),
+  EXP: t('All the experience earned so far; it sets the level'),
+  'Remaining EXP': t('Experience left to the next level'),
+  'Skill Slots': t('How many skills can be equipped: one, and another every 10 levels, up to 6'),
+  Strength: t('Damage dealt by physical attacks'),
+  Vitality: t('Defense: less damage taken from physical attacks'),
+  Agility: t('How fast the icon moves along the IP bar in battle, so how often this character acts'),
+  Speed: t('How fast and how far this character runs in battle'),
+  Magic: t('Power of magic: more damage, more healing'),
+  Mentality: t('Magic defense: less damage taken from magic'),
+}
+// A field's row: its name, or HP, MP and SP's own art, with its tooltip and icon. Returns the name's text too, for showTime
+const fieldRow = (f: Field, input: HTMLInputElement) => {
   const label = make('label')
-  lastLabel = label
   // The game's own item description (items.json) as a tooltip, and its menu icon: cell `icon` of /ui/items.png
   const item = ITEMS[`0x${f.offset.toString(16)}`]
   if (item) {
@@ -220,29 +240,60 @@ const inputs = FIELDS.map((f, i) => {
     // Its count as the item menu shows it, "x99" (digitSprites)
     input.dataset.prefix = 'x'
   }
-  // What each stat does (dump/gamefaqs, AJoshua's Battle FAQ), as t() literals so tests/strings.test.ts sees them
-  const tip = {
-    HP: t('At 0, this character falls'),
-    MP: t('Spent on magic'),
-    SP: t('Spent on moves, refilled by hitting and being hit'),
-    Level: t('Rises with EXP. The stats below follow it, as in the game'),
-    EXP: t('All the experience earned so far; it sets the level'),
-    'Remaining EXP': t('Experience left to the next level'),
-    'Skill Slots': t('How many skills can be equipped: one, and another every 10 levels, up to 6'),
-    Strength: t('Damage dealt by physical attacks'),
-    Vitality: t('Defense: less damage taken from physical attacks'),
-    Agility: t('How fast the icon moves along the IP bar in battle, so how often this character acts'),
-    Speed: t('How fast and how far this character runs in battle'),
-    Magic: t('Power of magic: more damage, more healing'),
-    Mentality: t('Magic defense: less damage taken from magic'),
-  }[f.name]
-  if (tip) label.title = tip
+  if (TIPS[f.name]) label.title = TIPS[f.name]
   const text = document.createTextNode(t(f.name))
   // HP, MP and SP in the status screen's coloured letters, where the page's word is the game's (style.css .stat)
   if (['HP', 'MP', 'SP'].includes(f.name) && t(f.name) === f.name) {
     label.append(make('span', { className: `stat stat-${f.name.toLowerCase()}` }, text), input)
   } else label.append(text, input)
   if (item?.icon) label.prepend(itemIcon(item.icon))
+  return { label, text }
+}
+// Play time as h:mm:ss beside its name
+const showTime = (f: Field, input: HTMLInputElement, text: Text) => {
+  const show = () => {
+    text.data = input.validity.valid
+      ? t('{name} ({time})', { name: t(f.name), time: formatFrames(input.valueAsNumber) })
+      : t(f.name)
+  }
+  input.addEventListener('input', show)
+  refresh.push(show)
+}
+// Hard Mode always, books and eggs while game limits are on: a have-it-or-not checkbox. The number input stays the
+// value that is read and written; it comes back for a save that holds more than one, so that shows as invalid, not
+// clamped
+const addCheckbox = (f: Field, i: number, label: HTMLLabelElement, input: HTMLInputElement) => {
+  const box = make('input', { id: `field-${i}-box`, type: 'checkbox' })
+  label.append(box)
+  const sync = () => {
+    const useBox = limit(f, gameRules.checked) === 1 && Number(input.value) <= 1
+    box.hidden = !useBox
+    input.hidden = useBox
+    // An equipped egg isn't in the item count, but it is owned: ticked, and only unequipping changes that
+    box.disabled = eggHeld(f)
+    box.checked = box.disabled || input.value === '1'
+    // The label names (and clicking it toggles) whichever is showing
+    label.htmlFor = useBox ? box.id : input.id
+  }
+  box.addEventListener('change', () => setInput(input, box.checked ? '1' : '0'))
+  input.addEventListener('input', sync)
+  // Any change of equipment too. Not the box's own input event, which comes before the change event that stores its tick
+  if (f.group === 'Eggs')
+    form.addEventListener('input', (e) => {
+      if (e.target !== box) sync()
+    })
+  refresh.push(sync)
+}
+let lastLabel: HTMLLabelElement | undefined
+const inputs = FIELDS.map((f, i) => {
+  const group = windowFor(f)
+  const input = numberInput(f, i)
+  if (f.name.startsWith('Max ') && lastLabel) {
+    joinMax(lastLabel, input, FIELDS[i - 1].name)
+    return input
+  }
+  const { label, text } = fieldRow(f, input)
+  lastLabel = label
   // Equipment, moves and magic are set through pickers below, so their number rows stay hidden: unless the value is
   // invalid (on load, or when the browser blocks a download over it), so it can be seen and fixed
   if (f.slot || f.picker) {
@@ -255,46 +306,14 @@ const inputs = FIELDS.map((f, i) => {
     })
   }
   group.append(label)
-  if (f.frames) {
-    const show = () => {
-      text.data = input.validity.valid
-        ? t('{name} ({time})', { name: t(f.name), time: formatFrames(input.valueAsNumber) })
-        : t(f.name)
-    }
-    input.addEventListener('input', show)
-    refresh.push(show)
-  }
+  if (f.frames) showTime(f, input, text)
   // Items past the hand-picked ones show with "Show every item", or when the save holds an invalid value, so the
   // browser can point at what blocks the download. Only on load and toggling, so a row doesn't vanish mid-edit
   if (f.extra)
     refresh.push(() => {
       label.hidden = !allItems.checked && input.validity.valid
     })
-  // Hard Mode always, books and eggs while game limits are on: a have-it-or-not checkbox. The number input stays the
-  // value that is read and written; it comes back for a save that holds more than one, so that shows as invalid, not
-  // clamped
-  if (f.max === 1 || f.gameMax === 1) {
-    const box = make('input', { id: `field-${i}-box`, type: 'checkbox' })
-    label.append(box)
-    const sync = () => {
-      const useBox = limit(f, gameRules.checked) === 1 && Number(input.value) <= 1
-      box.hidden = !useBox
-      input.hidden = useBox
-      // An equipped egg isn't in the item count, but it is owned: ticked, and only unequipping changes that
-      box.disabled = eggHeld(f)
-      box.checked = box.disabled || input.value === '1'
-      // The label names (and clicking it toggles) whichever is showing
-      label.htmlFor = useBox ? box.id : input.id
-    }
-    box.addEventListener('change', () => setInput(input, box.checked ? '1' : '0'))
-    input.addEventListener('input', sync)
-    // Any change of equipment too. Not the box's own input event, which comes before the change event that stores its tick
-    if (f.group === 'Eggs')
-      form.addEventListener('input', (e) => {
-        if (e.target !== box) sync()
-      })
-    refresh.push(sync)
-  }
+  if (f.max === 1 || f.gameMax === 1) addCheckbox(f, i, label, input)
   return input
 })
 
@@ -1270,7 +1289,7 @@ if (import.meta.env.DEV) {
     for (const [i, name] of names.entries()) {
       try {
         const bytes = new Uint8Array(await (await fetch(url(name))).arrayBuffer())
-        spinners[i].replaceWith(` ${readName(load(openFile(bytes).vms))}`)
+        spinners[i].replaceWith(` ${readName(openSave(bytes))}`)
       } catch {
         spinners[i].remove()
       }

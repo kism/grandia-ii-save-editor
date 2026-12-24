@@ -1,7 +1,7 @@
 // Whatever was dropped, as the plain Grandia II VMS inside it plus how to pack an edited copy back into the same kind of
 // file: a .VMS as is, a .dci (directory entry + word-swapped VMS), or a whole VMU image (Flycast's vmu_save_A1.bin).
 // load() in save.ts then checks the VMS itself.
-import { DCI_HEADER, isDci, swapWords } from './save.ts'
+import { DCI_HEADER, isDci, load, swapWords } from './save.ts'
 import { t } from './strings.ts'
 import { BLOCK, extract, freeBlocks, list, replace, VMU_SIZE } from './vmu.ts'
 
@@ -84,3 +84,6 @@ export function openFile(raw: Uint8Array<ArrayBuffer>, pick?: string): Opened {
 
   return { vms: raw.slice(), pack: (vms) => vms }
 }
+
+// A dropped or saved file's bytes straight to its save's data, for reading (a Buffer will do)
+export const openSave = (bytes: Uint8Array) => load(openFile(new Uint8Array(bytes)).vms)

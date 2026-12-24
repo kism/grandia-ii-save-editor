@@ -1,11 +1,23 @@
 // What changed between saves, with every byte no FIELDS row explains listed as unknown: how to find the flags in TODO.md
 // (boss flags, chests). node scripts/diff-saves.ts <a> <b>, or <dir> for each consecutive pair (save-history/ names
 // sort in order)
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
-import { openFile } from '../src/file.ts'
+import { openSave } from '../src/file.ts'
 import flags from '../src/flags.json' with { type: 'json' }
-import { FIELDS, type Field, load, NAME_LENGTH, NAME_OFFSET, roomName, storyPoint, storyProgress } from '../src/save.ts'
+import {
+  FIELDS,
+  type Field,
+  field,
+  NAME_LENGTH,
+  NAME_OFFSET,
+  read,
+  readName,
+  roomName,
+  storyPoint,
+  storyProgress,
+} from '../src/save.ts'
+import { vmsFiles } from './saves-dir.ts'
 
 // The header below 0x280 (description, CRC, icon) changes with every save
 const DATA = 0x280
@@ -19,10 +31,8 @@ const bytesHex = (view: DataView, from: number, to: number) =>
       .padStart(2, '0'),
   ).join(' ')
 
-const read = (view: DataView, f: Field) =>
-  f.type === 'f32'
-    ? +view.getFloat32(f.offset, true).toFixed(2)
-    : view[`getUint${SIZE[f.type] * 8}` as 'getUint8' | 'getUint16' | 'getUint32'](f.offset, !f.bigEndian)
+// A field's value, positions to two places
+const shown = (view: DataView, f: Field) => (f.type === 'f32' ? +read(view, f).toFixed(2) : read(view, f))
 
 const owner = new Map<number, Field>()
 for (const f of FIELDS) for (let i = 0; i < SIZE[f.type]; i++) owner.set(f.offset + i, f)
@@ -34,10 +44,10 @@ const flagsAt = Map.groupBy(flags, (f) => f.offset)
 const PICKUPS = flags.filter((f) => f.kind === 'pickup')
 const collected = (view: DataView) => PICKUPS.filter((f) => view.getUint8(f.offset) & f.mask).length
 
-const open = (path: string) => load(openFile(new Uint8Array(readFileSync(path))).vms)
+const open = (path: string) => openSave(readFileSync(path))
 const where = (view: DataView) => {
-  const area = view.getUint8(0xeb9)
-  const room = view.getUint8(0xeb8)
+  const area = read(view, field('Location', 'Area'))
+  const room = read(view, field('Location', 'Room'))
   const story = storyProgress(view)
   return `${roomName(area, room) ?? `${hex(area)}/${hex(room)}`}, story ${hex(story)} ${storyPoint(story)?.event ?? ''}`
 }
@@ -54,17 +64,13 @@ const diff = (pathA: string, pathB: string) => {
   for (let at = DATA; at < end; at++) {
     if (a.getUint8(at) === b.getUint8(at)) continue
     if (at >= NAME_OFFSET && at < NAME_OFFSET + NAME_LENGTH) {
-      const name = (view: DataView) =>
-        new TextDecoder('latin1')
-          .decode(new Uint8Array(view.buffer, view.byteOffset + NAME_OFFSET, NAME_LENGTH))
-          .replace(/\0.*/s, '')
-      console.log(`  ${hex(NAME_OFFSET)} save point name: ${name(a)} -> ${name(b)}`)
+      console.log(`  ${hex(NAME_OFFSET)} save point name: ${readName(a)} -> ${readName(b)}`)
       at = NAME_OFFSET + NAME_LENGTH - 1
       continue
     }
     const f = owner.get(at)
     if (f) {
-      if (!seen.has(f)) console.log(`  ${hex(f.offset)} ${f.group}: ${f.name} ${read(a, f)} -> ${read(b, f)}`)
+      if (!seen.has(f)) console.log(`  ${hex(f.offset)} ${f.group}: ${f.name} ${shown(a, f)} -> ${shown(b, f)}`)
       seen.add(f)
       continue
     }
@@ -97,10 +103,7 @@ const diff = (pathA: string, pathB: string) => {
 
 const args = process.argv.slice(2)
 if (args.length === 1 && statSync(args[0]).isDirectory()) {
-  const files = readdirSync(args[0])
-    .filter((f) => /\.vms$/i.test(f))
-    .sort()
-    .map((f) => resolve(args[0], f))
+  const files = vmsFiles(args[0]).map((f) => resolve(args[0], f))
   for (let i = 1; i < files.length; i++) diff(files[i - 1], files[i])
 } else if (args.length === 2) diff(args[0], args[1])
 else {

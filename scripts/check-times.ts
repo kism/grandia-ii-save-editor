@@ -1,11 +1,11 @@
 // How likely a folder of snapshots is one playthrough, saved in order, with accurate times: the time in each file's name
 // against the play time and load count inside. node scripts/check-times.ts [dir] (save-history/ by default)
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { openFile } from '../src/file.ts'
-import { formatFrames, load } from '../src/save.ts'
+import { openSave } from '../src/file.ts'
+import { FPS, field, formatFrames, read } from '../src/save.ts'
+import { vmsFiles } from './saves-dir.ts'
 
-const FPS = 30
 // The watcher copies a save a second or so after the game writes it
 const TOLERANCE = 5
 
@@ -39,19 +39,18 @@ export const verdict = (steps: string[]) => {
 
 const main = (dir: string) => {
   const saves: Snapshot[] = []
-  for (const file of readdirSync(dir).sort()) {
-    if (!/\.vms$/i.test(file)) continue
+  for (const file of vmsFiles(dir)) {
     const at = /(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)\.vms$/i.exec(file)
     if (!at) {
       console.warn(`Skipped, no time in its name: ${file}`)
       continue
     }
     try {
-      const view = load(openFile(new Uint8Array(readFileSync(join(dir, file)))).vms)
+      const view = openSave(readFileSync(join(dir, file)))
       saves.push({
         file,
         at: Date.parse(`${at[1]}T${at[2]}:${at[3]}:${at[4]}`) / 1000,
-        play: view.getUint32(0x290, true) / FPS,
+        play: read(view, field('Metadata', 'Play Time')) / FPS,
         loads: view.getUint32(0x2d8, true),
       })
     } catch (error) {

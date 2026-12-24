@@ -1,10 +1,12 @@
 // /saves: the bundled saves as a plain HTML page for search engines and links, where the editor's Saves window needs
 // script. saves.html is the page, written by hand; this fills in the lists from save-history/ as it's built
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { AREAS, CHARACTERS, formatFrames, roomName, storyPoint } from '../src/save.ts'
+import { openSave } from '../src/file.ts'
+import { AREAS, formatFrames, partyOf, roomName, storyPoint } from '../src/save.ts'
 import { saveInfo } from './bundled-saves.ts'
+import { vmsFiles } from './saves-dir.ts'
 
 // Saves worth finding by name, by their number in save-history/ (the file name's; its date may change). What each is
 // just before comes from the save after it and its note
@@ -22,17 +24,17 @@ const IMPORTANT: Record<number, string> = {
   84: 'Leaving St. Heim for Cyrum Kingdom',
 }
 
-type Save = ReturnType<typeof saveInfo> & { name: string }
+type Save = ReturnType<typeof saveInfo> & { name: string; party: string[] }
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
 const numberOf = (name: string) => Number(/_(\d{6})_/.exec(name)?.[1])
 const place = (s: Save) => roomName(s.area, s.room) ?? s.point
 
 export const readSaves = (dir: string): Save[] =>
-  readdirSync(dir)
-    .filter((f) => /\.vms$/i.test(f))
-    .sort()
-    .map((name) => ({ name, ...saveInfo(readFileSync(join(dir, name))) }))
+  vmsFiles(dir).map((name) => {
+    const bytes = readFileSync(join(dir, name))
+    return { name, ...saveInfo(bytes), party: partyOf(openSave(bytes)) }
+  })
 
 // url: where a save's file is served
 export const fillPage = (html: string, saves: Save[], url: (name: string) => string) => {
@@ -41,12 +43,11 @@ export const fillPage = (html: string, saves: Save[], url: (name: string) => str
     const kinds = [i === 0 && 'first', title && 'important'].filter(Boolean).join(' ')
     const point = storyPoint(s.story)
     const event = point?.event && `${point.exact ? '' : 'After: '}${point.event}`
-    const party = CHARACTERS.filter((_, i) => s.party & (0x80 >> i))
     const about = [
       `Ryudo level ${s.level}`,
       `${formatFrames(s.frames)} played`,
       `${s.gold.toLocaleString('en')} gold`,
-      `Party: ${party.join(', ')}`,
+      `Party: ${s.party.join(', ')}`,
     ]
     const label = esc(`${title || place(s)}, save ${numberOf(s.name)}`)
     return `<li class="${kinds}">

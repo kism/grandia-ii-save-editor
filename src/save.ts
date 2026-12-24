@@ -319,6 +319,8 @@ const ROAN_LEAVES = 0x62d4
 // Who to show without spoilers: everyone who has joined by now, and only one Roan
 export const metCharacters = (progress: number) =>
   CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= ROAN_LEAVES))
+// Who is in the party now: a bit each in CHARACTERS order from 0x80 (TODO.md)
+export const partyOf = (view: DataView) => CHARACTERS.filter((_, i) => view.getUint8(0xfb4) & (0x80 >> i))
 export const FIELDS: Field[] = [
   // The game's caps (from play): 7 digits of gold, 5 of each kind of coin. In the Power Up menu's order
   u32('Currency', 'Special Coins', 0x2c4, 99_999),
@@ -667,9 +669,10 @@ export function replaceData(target: Uint8Array, source: Uint8Array): Uint8Array<
 }
 
 // Play time counts 30 frames a second (a PC save the load screen shows as 18:52:05 holds 2037750)
+export const FPS = 30
 // 2901870 frames -> "26:52:09"
 export function formatFrames(frames: number) {
-  const s = Math.floor(frames / 30)
+  const s = Math.floor(frames / FPS)
   return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
 

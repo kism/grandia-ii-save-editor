@@ -18,6 +18,7 @@
 // editor's counterpart (open returns the element to capture).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium, type Locator, type Page } from '@playwright/test'
+import { vmsFiles } from './saves-dir.ts'
 
 const BASE = process.env.BASE ?? 'http://localhost:5173'
 const ZOOM = Number(process.env.ZOOM ?? 2)
@@ -30,10 +31,7 @@ const WOFF = process.env.PIXEL_TEXT === '0'
 const SPECK = 4
 
 // The newest save of the playthrough in save-history/, so the windows hold real values
-const SAVE = `save-history/${readdirSync('save-history')
-  .filter((f) => /\.vms$/i.test(f))
-  .sort()
-  .at(-1)}`
+const SAVE = `save-history/${vmsFiles('save-history').at(-1)}`
 
 // Every frame of a set, oldest first: "upgrade-magic-1" is reference/Grandia II (USA)-upgrade-magic-1-<date>-<time>.png
 const frames = (set: string) =>

@@ -223,8 +223,8 @@ check passes) and one skill slot, ability slots as a new game. Playwright loads 
 
 ## Conventions
 
-- Biome: single quotes, no semicolons, 120 columns, and it lints CSS. Its `noDescendingSpecificity` dictates rule
-  order (why `#file` is last in `style.css`).
+- Biome: single quotes, no semicolons, 120 columns, and it lints CSS. `noDescendingSpecificity` is off: `style.css`
+  groups rules by what they style, not by specificity.
 - A CSS `display` on an element overrides its `hidden` attribute: `#editor` is `form:not([hidden])`, and
   `fieldset label[hidden]` needs its own `display: none`, in both sheets.
 - A `<select>` inside a `<label>` takes every option's text into the label's name; name it with `aria-labelledby` or
