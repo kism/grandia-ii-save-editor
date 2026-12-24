@@ -1,6 +1,15 @@
 // CLI over src/vmu.ts: list, extract, replace and import files in a Flycast VMU image.
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { extract, importDci, list, replace } from '../src/vmu.ts'
+import { stamp } from './saves-dir.ts'
+
+// Writes the image back, first copying what the file held to <bin>.<local time>.bak
+const save = (bin: string, img: Uint8Array) => {
+  const backup = `${bin}.${stamp()}.bak`
+  // Two edits in the same second keep the older copy, so the original is never lost
+  if (!existsSync(backup)) copyFileSync(bin, backup)
+  writeFileSync(bin, img)
+}
 
 if (import.meta.main) {
   try {
@@ -12,12 +21,11 @@ if (import.meta.main) {
       writeFileSync(path, extract(img, name))
     } else if (cmd === 'replace' && path) {
       replace(img, name, new Uint8Array(readFileSync(path)))
-      copyFileSync(bin, `${bin}.bak`)
-      writeFileSync(bin, img)
+      save(bin, img)
     } else if (cmd === 'import' && name) {
-      console.log(`imported ${importDci(img, new Uint8Array(readFileSync(name)))}`)
-      copyFileSync(bin, `${bin}.bak`)
-      writeFileSync(bin, img)
+      const imported = importDci(img, new Uint8Array(readFileSync(name)))
+      save(bin, img)
+      console.log(`imported ${imported}`)
     } else {
       console.error(
         'usage: node scripts/vmu.ts list <vmu.bin> | extract <vmu.bin> <NAME> <out> | replace <vmu.bin> <NAME> <in> | import <vmu.bin> <file.dci>',

@@ -115,5 +115,5 @@ in the emulator first.
 3. `node scripts/vmu.ts list <vmu.bin>` to see the file names, then
    `node scripts/vmu.ts extract <vmu.bin> <NAME> save.VMS`.
 4. Open `save.VMS` (or the whole `<vmu.bin>`) in `pnpm dev`, change something easy to spot (gold), and download it.
-5. `node scripts/vmu.ts replace <vmu.bin> <NAME> <edited.VMS>` (the old image is kept as `<vmu.bin>.bak`), then load
+5. `node scripts/vmu.ts replace <vmu.bin> <NAME> <edited.VMS>` (the old image is kept as `<vmu.bin>.<local time>.bak`), then load
    the save in the game.
