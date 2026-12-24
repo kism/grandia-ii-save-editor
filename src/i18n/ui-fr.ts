@@ -304,9 +304,6 @@ const fr: Record<string, string> = {
   'Put an example save in {save}': "Placer une sauvegarde d'exemple dans {save}",
   'Pick the save to put in {save}': 'Choisissez la sauvegarde à placer dans {save}',
   'Put a file in {save}': 'Placer un fichier dans {save}',
-  "Normal play can't produce this save ({n})": 'Le jeu normal ne peut pas produire cette sauvegarde ({n})',
-  'So it was probably edited. It opens and downloads as usual.':
-    "Elle a donc sans doute été modifiée. Elle s'ouvre et se télécharge comme d'habitude.",
   '{names} and {n} more': '{names} et {n} autres',
   "{n} isn't a point the game sets": "{n} n'est pas un point défini par le jeu",
   "over the game's maximum: {names}": 'au-dessus du maximum du jeu : {names}',
@@ -316,5 +313,11 @@ const fr: Record<string, string> = {
   'equipped skills not learned, or used twice: {names}': 'compétences équipées non apprises ou en double : {names}',
   'not as the game has them: {names}': 'différents de ceux du jeu : {names}',
   'learned too early: {names}': 'appris trop tôt : {names}',
+  'This save looks edited ({n})': 'Cette sauvegarde semble modifiée ({n})',
+  "Normal play is very unlikely to give what's listed here. The save opens and downloads as usual.":
+    "Le jeu normal a très peu de chances de donner ce qui suit. La sauvegarde s'ouvre et se télécharge comme d'habitude.",
+  'exactly the most Gold there can be, very unlikely in normal play':
+    "exactement le maximum d'or possible, très improbable en jeu normal",
+  'far too much EXP for {n} battles': "beaucoup trop d'EXP pour {n} combats",
 }
 export default fr

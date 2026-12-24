@@ -1,5 +1,5 @@
-// What a save holds that normal play can't produce, by the game's own tables: a sign it was edited. Finding nothing
-// proves nothing, as a careful edit passes. No genuine save may turn up here (tests/unusual.test.ts, all of save-history/).
+// Signs that a save was edited: what the game's own tables rule out, and two things normal play is very unlikely to
+// give (maxed gold, and EXP far beyond the battles fought). Finding nothing proves nothing, as a careful edit passes. No genuine save may turn up here (tests/unusual.test.ts, all of save-history/).
 // Stats above the level's aren't listed, since Seeds add to them, nor the save point name, which is harmless to change
 // and may be in another language
 import {
@@ -28,6 +28,10 @@ import { t } from './strings.ts'
 
 // who: the character a line names, for "Hide spoilers"
 export type Unusual = { who?: string; text: string }
+
+// Far above any save seen: those that look genuine have 309 EXP a battle at most, edited ones 40,000 and up. The game
+// starts later characters with some, so a few battles' worth is let off
+const EXP_PER_BATTLE = 5000
 
 // One line per kind of problem and owner, so a save with everything maxed doesn't list hundreds
 const some = (names: string[]) =>
@@ -59,10 +63,17 @@ export function unusual(view: DataView): Unusual[] {
       (names) => t("over the game's maximum: {names}", { names }),
     )
 
+  const gold = field('Currency', 'Gold')
+  if (read(view, gold) === gold.gameMax)
+    add('Currency', t('exactly the most Gold there can be, very unlikely in normal play'))
+
+  const battles = view.getUint32(0x2cc, true)
   const equipped = new Set<string>()
   CHARACTERS.forEach((who, i) => {
     const level = get(who, 'Level')
     if (!expAgrees(level, get(who, 'EXP'), get(who, 'Remaining EXP'))) add(who, t("Level and EXP don't match"))
+    if (get(who, 'EXP') > EXP_PER_BATTLE * (battles + 1))
+      add(who, t('far too much EXP for {n} battles', { n: battles }))
     if (get(who, 'Skill Slots') !== skillSlotsFor(level))
       add(who, t('Level {level} has {n} skill slots', { level, n: skillSlotsFor(level) }))
     const base = levelStats(i, level)

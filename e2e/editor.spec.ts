@@ -1268,7 +1268,7 @@ test('a file it refuses says why, and a good one still opens after it', async ({
   expect(errors).toEqual([])
 })
 
-test("notes what normal play can't produce, sparing spoilers, and still downloads it", async ({ page }) => {
+test('notes signs of an edited save, sparing spoilers, and still downloads it', async ({ page }) => {
   await page.goto('/')
   const note = page.locator('#unusual')
   // At the first story point: Ryudo alone, with his EXP and Tio's (0x4CC) not fitting their level
@@ -1278,7 +1278,7 @@ test("notes what normal play can't produce, sparing spoilers, and still download
     v.setUint32(0x4cc, 5000, true)
   })
   await page.locator('#file').setInputFiles(upload('EDITED.VMS', save))
-  await expect(note.locator('summary')).toHaveText(/^Normal play can't produce this save \(\d+\)$/)
+  await expect(note.locator('summary')).toHaveText(/^This save looks edited \(\d+\)$/)
   await expect(note.locator('ul')).toBeHidden()
   // Its own text shows with the bitmap text on, whose canvas would draw the closed list
   await page.evaluate(() => document.querySelector<HTMLInputElement>('#pixel-text:not(:checked)')?.click())

@@ -1010,7 +1010,7 @@ refresh.push(() => {
   }
 })
 
-// What the save as loaded holds that normal play can't produce, less what's about characters hidden as spoilers
+// Signs that the save as loaded was edited, less what's about characters hidden as spoilers
 const unusualBox = byId<HTMLDetailsElement>('unusual')
 let unusualFound: Unusual[] = []
 const showUnusual = () => {
@@ -1018,7 +1018,7 @@ const showUnusual = () => {
   const shown = unusualFound.filter(({ who }) => !who || !hideSpoilers.checked || met.includes(who))
   unusualBox.hidden = !shown.length
   const summary = unusualBox.querySelector('summary') as HTMLElement
-  summary.textContent = t("Normal play can't produce this save ({n})", { n: shown.length })
+  summary.textContent = t('This save looks edited ({n})', { n: shown.length })
   byId('unusual-list').replaceChildren(...shown.map(({ text }) => make('li', { textContent: text })))
 }
 refresh.push(showUnusual)

@@ -70,9 +70,10 @@ hunting for new art.
 
 ### `src/unusual.ts`: signs of an edited save
 
-`unusual(view)` lists what the game's own tables say normal play can't produce, shown under the status line (`#unusual`)
+`unusual(view)` lists what the game's own tables rule out, plus maxed gold and EXP far beyond the battles fought, shown under the status line (`#unusual`)
 for the save as loaded: only a note, apart from Issues and Game rules. No genuine save may turn up in it
-(`tests/unusual.test.ts` runs all of `save-history/`), so a rule one breaks is wrong and goes.
+(`tests/unusual.test.ts` runs all of `save-history/`), so a rule one breaks is wrong and goes. `reference/online-saves/`
+holds other people's, edited and genuine, to try rules on: a folder per site, each with its `CREDITS.md`.
 
 ### `src/file.ts`, `src/vmu.ts`: containers
 

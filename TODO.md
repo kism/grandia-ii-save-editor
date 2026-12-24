@@ -156,13 +156,15 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
   0x2EC camera distance (0x888 in inns, 0x16C1 at Lumir Forest's save point), 0x2F0 facing angle (signed u32: 0xFFFFC09D
   at #48; 65536 a turn; 8192 at inn save points).
 
-- [ ] Edited saves from online: `src/unusual.ts` notes what the game's own tables rule out (caps, EXP against level, stats
+- [x] Edited saves from online: `src/unusual.ts` notes what the game's own tables rule out (caps, EXP against level, stats
       below the level's, who can equip what, abilities learned before they open, story points and rooms that don't
-      exist). No save-history save breaks any. Extra gold, coins or items still pass, so once the playthrough is done,
-      look at EXP per battle (0x2CC) and per hour, and gold and coins for the point in the story (69-124 EXP a battle
-      over #15-#136); at items held before the story or their pickup's flag (`flags.json`) allows, and pickups ticked in
-      areas not reached; and at what Seeds can add in total, to judge stats above the level's (steps of 10 and 3 seen).
-      One playthrough gives poor ranges: try it on saves known to be edited, and on someone else's genuine ones.
+      exist), and maxed gold or EXP far beyond the battles fought (0x2CC). Tried on the 48 different saves in
+      `reference/online-saves/`: it flags the 9 plainly edited and none that look genuine, which have at most 309 EXP a battle and
+      371,802 G.
+- [ ] Edited saves it still misses: extra coins (`gamespot/grandia-ii.1407.dci` has exactly 99,999 SC, but up to 82,449 looks genuine),
+      extra items, and stats above the level's. Look at items held before the story or their pickup's flag
+      (`flags.json`) allows, pickups ticked in areas not reached, and what Seeds can add in total (steps of 10 and 3
+      seen). The online saves that look genuine, many of them late, give ranges without waiting for this playthrough.
 
 Left out on purpose: plot events (edited), party members and boss flags (the guide says they soft-lock or crash), the name at
 +0x00 (unused).

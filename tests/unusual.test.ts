@@ -14,9 +14,26 @@ describe('unusual', () => {
     expect(lines(openSave(readFileSync(`save-history/${file}`)))).toEqual([])
   })
 
-  it.skipIf(!existsSync('dump/vmu_save_A1.bin'))('finds nothing on the Dreamcast card the game saved to', () => {
-    const raw = new Uint8Array(readFileSync('dump/vmu_save_A1.bin'))
-    for (const save of openFile(raw).card?.saves ?? []) expect(lines(load(openFile(raw, save).vms)), save).toEqual([])
+  it.skipIf(!existsSync('dump/vmu_save_A1.bin'))(
+    'tells the edited save on the Dreamcast card from its original',
+    () => {
+      const raw = new Uint8Array(readFileSync('dump/vmu_save_A1.bin'))
+      const on = (name: string) => lines(load(openFile(raw, name).vms))
+      expect(on('GRANDIA2_001')).toEqual([])
+      // The same run 5 minutes on, its gold up from 331 to 9,999,999
+      expect(on('GRANDIA2_000')).toEqual([expect.stringContaining('exactly the most Gold')])
+    },
+  )
+
+  // Other people's saves (CREDITS.md beside them): these nine are plainly edited (maxed
+  // gold, books over 1, EXP to spare), and the rest look genuine
+  const ONLINE = 'reference/online-saves/bucanero.com.ar'
+  const EDITED = 'gran2jp2 gran2jp3 gran2us1 v29000 v42051 v48833 v53994 v75420 v81860'
+  it('tells the edited online saves from the rest', () => {
+    const found = readdirSync(ONLINE).filter(
+      (f) => f.endsWith('.VMS') && lines(openSave(readFileSync(`${ONLINE}/${f}`))).length,
+    )
+    expect(found.sort()).toEqual(EDITED.split(' ').map((f) => `${f}.VMS`))
   })
 
   // One edit each, and just the line it should give. The fixture is at level 1, late in the story
@@ -25,6 +42,19 @@ describe('unusual', () => {
     ['a made-up story point', (v) => v.setUint16(0xebc, 30001), ["Story: 30001 isn't a point the game sets"]],
     ['a room there is not', (v) => v.setUint8(0xeb8, 0xee), ['Location: The game has no such room in this area']],
     ['too much gold', (v) => v.setUint32(0x2c0, 10_000_000, true), ["Currency: over the game's maximum: Gold"]],
+    [
+      'maxed gold',
+      (v) => v.setUint32(0x2c0, 9_999_999, true),
+      ['Currency: exactly the most Gold there can be, very unlikely in normal play'],
+    ],
+    [
+      'level 99 after one battle',
+      (v) => {
+        v.setUint32(0x2cc, 1, true)
+        v.setUint32(RYUDO + 0x14, 2_500_000, true)
+      },
+      ["Ryudo: Level and EXP don't match", 'Ryudo: far too much EXP for 1 battles'],
+    ],
     ['EXP without the level', (v) => v.setUint32(RYUDO + 0x14, 5000, true), ["Ryudo: Level and EXP don't match"]],
     ['a stat below its level', (v) => v.setUint16(RYUDO + 0x28, 1, true), ['Ryudo: too low for level 1: Strength']],
     ['extra skill slots', (v) => v.setUint8(RYUDO + 0x4c, 6), ['Ryudo: Level 1 has 1 skill slots']],

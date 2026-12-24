@@ -305,9 +305,6 @@ const de: Record<string, string> = {
   'Put an example save in {save}': 'Einen Beispielspielstand in {save} legen',
   'Pick the save to put in {save}': 'Wähle den Spielstand für {save}',
   'Put a file in {save}': 'Eine Datei in {save} legen',
-  "Normal play can't produce this save ({n})": 'Normales Spielen kann diesen Spielstand nicht erzeugen ({n})',
-  'So it was probably edited. It opens and downloads as usual.':
-    'Er wurde also wahrscheinlich bearbeitet. Öffnen und Herunterladen gehen wie gewohnt.',
   '{names} and {n} more': '{names} und {n} weitere',
   "{n} isn't a point the game sets": '{n} ist kein Punkt, den das Spiel setzt',
   "over the game's maximum: {names}": 'über dem Maximum des Spiels: {names}',
@@ -318,5 +315,11 @@ const de: Record<string, string> = {
     'ausgerüstete Fertigkeiten nicht gelernt oder doppelt: {names}',
   'not as the game has them: {names}': 'anders als im Spiel: {names}',
   'learned too early: {names}': 'zu früh gelernt: {names}',
+  'This save looks edited ({n})': 'Dieser Spielstand sieht bearbeitet aus ({n})',
+  "Normal play is very unlikely to give what's listed here. The save opens and downloads as usual.":
+    'Normales Spielen ergibt das Folgende höchstwahrscheinlich nicht. Öffnen und Herunterladen gehen wie gewohnt.',
+  'exactly the most Gold there can be, very unlikely in normal play':
+    'genau das Höchste an Gold, beim normalen Spielen sehr unwahrscheinlich',
+  'far too much EXP for {n} battles': 'viel zu viel EXP für {n} Kämpfe',
 }
 export default de
