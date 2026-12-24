@@ -15,8 +15,8 @@ const fr: Record<string, string> = {
   'More info': "Plus d'infos",
   'Search saves': 'Chercher une sauvegarde',
   'After: {event}': 'Après : {event}',
-  'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
-    "Fait avec Claude Opus 5.5, testé avec des sauvegardes Dreamcast et les sauvegardes cloud d'une partie sur PC en 2015. Je rejoue en ce moment à l'Anniversary Edition, en gardant une copie de chaque version de ma sauvegarde.",
+  'Made with Claude Opus 5.5 and 5.6, tested with Dreamcast saves, cloud saves from a PC playthrough in 2015, and my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
+    "Fait avec Claude Opus 5.5 et 5.6, testé avec des sauvegardes Dreamcast, les sauvegardes cloud d'une partie sur PC en 2015 et ma partie en cours sur l'Anniversary Edition, dont je garde une copie de chaque version de la sauvegarde.",
   'My Steam guide': 'Mon guide Steam',
   "Cofeiini's Steam guide": 'Le guide Steam de Cofeiini',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":

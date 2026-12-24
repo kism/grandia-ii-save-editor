@@ -34,7 +34,7 @@ AI Disclosure: Yes. I'll try and keep it tasteful.
 - Every ripped table is checked against real saves from a Dreamcast memory card, a 2015 PC playthrough and a new Anniversary Edition playthrough.
 - `scripts/watch-save.ts` copies every version of a save during play so each change can be traced to what happened in game.
 - Edited saves are tested by loading them in the PC version, and loading them on a Dreamcast or emulator is still to do.
-- The editor was written with Claude Opus 5.5.
+- The editor was written with Claude Opus 5.5 and 5.6.
 
 ## Development
 
