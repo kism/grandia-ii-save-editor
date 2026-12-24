@@ -1187,3 +1187,82 @@ test('Open in editor on /saves opens that save', async ({ page }) => {
   await expect(page.locator('#status')).toHaveText(/^Loaded GRANDIA2_000_000062_/)
   await expect(page.locator('fieldset[data-group="Ryudo"]').getByLabel('Level', { exact: true })).toHaveValue('23')
 })
+
+// tests/damaged.test.ts has the many random ones; these are what only the page can get wrong
+test('a damaged save opens with its problems listed, every window works, and it only downloads once fixed', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  const issues = page.getByRole('button', { name: /^Issues/ })
+  const changes = page.getByRole('button', { name: /^Changes/ })
+  const status = page.locator('#status')
+  // All the game data after the marker and name, as the worst a file can hold
+  for (const byte of [0x00, 0x7f, 0xff]) {
+    const name = `ALL-${byte}.VMS`
+    await page.locator('#file').setInputFiles(
+      upload(
+        name,
+        vms((v) => new Uint8Array(v.buffer).fill(byte, 0x2b4, 0x1104)),
+      ),
+    )
+    await expect(status).toContainText(`Loaded ${name}`)
+    await expect(changes).toBeHidden()
+    await expect(issues).toBeVisible()
+    // Every window's pickers and buttons, opened and closed
+    await page.evaluate(() => {
+      for (const button of document.querySelectorAll<HTMLButtonElement>('#editor fieldset button:not(.spin-step)')) {
+        button.click()
+        for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close()
+      }
+    })
+    await page.evaluate(() => document.querySelector<HTMLButtonElement>('#reset')?.click())
+    await expect(changes).toBeHidden()
+  }
+  expect(errors).toEqual([])
+
+  // A position that isn't a number: an empty box, which is a problem but not a change, and blocks the download
+  await page.locator('#file').setInputFiles(
+    upload(
+      'NAN.VMS',
+      vms((v) => v.setFloat32(0x2e0, Number.NaN, true)),
+    ),
+  )
+  await expect(status).toContainText('Loaded NAN.VMS')
+  await expect(changes).toBeHidden()
+  await expect(issues).toHaveText('Issues (1)')
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  await allowDangerous(page)
+  expect(downloads).toBe(0)
+  await page.getByLabel('X', { exact: true }).fill('12.5')
+  await expect(issues).toBeHidden()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download edited save' }).click()
+  const saved = await readFile(await (await download).path())
+  expect(saved.readFloatLE(0x2e0)).toBe(12.5)
+  expect(errors).toEqual([])
+})
+
+test('a file it refuses says why, and a good one still opens after it', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  const status = page.locator('#status')
+  for (const [name, bytes, reason] of [
+    ['EMPTY.VMS', new Uint8Array(), /Not a Dreamcast save file/],
+    ['HALF.VMS', vms().slice(0, 2000), /cut short/],
+    ['HALF.DCI', dci(vms()).slice(0, 2000), /cut short/],
+    ['CARD.BIN', emptyVmu(), /no Grandia II save on it/],
+  ] as const) {
+    await page.locator('#file').setInputFiles(upload(name, bytes))
+    await expect(status).toContainText(reason)
+    await expect(page.locator('#editor')).toBeHidden()
+    await page.locator('#file').setInputFiles(upload('GOOD.VMS', vms()))
+    await expect(status).toContainText('Loaded GOOD.VMS')
+    await expect(page.locator('#editor')).toBeVisible()
+  }
+  expect(errors).toEqual([])
+})

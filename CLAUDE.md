@@ -221,6 +221,9 @@ story (every character shows), in Carbo Village room 0x10, characters at level 1
 check passes) and one skill slot, ability slots as a new game. Playwright loads it outside Vite, which is why `save.ts` imports JSON
 `with { type: 'json' }`.
 
+`tests/damaged.test.ts` opens thousands of damaged saves, `.dci` files and VMU images (seeded, so a failure repeats): each
+must open or be refused with a plain `Error` (any other kind counts as a crash), and pack back byte for byte unedited.
+
 ## Conventions
 
 - Biome: single quotes, no semicolons, 120 columns, and it lints CSS. `noDescendingSpecificity` is off: `style.css`

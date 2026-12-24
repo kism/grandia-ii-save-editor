@@ -88,10 +88,11 @@ export const gaps = (view: DataView) => {
     if (without.length) texts.push(`${name} slot empty: ${without.join(', ')}. Spare: ${some(names)}`)
   }
 
+  // A damaged save can claim more than the 6 there are
+  const slotsOf = (who: string) => Math.min(get(who, 'Skill Slots'), 6)
   const used = new Set<string>()
   for (const who of CHARACTERS)
-    for (let j = 1; j <= get(who, 'Skill Slots'); j++)
-      used.add(`${get(who, `Skill ${j} Book`)}:${get(who, `Skill ${j}`)}`)
+    for (let j = 1; j <= slotsOf(who); j++) used.add(`${get(who, `Skill ${j} Book`)}:${get(who, `Skill ${j}`)}`)
   const free = BOOKS.flatMap((book, i) =>
     view.getUint8(ITEM_SAVE + BOOK_RECORD + i)
       ? [0, 1, 2, 3, 4, 5]
@@ -100,7 +101,7 @@ export const gaps = (view: DataView) => {
       : [],
   )
   const empty = party.flatMap((who) => {
-    const n = Array.from({ length: get(who, 'Skill Slots') }, (_, j) => get(who, `Skill ${j + 1} Book`)).filter(
+    const n = Array.from({ length: slotsOf(who) }, (_, j) => get(who, `Skill ${j + 1} Book`)).filter(
       (book) => !book,
     ).length
     return n ? [`${who} ${n}`] : []

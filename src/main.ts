@@ -1079,9 +1079,11 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
       return true
     }
     const view = load(opened.vms)
-    // defaultValue is what the file had, so the form can tell when something differs from it
+    // defaultValue is what the file had, so the form can tell when something differs from it. Read back from value: a
+    // damaged save's NaN shows as an empty box, which isn't a change
     FIELDS.forEach((f, i) => {
-      inputs[i].defaultValue = inputs[i].value = String(read(view, f))
+      inputs[i].value = String(read(view, f))
+      inputs[i].defaultValue = inputs[i].value
     })
     nameInput.defaultValue = nameInput.value = readName(view)
     original = { ...opened, name: file.name, local, replaced }

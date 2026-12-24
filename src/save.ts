@@ -499,9 +499,11 @@ export const MIN_SIZE = 0xebe
 export const PC_SIZE = 9 * 512
 
 // A .dci is the save's 32-byte VMU directory entry (0x33 for a data file), then the save with every 4-byte word
-// reversed. A .VMS is whole 512-byte blocks, so the length and that first byte tell them apart.
+// reversed. A .VMS is whole 512-byte blocks, so the length and that first byte tell them apart;
+// the save's name too, for one cut short partway through a block (openFile says so)
 export const DCI_HEADER = 32
-export const isDci = (bytes: Uint8Array) => bytes.length % 512 === DCI_HEADER && bytes[0] === 0x33
+export const isDci = (bytes: Uint8Array) =>
+  bytes[0] === 0x33 && (bytes.length % 512 === DCI_HEADER || ascii(bytes, 4, 8) === 'GRANDIA2')
 // Reverses each 4-byte word; its own inverse
 export function swapWords(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(bytes.length)
