@@ -5,6 +5,7 @@ import { DIGIT_CELLS, digitCell, spinButtons } from './digits'
 import { byId, download, make, scrollArrows, setInput } from './dom'
 import { openFile, openSave } from './file'
 import { language } from './look'
+import { type Pickup, PLACES, placesReached, taken } from './pickups'
 import { t } from './strings'
 import './tooltip'
 import {
@@ -879,7 +880,7 @@ const storyLabel = (at: number, allRooms = false) => {
 }
 // Top right, Saves: the saves shipped with the site (scripts/bundled-saves.ts), what each holds read at build time,
 // in a search picker. A row reads "room · story event" (the event without its place, which the room already says),
-// then play time and Ryudo's level; More info (remembered) adds who has joined as the battle meter's heads, the
+// then play time and Ryudo's level; More info (remembered) adds the party as the battle meter's heads, the
 // location as the location search words it, and the money. A row opens its save as if dropped, so unsaved edits ask
 // first
 const savesDialog = byId<HTMLDialogElement>('saves-dialog')
@@ -897,7 +898,7 @@ const saveRows = bundledSaves.map((save) => {
   const cell = (text: string, className = '') => make('span', { textContent: text, className })
   const name = roomName(save.area, save.room)
   const more = cell('', 'saves-more')
-  for (const c of metCharacters(save.story)) {
+  for (const c of save.party) {
     const head = cell('', 'party-icon')
     head.title = t(c)
     head.style.setProperty('--i', String(CHARACTERS.indexOf(c)))
@@ -1024,6 +1025,58 @@ const showUnusual = () => {
 }
 refresh.push(showUnusual)
 
+// Pickups: the chests and items lying about, by place (pickups.ts), as the save was loaded. View only. Hide spoilers
+// leaves out the places after the last one reached, but says how many
+const pickupsDialog = byId<HTMLDialogElement>('pickups-dialog')
+const pickupsList = byId('pickups-list')
+// Nothing in it takes focus, so the list does, to scroll from the keyboard
+Object.assign(pickupsList, { tabIndex: 0, role: 'group', ariaLabel: t('Pickups') })
+const pickupsMissing = byId<HTMLInputElement>('pickups-missing')
+const showPickupsArrows = scrollArrows(pickupsList)
+let pickupsView: DataView | undefined
+const pickupName = ({ item, gold }: Pickup) =>
+  item ? t(item.name) : gold ? t('{n} Gold', { n: gold.toLocaleString(language) }) : t('Treasure Chest')
+const listPickups = () => {
+  const view = pickupsView
+  if (!view) return
+  const reached = hideSpoilers.checked ? placesReached(view) : PLACES.length
+  const rows = PLACES.slice(0, reached).flatMap(({ room, later, pickups }) => {
+    const got = pickups.filter((p) => taken(view, p)).length
+    if (pickupsMissing.checked && got === pickups.length) return []
+    const place = later ? t('{place} (later visit)', { place: t(room) }) : t(room)
+    const count = make('span', {}, t('{n} of {total}', { n: got, total: pickups.length }))
+    const items = pickups.flatMap((p) => {
+      const has = taken(view, p)
+      if (pickupsMissing.checked && has) return []
+      return make(
+        'li',
+        { className: has ? '' : 'missing' },
+        ...(p.item ? [itemIcon(p.item.icon)] : []),
+        make('span', {}, pickupName(p)),
+        make('small', {}, has ? t('Collected') : t('Missing')),
+      )
+    })
+    return [make('h3', {}, make('span', {}, place), count), make('ul', {}, ...items)]
+  })
+  const hidden = PLACES.length - reached
+  if (!rows.length) rows.push(make('p', {}, t('Nothing missing')))
+  if (hidden) rows.push(make('p', {}, t('Places not reached yet, hidden as spoilers: {n}', { n: hidden })))
+  pickupsList.replaceChildren(...rows)
+  pickupsList.scrollTop = 0
+  showPickupsArrows()
+}
+const pickupsButton = pickerButton('', () => {
+  pickupsDialog.showModal()
+  listPickups()
+})
+form.querySelector('fieldset[data-group="Metadata"]')?.append(pickupsButton)
+pickupsMissing.addEventListener('change', listPickups)
+refresh.push(() => {
+  const all = PLACES.flatMap((p) => p.pickups)
+  const n = pickupsView ? all.filter((p) => taken(pickupsView as DataView, p)).length : 0
+  pickupsButton.textContent = t('Pickups ({n} of {total})', { n, total: all.length })
+})
+
 // Game limits, while "Game rules" is ticked: fields with a gameMax (books, eggs) cap at what regular play allows. The
 // native max flags values over it and blocks the download; write() checks again
 const applyRules = () => {
@@ -1105,6 +1158,7 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
     nameInput.defaultValue = nameInput.value = readName(view)
     original = { ...opened, name: file.name, local, replaced }
     unusualFound = unusual(view)
+    pickupsView = view
     refreshAll()
     showChanges()
     // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)

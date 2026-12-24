@@ -319,5 +319,18 @@ const fr: Record<string, string> = {
   'exactly the most Gold there can be, very unlikely in normal play':
     "exactement le maximum d'or possible, très improbable en jeu normal",
   'far too much EXP for {n} battles': "beaucoup trop d'EXP pour {n} combats",
+  Pickups: 'Objets à ramasser',
+  'Pickups ({n} of {total})': 'Objets ramassés ({n} sur {total})',
+  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
+    "Les coffres et objets posés au sol, selon la sauvegarde. Les cadeaux et les objets de magasin n'y sont pas.",
+  'Missing only': 'Manquants seulement',
+  '{n} Gold': '{n} Or',
+  'Treasure Chest': 'Coffre au trésor',
+  '{place} (later visit)': '{place} (plus tard)',
+  '{n} of {total}': '{n} sur {total}',
+  Collected: 'Ramassé',
+  Missing: 'Manquant',
+  'Nothing missing': 'Rien ne manque',
+  'Places not reached yet, hidden as spoilers: {n}': 'Lieux pas encore atteints, masqués : {n}',
 }
 export default fr

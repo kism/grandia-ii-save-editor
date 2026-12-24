@@ -349,6 +349,40 @@ fieldset.changed > legend {
   margin-left: auto;
 }
 
+#pickups-list {
+  height: 50vh;
+}
+
+#pickups-list > * {
+  flex: none;
+}
+
+#pickups-list h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin: 0.5em 0 0;
+}
+
+#pickups-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#pickups-list li {
+  display: flex;
+  gap: 0.25em;
+}
+
+#pickups-list .missing {
+  font-weight: bold;
+}
+
+#pickups-list small {
+  margin-left: auto;
+}
+
 #equip-list small {
   margin-left: 0.5em;
   color: #555;

@@ -1313,3 +1313,47 @@ test('notes signs of an edited save, sparing spoilers, and still downloads it', 
   await page.getByRole('button', { name: 'Download edited save' }).click()
   await download
 })
+
+test('Pickups lists what the save has collected and missed, sparing places not reached', async ({ page }) => {
+  await page.goto('/')
+  // Two of Witt Forest Path's four, and one of the Black Forest 1's one
+  const save = vms((v) => {
+    v.setUint8(0x1004, 0x60)
+    v.setUint8(0x1005, 0x10)
+  })
+  await page.locator('#file').setInputFiles(upload('PICKUPS.VMS', save))
+  await page.getByRole('button', { name: 'Pickups (3 of 375)' }).click()
+  const list = page.locator('#pickups-list')
+  await expect(list.locator('h3')).toHaveText(['WITT FOREST PATH2 of 4', 'THE BLACK FOREST 11 of 1'])
+  await expect(list.locator('li').first()).toHaveText('Wound SalveCollected')
+  await expect(list.locator('li.missing')).toHaveText(['Blizzard CharmMissing', 'Treasure ChestMissing'])
+  await expect(list).toContainText('Places not reached yet, hidden as spoilers: 59')
+  await page.getByLabel('Missing only').check()
+  await expect(list.locator('h3')).toHaveCount(1)
+  await expect(list.locator('li')).toHaveCount(2)
+  await page.locator('#pickups-dialog .picker-close').click()
+
+  // Every place with spoilers on show, and another save's own counts
+  await page.getByLabel('Hide spoilers').uncheck()
+  await page.getByRole('button', { name: 'Pickups (3 of 375)' }).click()
+  await expect(list.locator('h3')).toHaveCount(60)
+  await expect(list).not.toContainText('hidden as spoilers')
+  await page.locator('#pickups-dialog .picker-close').click()
+  await page.locator('#file').setInputFiles(upload('NONE.VMS', vms()))
+  await expect(page.getByRole('button', { name: 'Pickups (0 of 375)' })).toBeVisible()
+})
+
+test("Saves shows each save's own party", async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#saves').click()
+  await page.getByLabel('More info').check()
+  // The oldest is Ryudo alone; Elena travels with him at #5, before the story point she joins at
+  const rows = page.locator('#saves-list .saves-row')
+  const heads = (row: number) =>
+    rows
+      .nth(row)
+      .locator('.party-icon')
+      .evaluateAll((l) => l.map((h) => h.getAttribute('title')))
+  expect(await heads(-1)).toEqual(['Ryudo'])
+  expect(await heads(-5)).toEqual(['Ryudo', 'Elena'])
+})

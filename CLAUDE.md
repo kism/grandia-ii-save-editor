@@ -138,7 +138,7 @@ code, so a module calling `t()` at top level must import `look.ts` first, or it 
 `virtual:bundled-saves`, each save as a hashed `?url` asset plus what the Saves window (top right, `#saves-dialog`)
 shows about it, read at build time with `save.ts` as plain numbers so the page words them in its language. A save
 that won't load fails the build. The window is a `searchPicker`; "More info" (remembered) adds each save's party
-(`metCharacters`, as `party-icons.png` heads), location and money (the game's digits with G, SC or MC against them,
+(`partyOf`, as `party-icons.png` heads), location and money (the game's digits with G, SC or MC against them,
 as its Power Up menu draws money; the number as hidden text for screen readers, shown in `boring`).
 
 `/saves` lists the same saves as plain HTML, for search engines: `saves.html` (the prose, a second Vite entry,
@@ -171,7 +171,9 @@ outside the game go in an `edited/` folder, which it skips):
 - `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
   fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is
-  `1 << (8 - n)`, checked against a playthrough). Only `scripts/diff-saves.ts` uses it so far.
+  `1 << (8 - n)`, checked against a playthrough). `scripts/diff-saves.ts` names
+  changed bits with it, and `src/pickups.ts` matches the pickups to the game's item and room names for the Pickups
+  window (Metadata's button; view only, as loaded; Hide spoilers leaves out places past the last one reached).
 
 Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
 `dump/other_steam_save_guide.txt`). Known deviations from the guide: Tio's current

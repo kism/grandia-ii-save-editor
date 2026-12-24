@@ -1122,6 +1122,48 @@ dialog.picker * {
   color: #b8c0e8;
 }
 
+/* The Pickups window (main.ts): each place with its count, then what lies there, what's missing brighter */
+#pickups-list {
+  height: 50vh;
+}
+
+/* The list is a fixed-height flex column: these would shrink into each other instead of scrolling */
+#pickups-list > * {
+  flex: none;
+  margin: 0;
+}
+
+#pickups-list h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: 0.5em;
+  font: inherit;
+  color: #44a9cb;
+}
+
+#pickups-list ul {
+  padding: 0;
+  list-style: none;
+}
+
+#pickups-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  min-height: 30px;
+  color: #b8c0e8;
+}
+
+#pickups-list li.missing {
+  color: var(--gold);
+}
+
+#pickups-list small {
+  margin-left: auto;
+  font: inherit;
+}
+
 /* The Saves window (main.ts): a search picker whose rows line up under a header. More info (#saves-dialog.more) adds
    a second line to each: the battle meter's heads (party-icons.png, 26px cells at their own size), the location and
    the money */

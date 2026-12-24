@@ -321,5 +321,18 @@ const de: Record<string, string> = {
   'exactly the most Gold there can be, very unlikely in normal play':
     'genau das Höchste an Gold, beim normalen Spielen sehr unwahrscheinlich',
   'far too much EXP for {n} battles': 'viel zu viel EXP für {n} Kämpfe',
+  Pickups: 'Fundstücke',
+  'Pickups ({n} of {total})': 'Fundstücke ({n} von {total})',
+  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
+    'Truhen und herumliegende Gegenstände laut Spielstand. Geschenke und Ladenware stehen nicht dabei.',
+  'Missing only': 'Nur fehlende',
+  '{n} Gold': '{n} Gold',
+  'Treasure Chest': 'Schatztruhe',
+  '{place} (later visit)': '{place} (späterer Besuch)',
+  '{n} of {total}': '{n} von {total}',
+  Collected: 'Gefunden',
+  Missing: 'Fehlt',
+  'Nothing missing': 'Es fehlt nichts',
+  'Places not reached yet, hidden as spoilers: {n}': 'Noch nicht erreichte Orte, als Spoiler verborgen: {n}',
 }
 export default de

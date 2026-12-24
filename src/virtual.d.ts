@@ -12,6 +12,7 @@ declare module 'virtual:bundled-saves' {
     magic: number
     area: number
     room: number
+    party: string[]
   }[]
   export default saves
 }

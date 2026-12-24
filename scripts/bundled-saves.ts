@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 import { openSave } from '../src/file.ts'
-import { field, read, readName, storyProgress } from '../src/save.ts'
+import { field, partyOf, read, readName, storyProgress } from '../src/save.ts'
 import { vmsFiles } from './saves-dir.ts'
 
 const ID = 'virtual:bundled-saves'
@@ -22,6 +22,7 @@ export const saveInfo = (bytes: Uint8Array) => {
     magic: read(view, field('Currency', 'Magic Coins')),
     area: read(view, field('Location', 'Area')),
     room: read(view, field('Location', 'Room')),
+    party: partyOf(view),
   }
 }
 

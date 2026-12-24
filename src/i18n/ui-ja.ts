@@ -319,5 +319,18 @@ const ja: Record<string, string> = {
   'exactly the most Gold there can be, very unlikely in normal play':
     'ゴールドがちょうど上限です。普通のプレイではまずありえません',
   'far too much EXP for {n} battles': '{n}回の戦闘にしてはEXPが多すぎます',
+  Pickups: '拾えるアイテム',
+  'Pickups ({n} of {total})': '拾ったアイテム（{n}/{total}）',
+  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
+    '宝箱と落ちているアイテムです。もらった物と店の商品はありません。',
+  'Missing only': 'まだの物だけ',
+  '{n} Gold': '{n}ゴールド',
+  'Treasure Chest': '宝箱',
+  '{place} (later visit)': '{place}（ふたたび）',
+  '{n} of {total}': '{n}/{total}',
+  Collected: '入手済み',
+  Missing: 'まだ',
+  'Nothing missing': 'のこりはありません',
+  'Places not reached yet, hidden as spoilers: {n}': 'まだ行っていない場所（ネタバレ防止）：{n}',
 }
 export default ja

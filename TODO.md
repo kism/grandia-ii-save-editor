@@ -14,14 +14,10 @@
       load (Garlan Inn PC save: Ryudo 2098 / 1298 with Life Up 5 shows 2098/2098; Elena 2015 / 1263 shows 2015/2063). Max
       sets both to 9999 and the game shows 9999/9999 even with Life Up, so it caps there.
 - [x] Golden Potion and Indigo Potion: the game's item table settles it (0xB41 Indigo, 0xB4B Golden).
-- [ ] Party in the Saves window: its More info heads follow `metCharacters` (the guide's join points), so early saves
-      show Ryudo alone while Elena travels with him. Use the save's own party once 0xFB4 is understood. It looks like
-      one bit per character in `CHARACTERS` order from 0x80: Ryudo 0x80 always, Elena 0x40 (gone in Garmia Tower, #6-8,
-      and while Millenia was out, #15-23), Millenia 0x20 (#15-23), Roan 0x10 (from #19), Mareg 0x04 (from "Mareg
-      joined", #33). Confirmed at Aira's Space: 0xD4 -> 0xB4 as Millenia took Elena's place (#57), back to 0xD4 after
-      Valmar's Eye (#63); it stayed 0xD4 when Elena rejoined in Lumir Forest (#38). But Elena's bit stayed after she
-      left at #36, and the late `.dci` (Room of Chaos) has only Ryudo, Elena and Millenia (0xE0). Tio is 0x08
-      (#110). Check King Roan's (0x02?) when he joins.
+- [x] Party in the Saves window: its heads show the save's own party (`partyOf`, 0xFB4: a bit per character in `CHARACTERS`
+      order from 0x80), so Elena shows while she travels with Ryudo (#5). One oddity: her bit stayed after she
+      left at #36.
+- [ ] King Roan's party bit (0x02?): check when he joins.
 - [x] King Roan: rejoins at 0x8DCC ("Fought Valmar Young", Cyrum Kingdom after Valmar's Moon, per the GameFAQs
       walkthroughs in `dump/gamefaqs/`); neither Roan shows from his goodbye (0x62D4) until then.
 - [ ] Mareg dies before that return (GameFAQs walkthroughs), so he could hide again: find the story point.
@@ -42,9 +38,10 @@
 - [x] Ability slots are fixed by the game (XLS_DATA entries 2, 3, 5 = a new game's eggs, moves, books); only levels
       change, so with game limits only levels are editable. A slot's third byte is the unlock requirement ("BookLvl" 15
       for each book's last skill in `dump/gamefaqs/10151.txt`; 6-50 for egg spells), the fourth game data too.
-- [ ] Unlock rule: is a book's last skill (BookLvl 15) learnable once the book's other skill levels add up to 15? The
-      PC save fits that, and so does this playthrough: Adventure Book's five reached 15 at #30 (4+5+3+3) and its last,
-      Pirate's Ring, was bought by #35. Not yet seen refused below 15; with game limits, a level above 0 there could be checked.
+- [x] Unlock rule: a book's last skill (BookLvl 15) opens once the book's other skill levels add up to 15. Adventure Book's
+      reached 15 at #30 and its last, Pirate's Ring, was bought by #35. Below 15 the Power Up menu shows it greyed with
+      no price: at level 7, with 87,339 SC to spend, the four other skills have one (the old `upgrade-book-1`
+      screenshots, in git before 1e01332). `src/unusual.ts` notes one learned early.
 
 - [x] Save point names per room: scraped from the PC version's uncompressed map scripts (`src/room-names.json`).
 - [x] Location: moving to a room puts the player on its save point (`src/save-points.json`, 52 rooms).
@@ -59,13 +56,10 @@
       innkeeper 150-480 units away: the same height in 6 (Carbo Inn's 75 is no other room's), 25 off in Cyrum Inn (a
       step?). To do: load some non-inn rooms in the game, big outdoor ones with uneven ground, and note which.
 
-- [ ] Chest tracker: the guide's "Collected Items" sections list 375 pickups (chests and items lying about) as bits
-      from 0x1004, each named with its room ("Treasure Chest (Witt Forest Path)", 0x1004 bit 5). Show per area what the
-      save has collected and what's still out there (a checklist for completionists, and a way to re-open a missed or
-      one-time chest). Parse the guide into JSON once (third-party data: credit it), or better, find the flags in the
-      map scripts (slot 19 placed objects next to the save point's kind 6?) to get every chest with its room and contents.
-      Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path. Parsed into `src/flags.json`
-      (with the guide's 15 walk-up boss flags); `scripts/diff-saves.ts` names them. Still to do: the editor window.
+- [x] Chest tracker: Metadata's Pickups button lists the guide's 375 (`src/flags.json`, `src/pickups.ts`) by place,
+      collected or missing, view only. Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path.
+- [ ] Chest tracker, more: what the guide's 23 plain "Treasure Chest"s hold (map script slot 19's placed objects?), and
+      putting a missed or one-time chest back by clearing its bit, untried in the game.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
 - [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.

@@ -3,8 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { openSave } from '../src/file.ts'
-import { AREAS, formatFrames, partyOf, roomName, storyPoint } from '../src/save.ts'
+import { AREAS, formatFrames, roomName, storyPoint } from '../src/save.ts'
 import { saveInfo } from './bundled-saves.ts'
 import { vmsFiles } from './saves-dir.ts'
 
@@ -24,17 +23,14 @@ const IMPORTANT: Record<number, string> = {
   84: 'Leaving St. Heim for Cyrum Kingdom',
 }
 
-type Save = ReturnType<typeof saveInfo> & { name: string; party: string[] }
+type Save = ReturnType<typeof saveInfo> & { name: string }
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
 const numberOf = (name: string) => Number(/_(\d{6})_/.exec(name)?.[1])
 const place = (s: Save) => roomName(s.area, s.room) ?? s.point
 
 export const readSaves = (dir: string): Save[] =>
-  vmsFiles(dir).map((name) => {
-    const bytes = readFileSync(join(dir, name))
-    return { name, ...saveInfo(bytes), party: partyOf(openSave(bytes)) }
-  })
+  vmsFiles(dir).map((name) => ({ name, ...saveInfo(readFileSync(join(dir, name))) }))
 
 // url: where a save's file is served
 export const fillPage = (html: string, saves: Save[], url: (name: string) => string) => {
