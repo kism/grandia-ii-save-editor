@@ -1,10 +1,11 @@
 import bundledSaves from 'virtual:bundled-saves'
 import { version } from '../package.json'
-import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
-import boringCss from './boring.css?inline'
-import { type Opened, openFile, SLOTS } from './file'
-import { LANGUAGES, loadLanguage, t } from './strings'
-import { addFile, extract } from './vmu'
+import { connectCard, type OpenOptions, type Original, openCard, replaceSave, replacing } from './card'
+import { DIGIT_CELLS, digitCell, spinButtons } from './digits'
+import { byId, download, make, scrollArrows, setInput } from './dom'
+import { openFile } from './file'
+import { language } from './look'
+import { t } from './strings'
 import './tooltip'
 import {
   ABILITIES,
@@ -38,7 +39,6 @@ import {
   read,
   readName,
   remainingExp,
-  replaceData,
   roomExists,
   roomName,
   roomPosition,
@@ -52,112 +52,6 @@ import {
   writeName,
 } from './save'
 
-// A new element with these properties and children
-const make = <K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> = {},
-  ...children: (Node | string)[]
-) => {
-  const element = document.createElement(tag)
-  Object.assign(element, props)
-  element.append(...children)
-  return element
-}
-
-// Top right, the Look menu: a picker window of looks, from the game's own to the plainest (style.css html[data-look]).
-// Picking one applies it at once, so the page shows it behind the window. The window background drifts and the
-// pickers' scroll arrows bob in all but reduce-motion (and not if the system asks for less motion); boring swaps the
-// game theme and bitmapText.ts's font for the pre-theme boring.css, kept in ?css=boring. Remembered; ?css=boring
-// starts it boring.
-// A boring load is kept hidden until here by index.html's inline script, so the game theme doesn't flash first
-// index.html's text in the page's language (strings.ts): each [data-t] element's content, inline markup and all, keyed
-// by its English with the spacing collapsed, and every title, placeholder and aria-label. Touches only what has a
-// translation. Before anything below reads them (the options copy their titles)
-// Before anything is built: the page's language and its text (strings.ts)
-const language = await loadLanguage()
-const translatePage = () => {
-  document.title = t(document.title)
-  for (const el of document.querySelectorAll('[data-t]')) {
-    const en = el.innerHTML.trim().replace(/\s+/g, ' ')
-    if (t(en) !== en) el.innerHTML = t(en)
-  }
-  for (const el of document.querySelectorAll('[title], [placeholder], [aria-label]'))
-    for (const name of ['title', 'placeholder', 'aria-label']) {
-      const en = el.getAttribute(name)
-      if (en && t(en) !== en) el.setAttribute(name, t(en))
-    }
-}
-translatePage()
-const LOOKS = [
-  { id: 'faithful', name: t('Faithful'), note: t('Buttons are bare words, as the game draws them') },
-  { id: 'borders', name: t('Buttons with borders'), note: t('Filled and outlined in yellow') },
-  { id: 'reduce-motion', name: t('Reduce motion'), note: t('Outlined, and the background holds still') },
-  { id: 'boring', name: t('Boring CSS'), note: t('A plain page in the system font') },
-]
-// Beside it, the Language menu, the same kind of picker. Picking one reloads the page in it (the page is built once, in
-// one language), remembered and in the URL so a link keeps it. Leaving with edits not downloaded asks first
-// (beforeunload, below)
-const languageList = document.getElementById('language-list') as HTMLElement
-for (const [code, name] of Object.entries(LANGUAGES)) {
-  const radio = make('input', {
-    type: 'radio',
-    name: 'language',
-    value: code,
-    checked: code === language,
-  })
-  radio.addEventListener('change', () => {
-    localStorage.setItem('lang', code)
-    const url = new URL(location.href)
-    url.searchParams.set('lang', code)
-    location.assign(url)
-  })
-  languageList.append(make('label', { className: 'option', lang: code }, radio, make('span', {}, name)))
-}
-const languageDialog = document.getElementById('language-dialog') as HTMLDialogElement
-document.getElementById('language')?.addEventListener('click', () => languageDialog.showModal())
-const lookDialog = document.getElementById('look-dialog') as HTMLDialogElement
-const lookRadios = LOOKS.map(({ id, name, note }, i) => {
-  const radio = make('input', { type: 'radio', name: 'look', value: id })
-  radio.addEventListener('change', () => {
-    localStorage.setItem('look', id)
-    applyLook(i)
-  })
-  const text = make('span', {}, name, make('small', {}, note))
-  document.getElementById('look-list')?.append(make('label', { className: 'option' }, radio, text))
-  return radio
-})
-document.getElementById('look')?.addEventListener('click', () => lookDialog.showModal())
-const boringStyle = make('style', { textContent: boringCss })
-let boring: boolean | undefined
-function applyCss(on: boolean) {
-  if (on === boring) return
-  boring = on
-  const url = new URL(location.href)
-  if (on) url.searchParams.set('css', 'boring')
-  else url.searchParams.delete('css')
-  history.replaceState(null, '', url)
-  // The game sheet is a <link> once built, Vite's <style> in dev
-  for (const el of document.querySelectorAll<HTMLLinkElement | HTMLStyleElement>(
-    'link[rel=stylesheet], style[data-vite-dev-id]',
-  ))
-    if (el.sheet) el.sheet.disabled = on
-  if (on) {
-    document.head.append(boringStyle)
-  } else boringStyle.remove()
-  pixelText.disabled = on
-  applyPixelText()
-}
-// "Pixel-perfect text": bitmapText.ts's canvas, with the game theme only. Remembered; off by default
-const pixelText = document.getElementById('pixel-text') as HTMLInputElement
-pixelText.checked = localStorage.getItem('pixel-text') === '1'
-function applyPixelText() {
-  if (pixelText.checked && !boring) startBitmapText()
-  else stopBitmapText()
-}
-pixelText.addEventListener('change', () => {
-  localStorage.setItem('pixel-text', pixelText.checked ? '1' : '0')
-  applyPixelText()
-})
 // A text box is :focus-visible however it was focused, so html[data-keys] tells Tab from a click: a clicked box shows
 // no focus box, only the bar on the row pointed at; one reached from the keyboard keeps it (style.css)
 addEventListener('pointerdown', () => delete document.documentElement.dataset.keys)
@@ -178,23 +72,7 @@ addEventListener('click', (e) => {
   if (e.target === justFocused && selectable(e.target)) e.target.select()
   justFocused = null
 })
-function applyLook(i: number) {
-  lookRadios[i].checked = true
-  document.documentElement.dataset.look = LOOKS[i].id
-  applyCss(LOOKS[i].id === 'boring')
-}
-const lookIndex = (id: string | null) => LOOKS.findIndex((look) => look.id === id)
-const savedLook = lookIndex(localStorage.getItem('look'))
-applyLook(
-  new URLSearchParams(location.search).get('css') === 'boring'
-    ? lookIndex('boring')
-    : savedLook >= 0
-      ? savedLook
-      : lookIndex('faithful'),
-)
-document.documentElement.style.visibility = ''
 
-const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const form = byId<HTMLFormElement>('editor')
 const fileInput = byId<HTMLInputElement>('file')
 const drop = byId<HTMLLabelElement>('drop')
@@ -205,6 +83,8 @@ const resetButton = byId<HTMLButtonElement>('reset')
 const changesButton = byId<HTMLButtonElement>('changes')
 const changesDialog = byId<HTMLDialogElement>('changes-dialog')
 const changesList = byId<HTMLUListElement>('changes-list')
+const cardButton = byId<HTMLButtonElement>('card')
+const cardPick = byId<HTMLButtonElement>('card-pick')
 const issuesButton = byId<HTMLButtonElement>('issues')
 const issuesList = byId<HTMLUListElement>('issues-list')
 
@@ -213,17 +93,6 @@ const issuesList = byId<HTMLUListElement>('issues-list')
 const refresh: (() => void)[] = []
 const refreshAll = () => {
   for (const r of refresh) r()
-}
-// Sets an input as if typed: through its input event, so what follows it (and the download button) sees the change
-const setInput = (input: HTMLInputElement, value: string) => {
-  input.value = value
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-}
-const download = (bytes: Uint8Array<ArrayBuffer>, name: string) => {
-  const a = make('a', { href: URL.createObjectURL(new Blob([bytes])), download: name })
-  a.click()
-  // Once the click has been handled, so the browser has the file
-  setTimeout(() => URL.revokeObjectURL(a.href))
 }
 // Each option's detail is its label's tooltip; on the checkbox too, so screen readers say it
 for (const option of document.querySelectorAll<HTMLLabelElement>('.option'))
@@ -234,14 +103,6 @@ const dangerous = byId<HTMLInputElement>('dangerous')
 const gameRules = byId<HTMLInputElement>('game-rules')
 const allItems = byId<HTMLInputElement>('all-items')
 const hideSpoilers = byId<HTMLInputElement>('hide-spoilers')
-
-// One cell of /ui/digits.png, the game's tall grey digits, in DIGIT_CELLS order (digitSprites, style.css .digits i)
-const DIGIT_CELLS = 'x0123456789+-/'
-const digitCell = (cell: number) => {
-  const i = make('i')
-  i.style.setProperty('--cell', String(cell))
-  return i
-}
 
 // An item's menu icon: cell `icon` of /ui/items.png (style.css .item-icon)
 const itemIcon = (icon: number) => {
@@ -258,19 +119,6 @@ byId('info').addEventListener('click', () => byId<HTMLDialogElement>('info-dialo
 byId('language').prepend(itemIcon(45))
 byId('look').prepend(itemIcon(46))
 
-// The game's lists have no scrollbar: a yellow arrow on the top or bottom of the list's window frame, at the right,
-// says there is more that way (style.css, on the dialog or window). Returns the update, for after the list changes or its dialog
-// opens
-const scrollArrows = (list: HTMLElement) => {
-  const show = () => {
-    const { scrollTop, clientHeight, scrollHeight } = list
-    const frame = list.closest('dialog, .window')
-    frame?.classList.toggle('more-above', scrollTop > 0)
-    frame?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
-  }
-  list.addEventListener('scroll', show)
-  return show
-}
 // A picker with a search box over a fixed list of rows (Search locations, Search story): every word typed must appear
 // in a row (its aria-label, else its text); Enter picks the first match. Rows close the dialog themselves when picked.
 // Returns the opener, which marks the rows isCurrent says hold the value now
@@ -457,102 +305,13 @@ const revert = (within: HTMLElement = form) => {
   for (const input of editable) if (within.contains(input)) input.value = input.defaultValue
 }
 
-// Whole numbers as the game's menus draw them, right-aligned in its tall grey digits (digitCell), item counts led by
-// its x ("x99"). Sprites in the page over the input's see-through text, so they scroll with it rather than being drawn
-// on bitmapText.ts's canvas. data-digits marks an input showing them (style.css); anything else (being typed: "", "-",
-// "1e") shows as text. Values set from code fire no event, so the input's own value setter redraws them too.
-// A move, magic or skill level (data-stars) shows as the magic and skill menus do: a star a level, the fifth with
-// "MAX" (/ui/star.png, star-max.png), and 0 as a white -. Past 5 (Game rules off), digits again
-const sprite = (className: string) => make('i', { className })
-const digitSprites = (input: HTMLInputElement) => {
-  const sprites = make('span', { className: 'digits', ariaHidden: 'true' })
-  const show = () => {
-    // An item count as the item menu shows it: its x, then the number right-aligned in two digits ("x 5", "x14")
-    const value = input.dataset.prefix ? input.value.padStart(2, ' ') : input.value
-    const text = /^\d+$/.test(input.value) ? (input.dataset.prefix ?? '') + value : ''
-    input.toggleAttribute('data-digits', text !== '')
-    if (sprites.dataset.shown === text) return
-    sprites.dataset.shown = text
-    const level = input.dataset.stars !== undefined && /^[0-5]$/.test(text) ? Number(text) : -1
-    if (level === 0) sprites.replaceChildren(Object.assign(digitCell(DIGIT_CELLS.indexOf('-')), { className: 'none' }))
-    else if (level > 0)
-      sprites.replaceChildren(...Array.from({ length: level }, (_, i) => sprite(i === 4 ? 'star-max' : 'star')))
-    else
-      sprites.replaceChildren(
-        ...[...text].map((c) => (c === ' ' ? sprite('blank') : digitCell(DIGIT_CELLS.indexOf(c)))),
-      )
-  }
-  const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as PropertyDescriptor
-  Object.defineProperty(input, 'value', {
-    get: () => own.get?.call(input),
-    set: (v: string) => {
-      own.set?.call(input, v)
-      show()
-    },
-  })
-  input.addEventListener('input', show)
-  // With game limits a level isn't typed (style.css): only - +, or the arrow and page keys. Chrome reports their steps
-  // as typing ("insertText 2"), so what tells them apart is the key that was pressed
-  let stepping = false
-  input.addEventListener('keydown', (e) => {
-    stepping = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)
-  })
-  input.addEventListener('beforeinput', (e) => {
-    if (input.dataset.stars !== undefined && gameRules.checked && !stepping) e.preventDefault()
-  })
-  show()
-  return sprites
-}
-
-// The game font's - and + beside each whole-number input, in place of the browser's spin buttons (style.css hides
-// those and draws these, as CSS content so the label's text stays just the name; boring.css hides these instead).
-// Stepped as if typed, so limits, the EXP link and change marks follow; held, they repeat. Out of the tab order and hidden from screen
-// readers: the input itself is still a spin button, arrow keys included. Also the pickers' level boxes (openSlots)
-const spinButtons = (input: HTMLInputElement) => {
-  const spin = make('span', { className: 'spin' })
-  const step = (by: 1 | -1) => {
-    const button = make('button', {
-      type: 'button',
-      className: `spin-step ${by > 0 ? 'up' : 'down'}`,
-      tabIndex: -1,
-      ariaHidden: 'true',
-    })
-    const once = () => {
-      if (input.readOnly) return
-      if (by > 0) input.stepUp()
-      else input.stepDown()
-      setInput(input, input.value)
-    }
-    // Held: one step at once, then after a pause repeating, a little faster each time. Captured, so it stops on
-    // release wherever the pointer is
-    let timer: ReturnType<typeof setTimeout> | undefined
-    button.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return
-      button.setPointerCapture(e.pointerId)
-      once()
-      let delay = 120
-      const repeat = () => {
-        once()
-        delay = Math.max(30, delay * 0.9)
-        timer = setTimeout(repeat, delay)
-      }
-      timer = setTimeout(repeat, 400)
-    })
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
-      button.addEventListener(type, () => clearTimeout(timer))
-    return button
-  }
-  input.replaceWith(spin)
-  spin.append(input, digitSprites(input), step(-1), step(1))
-  return spin
-}
 // Money's SC, MC or G after the amount, as the Power Up menu draws it (style.css .spin > .money)
 const MONEY: Record<string, string> = { 'Special Coins': 'sc', 'Magic Coins': 'mc', Gold: 'g' }
 for (const [i, input] of inputs.entries()) {
   const f = FIELDS[i]
   if (f.picker && f.name.endsWith(' Level')) input.dataset.stars = ''
   if (f.type === 'f32') continue
-  const spin = spinButtons(input)
+  const spin = spinButtons(input, gameRules)
   if (f.group === 'Currency' && MONEY[f.name]) {
     spin.append(make('i', { className: `money money-${MONEY[f.name]}`, ariaHidden: 'true' }))
   }
@@ -907,7 +666,7 @@ const openSlots = (title: string, group: string, prefix: string, kind: 'moves' |
       levelBox.dataset.stars = ''
       levelBox.addEventListener('input', () => setInput(level, levelBox.value))
       const row = slotRow(select, t('Lv'), levelBox)
-      spinButtons(levelBox)
+      spinButtons(levelBox, gameRules)
       return row
     }),
     kind !== 'moves',
@@ -1177,182 +936,8 @@ quill.classList.add('saves-icon')
 byId('saves').prepend(quill)
 byId('saves').addEventListener('click', openSaves)
 
-// A Dreamcast save's VMU window (toolbar VMU): the Grandia II saves on its VMU image, or the one .VMS or .dci, each to
-// edit, or to replace with an example save (the Saves window, picking for it) or a file. The replacement keeps the
-// target's header and icon (replaceData), and the card reopens at that save with Download lit until it's downloaded
-const cardButton = byId<HTMLButtonElement>('card')
-const cardDialog = byId<HTMLDialogElement>('card-dialog')
-const cardList = byId('card-list')
-const cardFile = byId<HTMLInputElement>('card-file')
-const cardPick = byId<HTMLButtonElement>('card-pick')
-// A VMU image open with no save picked yet (open)
-let picking = false
-const showCardArrows = scrollArrows(cardList)
-// Which save the Saves window is picking a replacement for, while it is
-let replacing: string | undefined
-const savesReplacing = byId('saves-replacing')
-savesDialog.addEventListener('close', () => {
-  replacing = undefined
-  savesReplacing.hidden = true
-})
+connectCard({ original: () => original, open, openSaves })
 
-// Into an empty slot (card.empty) the save goes as a new file, under its own header if it's a Dreamcast save, else
-// under the first Grandia II save's on the card (for the icon)
-async function replaceSave(target: string, source: File) {
-  if (!original) return
-  const { card, local, name } = original
-  const fresh = !!card?.empty.includes(target)
-  try {
-    const from = openFile(new Uint8Array(await source.arrayBuffer())).vms
-    let file: Uint8Array<ArrayBuffer>
-    if (card && fresh) {
-      file = card.raw.slice()
-      addFile(file, target, replaceData(isPc(load(from)) ? openFile(card.raw, card.saves[0]).vms : from, from))
-    } else {
-      const into = card ? openFile(card.raw, target) : original
-      file = into.pack(replaceData(into.vms, from))
-    }
-    if (await open(new File([file], name), { local, pick: card && target, replaced: true })) {
-      status.textContent = fresh
-        ? t('Put {file} in {save}. Download to keep it', { save: target, file: source.name })
-        : t('Replaced {save} with {file}. Download to keep it', { save: target, file: source.name })
-      // Still open after File or an example save: show the slot's new save point
-      if (cardDialog.open) openCard()
-    }
-  } catch (e) {
-    // The VMU window stays open after File or an example save; close it so the reason shows
-    cardDialog.close()
-    const reason = e instanceof Error ? e.message : String(e)
-    status.textContent = fresh
-      ? t('Could not put {file} in {save}: {reason}', { save: target, file: source.name, reason })
-      : t('Could not replace {save}: {reason}', { save: target, reason })
-  }
-}
-
-function openCard() {
-  if (!original) return
-  const { card, local, name: fileName, vms } = original
-  const button = (text: string, label: string, onClick: () => void, close = true) => {
-    const b = make('button', { type: 'button', className: 'change-reset', ariaLabel: label }, text)
-    b.addEventListener('click', () => {
-      if (close) cardDialog.close()
-      onClick()
-    })
-    return b
-  }
-  // A card's saves and empty slots in slot order
-  const rows = card ? [...card.saves, ...card.empty].sort() : [fileName]
-  cardList.replaceChildren(
-    ...rows.map((save) => {
-      const item = make('li', { className: 'change-entry' })
-      const empty = !!card?.empty.includes(save)
-      const current = !card || (!picking && save === card.name)
-      // As the game's save menu numbers it, and its save point name as its load menu shows it
-      const slot = SLOTS.indexOf(save)
-      const label = slot < 0 ? save : t('Slot {n} ({save})', { n: slot + 1, save })
-      let point = ''
-      try {
-        if (!empty) point = readName(load(card ? openFile(card.raw, save).vms : vms))
-      } catch {}
-      const text = empty
-        ? t('{save}: empty', { save: label })
-        : point
-          ? t('{save}: {point}', { save: label, point })
-          : label
-      item.append(
-        make('span', {
-          className: 'change-value',
-          textContent: text,
-        }),
-      )
-      // The open save says so where the others have Edit (style.css .card-open lines it up with the buttons)
-      if (current) item.append(make('span', { className: 'card-open', textContent: t('(open)') }))
-      else if (!empty)
-        item.append(
-          button(t('Edit'), t('Edit {save}', { save }), () =>
-            open(new File([card.raw], fileName), { local, pick: save, replaced: original?.replaced }),
-          ),
-        )
-      // The card's copy, as a .VMS: what this editor opens, and what the VMU window can put back in a slot.
-      // ponytail: the open save's edits aren't in it; the toolbar's Download has them
-      if (card && !empty)
-        item.append(
-          button(
-            t('Download'),
-            t('Download {save}', { save }),
-            () => {
-              download(new Uint8Array(extract(card.raw, save)), `${save}.VMS`)
-            },
-            false,
-          ),
-        )
-      // What can go into the slot, behind its Replace (Set when empty): on a line of its own under it after the game's
-      // hand pointing up (style.css .card-into), one slot's at a time
-      const into = make('span', {
-        className: 'card-into',
-        id: `card-into-${save}`,
-        hidden: true,
-      })
-      into.append(make('i', { ariaHidden: 'true' }))
-      const toggle = button(
-        empty ? t('Set') : t('Replace'),
-        empty ? t('Set {save}', { save }) : t('Replace {save}', { save }),
-        () => {
-          const show = into.hidden
-          for (const other of cardList.querySelectorAll<HTMLElement>('.card-into')) other.hidden = true
-          for (const other of cardList.querySelectorAll('[aria-controls^="card-into-"]'))
-            other.setAttribute('aria-expanded', 'false')
-          into.hidden = !show
-          toggle.setAttribute('aria-expanded', String(show))
-          showCardArrows()
-        },
-        false,
-      )
-      toggle.setAttribute('aria-expanded', 'false')
-      toggle.setAttribute('aria-controls', into.id)
-      item.append(toggle, into)
-      if (bundledSaves.length)
-        into.append(
-          button(
-            t('Example save'),
-            empty ? t('Put an example save in {save}', { save }) : t('Replace {save} with an example save', { save }),
-            () => {
-              openSaves()
-              replacing = save
-              savesReplacing.textContent = empty
-                ? t('Pick the save to put in {save}', { save })
-                : t('Pick the save to put in place of {save}', { save })
-              savesReplacing.hidden = false
-            },
-            // The Saves window opens over this one, which then shows the slot's new save, as after File
-            false,
-          ),
-        )
-      into.append(
-        button(
-          t('File'),
-          empty ? t('Put a file in {save}', { save }) : t('Replace {save} with a file', { save }),
-          () => {
-            cardFile.dataset.target = save
-            cardFile.value = ''
-            cardFile.click()
-          },
-          false,
-        ),
-      )
-      return item
-    }),
-  )
-  // Already open after a replacement (File and Example save keep the window open): just its list redrawn
-  if (!cardDialog.open) cardDialog.showModal()
-  showCardArrows()
-}
-cardButton.addEventListener('click', openCard)
-cardPick.addEventListener('click', openCard)
-cardFile.addEventListener('change', () => {
-  const file = cardFile.files?.[0]
-  if (file && cardFile.dataset.target) replaceSave(cardFile.dataset.target, file)
-})
 // "Search story", under "Allow dangerous edits": any point the scripts set, in order (searchPicker).
 // ponytail: a loaded value that isn't one of them has no row; Reset all brings it back
 const storyDialog = byId<HTMLDialogElement>('story-dialog')
@@ -1434,6 +1019,9 @@ gameRules.disabled = !dangerous.checked
 for (const box of [allItems, hideSpoilers]) box.addEventListener('change', refreshAll)
 refreshAll()
 
+// The save that's open (card.ts Original)
+let original: Original | undefined
+
 // The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
 const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement
 const siteIcon = favicon.href
@@ -1447,13 +1035,6 @@ function showIcon(view?: DataView) {
   favicon.href = canvas.toDataURL()
 }
 
-// The opened file's VMS, and how to pack the edit back into the same kind of file (file.ts)
-// replaced: a save on it was replaced (the VMU window), so it differs from the file even with no field changed
-let original: (Opened & { name: string; local?: true; replaced?: boolean }) | undefined
-
-// local: from the SAVES folder. pick: which save on a VMU image. replaced: the file is the card as the VMU window left
-// it, so only field edits ask before they're dropped. Returns whether the file loaded
-type OpenOptions = { local?: true; pick?: string; replaced?: boolean }
 async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
   const fieldsChanged = editable.some((input) => input.value !== input.defaultValue)
   if (
@@ -1466,12 +1047,12 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
   try {
     const opened = openFile(new Uint8Array(await file.arrayBuffer()), pick)
     // A VMU image may hold several saves: nothing shows until one is picked in its VMU window (Pick a save reopens it)
-    picking = !!opened.card && !pick
+    const picking = !!opened.card && !pick
     cardPick.hidden = !picking
     if (picking) {
       // So the fields left from the last save count as unchanged (replaceSave asks before discarding changes)
       revert()
-      original = { ...opened, name: file.name, local }
+      original = { ...opened, name: file.name, local, picking }
       unsaved = false
       showIcon()
       form.hidden = true

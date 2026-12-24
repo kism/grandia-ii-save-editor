@@ -82,6 +82,11 @@ a Dreamcast save's header and icon.
 
 ### `src/main.ts`: the UI
 
+Split from it, none importing it back: `dom.ts` (`make`, `byId`, `setInput`, `download`, `scrollArrows`), `look.ts` (loads
+the language, translates `index.html`, the Language and Look menus), `digits.ts` (the game's digits, stars and - +) and
+`card.ts` (the VMU window; `main.ts` hands it what it needs through `connectCard`). Imports run before `main.ts`'s own
+code, so a module calling `t()` at top level must import `look.ts` first, or it gets English.
+
 - `refresh` is the list of per-field UI updates. Setting `.value` from code fires no event, so loading a save and the
   option checkboxes call `refreshAll()`; anything that changes a value as if typed uses `setInput()` (dispatches
   `input`), so follow-on logic and change tracking see it.
@@ -190,7 +195,7 @@ questions about the data, and things to try in game, are in TODO.md.
     hidden rows outside it;
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
     canvas draws the text underneath over it.
-  - whole numbers aren't font text at all: `digitSprites` (`main.ts`) puts the game's tall grey digits
+  - whole numbers aren't font text at all: `digitSprites` (`digits.ts`) puts the game's tall grey digits
     (`public/ui/digits.png`, cells in `DIGIT_CELLS` order) over each spin input's see-through text, item counts as
     "x99", and move, magic and skill levels (`data-stars`) as the game's stars (`star.png`, the fifth `star-max.png`;
     0 a white -); it hooks the input's `value` setter, so values set from code redraw too. `bitmapText.ts` skips
