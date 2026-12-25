@@ -1,5 +1,7 @@
-// /maps: every room from above (public/room-maps/, drawn by extract-maps.py) with its exits, save point and pickups
-// named on it. maps.html is the page, written by hand; this fills in the maps as it's built, so it needs no script
+// /maps and a page for each area, /maps/carbo-village: every room from above (public/room-maps/, drawn by
+// extract-maps.py) with its exits, save point and pickups named on it. maps.html is the index and maps-area.html every
+// area's page, written by hand; this fills them in as they're built, so they need no script
+import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import type { Plugin } from 'vite'
 import font from '../public/ui/Grandia24.json' with { type: 'json' }
@@ -86,6 +88,32 @@ export const placeLabels = (markers: { at: Point; w: number; h: number }[], w: n
 const nameOf = (key: string) => roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key
 const itemName = (n: number) => itemByRecord(n)?.name ?? `Item ${n}`
 
+// The areas in the order of their numbers, near enough the story's. Sorted, as an object puts the keys that are whole
+// numbers (2000, not 2C00) before the rest
+const KEYS = Object.keys(MAPS).sort()
+// The Black Forest, and a town's copy for later scenes, have no area name: their first room's does, in the same case
+const areaName = (key: string) => {
+  const first = nameOf(KEYS.find((k) => k.startsWith(key.slice(0, 2))) ?? key)
+    .replace(/,.*| \d+$/, '')
+    .toLowerCase()
+  return (
+    AREAS[Number.parseInt(key.slice(0, 2), 16)] ??
+    Object.values(AREAS).find((a) => a.toLowerCase() === first) ??
+    first.replace(/\b(?!of\b)[a-z]/g, (c) => c.toUpperCase())
+  )
+}
+export type MapArea = { name: string; slug: string; keys: string[] }
+export const MAP_AREAS: MapArea[] = [...Map.groupBy(KEYS, areaName)].map(([name, keys]) => ({
+  name,
+  slug: name
+    .toLowerCase()
+    .replace(/'/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, ''),
+  keys,
+}))
+const areaOf = (key: string) => MAP_AREAS.find((a) => a.keys.includes(key))
+
 export type Marker = { kind: 'exit' | 'save' | 'pickup'; at: Point; lines: string[]; to?: string }
 export const markersOf = ({ size: [w, h], exits, save, pickups }: RoomMap): Marker[] => {
   const px = ([x, y]: number[]): Point => [(x * w) / 100, (y * h) / 100]
@@ -122,7 +150,8 @@ const figure = (key: string) => {
     return `M${Math.round(at[0])} ${Math.round(at[1])}L${Math.round(x)} ${Math.round(y)}`
   })
   const labels = markers.map(({ kind, at, lines: words, to }, i) => {
-    const tag = to && MAPS[to] ? `a href="#${to}"` : 'span'
+    const area = to ? areaOf(to) : undefined
+    const tag = area ? `a href="${area === areaOf(key) ? '' : `/maps/${area.slug}`}#${to}"` : 'span'
     const [dx, dy] = [at[0] - DOT - left, at[1] - DOT - top]
     return `<i class="${kind}" style="${place({ x: dx, y: dy })}"></i>
 <${tag} class="label ${kind}" style="${place({ x: boxes[i].x - left, y: boxes[i].y - top })}">${words.map(esc).join('<br />')}</${tag[0] === 'a' ? 'a' : 'span'}>`
@@ -134,44 +163,67 @@ ${labels.join('\n')}
 </div></div>`
 }
 
-export const fillMaps = (html: string) => {
-  // Sorted, as an object puts the keys that are whole numbers (2000, not 2C00) before the rest
-  const keys = Object.keys(MAPS).sort()
-  // The Black Forest, and a town's copy for later scenes, have no area name: their first room's does
-  const areaOf = (key: string) => {
-    const known = AREAS[Number.parseInt(key.slice(0, 2), 16)]
-    const first = nameOf(keys.find((k) => k.startsWith(key.slice(0, 2))) ?? key).replace(/,.*| \d+$/, '')
-    return known ?? Object.values(AREAS).find((a) => a.toLowerCase() === first.toLowerCase()) ?? first
-  }
-  const areas = [...Map.groupBy(keys, areaOf)]
-  const id = (area: string) => area.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  const sections = areas.map(([area, keys]) => {
-    const drawn = new Map<string, string>()
-    const names = new Map<string, number>()
-    const rooms = keys.map((key) => {
-      // The same room at another point in the story: one map if nothing differs, else numbered
-      const { image, exits, pickups, save } = MAPS[key]
-      const same = JSON.stringify([nameOf(key), image, exits.map((e) => [nameOf(e.to), e.at]), pickups, save])
-      if (drawn.has(same)) return `<span id="${key}"></span>`
-      drawn.set(same, key)
-      const n = (names.get(nameOf(key)) ?? 0) + 1
-      names.set(nameOf(key), n)
-      return `<h3 id="${key}">${esc(nameOf(key))}${n > 1 ? ` (${n})` : ''}</h3>\n${figure(key)}`
-    })
-    return `<section class="window" id="${id(area)}">\n<h2>${esc(area)}</h2>\n${rooms.join('\n')}\n</section>`
-  })
-  const fill: Record<string, string> = {
+const fill = (html: string, marks: Record<string, string>) =>
+  Object.entries(marks).reduce((page, [mark, text]) => page.replaceAll(mark, () => text), html)
+
+export const fillIndex = (html: string) =>
+  fill(html, {
     '%MAPS_COUNT%': String(Object.keys(MAPS).length),
-    '<!--maps:areas-->': areas.map(([area]) => `<li><a href="#${id(area)}">${esc(area)}</a></li>`).join('\n'),
-    '<!--maps:rooms-->': sections.join('\n'),
-  }
-  return Object.entries(fill).reduce((page, [mark, text]) => page.replaceAll(mark, () => text), html)
+    '<!--maps:areas-->': MAP_AREAS.map(({ name, slug }) => `<li><a href="/maps/${slug}">${esc(name)}</a></li>`).join(
+      '\n',
+    ),
+  })
+
+export const fillArea = (html: string, { name, slug, keys }: MapArea) => {
+  const drawn = new Set<string>()
+  const names = new Map<string, number>()
+  const rooms = keys.map((key) => {
+    // The same room at another point in the story: one map if nothing differs, else numbered
+    const { image, exits, pickups, save } = MAPS[key]
+    const same = JSON.stringify([nameOf(key), image, exits.map((e) => [nameOf(e.to), e.at]), pickups, save])
+    if (drawn.has(same)) return `<span id="${key}"></span>`
+    drawn.add(same)
+    const n = (names.get(nameOf(key)) ?? 0) + 1
+    names.set(nameOf(key), n)
+    return `<h2 id="${key}">${esc(nameOf(key))}${n > 1 ? ` (${n})` : ''}</h2>\n${figure(key)}`
+  })
+  return fill(html, { '%AREA%': esc(name), '%AREA_SLUG%': slug, '<!--maps:rooms-->': rooms.join('\n') })
 }
+
+const TEMPLATE = 'maps-area.html'
 
 export const mapsPage = (): Plugin => ({
   name: 'maps-page',
   transformIndexHtml: {
     order: 'post',
-    handler: (html, { filename }) => (basename(filename) === 'maps.html' ? fillMaps(html) : undefined),
+    handler: (html, { filename }) => (basename(filename) === 'maps.html' ? fillIndex(html) : undefined),
+  },
+  // Built, the template has its links to the hashed style sheets by now: a copy for each area takes its place
+  generateBundle: {
+    order: 'post',
+    handler(_, bundle) {
+      const template = bundle[TEMPLATE]
+      if (template?.type !== 'asset') return
+      delete bundle[TEMPLATE]
+      for (const area of MAP_AREAS)
+        this.emitFile({
+          type: 'asset',
+          fileName: `maps/${area.slug}.html`,
+          source: fillArea(String(template.source), area),
+        })
+    },
+  },
+  configureServer(server) {
+    server.middlewares.use(async (req, res, next) => {
+      const slug = /^\/maps\/([^/?#]+)/.exec(req.url ?? '')?.[1]
+      const area = MAP_AREAS.find((a) => a.slug === slug)
+      if (!area) return next()
+      try {
+        const html = await server.transformIndexHtml(`/${TEMPLATE}`, readFileSync(TEMPLATE, 'utf8'))
+        res.setHeader('Content-Type', 'text/html').end(fillArea(html, area))
+      } catch (e) {
+        next(e)
+      }
+    })
   },
 })

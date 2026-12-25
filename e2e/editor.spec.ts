@@ -1375,6 +1375,8 @@ test("Saves shows each save's own party", async ({ page }) => {
 
 test('/maps names what is on each map, with no name on another', async ({ page }) => {
   await page.goto('/maps')
+  await page.getByRole('link', { name: 'Inor Mountains' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inor Mountains map')
   const map = page.locator('[id="2C00"] + .map-scroll')
   await expect(map.getByText('Muscle Mushroom')).toBeVisible()
   await map.scrollIntoViewIfNeeded()
@@ -1397,4 +1399,9 @@ test('/maps names what is on each map, with no name on another', async ({ page }
   expect(overlapping).toEqual([])
   await map.getByRole('link', { name: 'To INOR MOUNTAINS 2' }).click()
   await expect(page).toHaveURL(/#2C10$/)
+  // An exit to another area opens its page, at the room
+  await page.goto('/maps/durham-cave')
+  await page.getByRole('link', { name: 'To AGEAR TOWN' }).first().click()
+  await expect(page).toHaveURL(/\/maps\/agear-village#3000$/)
+  await expect(page.locator('[id="3000"]')).toBeInViewport()
 })

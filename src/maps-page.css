@@ -1,4 +1,4 @@
-/* The /maps page (maps.html), on top of style.css and saves-page.css. scripts/maps-page.ts places the labels, in the
+/* The /maps pages (maps.html, maps-area.html), on top of style.css and saves-page.css. scripts/maps-page.ts places the labels, in the
    font's own pixels, so a label's font, padding and line height here must match its LINE and PAD, and i its DOT */
 .map-areas {
   display: flex;
@@ -13,11 +13,11 @@
 }
 
 .maps-page section h2 {
-  margin-top: 0;
+  margin: 1em 0 4px;
 }
 
-.maps-page h3 {
-  margin-top: 1em;
+.maps-page section h2:first-child {
+  margin-top: 0;
 }
 
 /* A map keeps its size on a phone, for its words to stay readable, and scrolls */
@@ -25,8 +25,10 @@
   overflow-x: auto;
 }
 
+/* Not laid out or drawn while off the screen: its size is its own, so the page's height stays right */
 .map {
   position: relative;
+  content-visibility: auto;
 }
 
 .map > * {

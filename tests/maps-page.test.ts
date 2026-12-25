@@ -1,6 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { fillMaps, labelSize, MAPS, markersOf, nearest, overlaps, placeLabels } from '../scripts/maps-page'
+import {
+  fillArea,
+  fillIndex,
+  labelSize,
+  MAP_AREAS,
+  MAPS,
+  markersOf,
+  nearest,
+  overlaps,
+  placeLabels,
+} from '../scripts/maps-page'
 import flags from '../src/flags.json' with { type: 'json' }
 import roomNames from '../src/room-names.json' with { type: 'json' }
 
@@ -65,9 +75,25 @@ it('never lets a name overlap another, or a marker, on any map', () => {
   }
 })
 
-it('fills in the page, with every link leading somewhere on it', () => {
-  const html = fillMaps(readFileSync('maps.html', 'utf8'))
-  expect(html).not.toMatch(/%MAPS_|<!--maps|undefined|Item \d/)
-  const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))
-  for (const [, to] of html.matchAll(/href="#([^"]+)"/g)) expect(ids, to).toContain(to)
+it('fills in a page for each area, with every link leading somewhere', () => {
+  const template = readFileSync('maps-area.html', 'utf8')
+  const pages = new Map([
+    ['/maps', fillIndex(readFileSync('maps.html', 'utf8'))],
+    ...MAP_AREAS.map((area) => [`/maps/${area.slug}`, fillArea(template, area)] as const),
+  ])
+  expect(pages.size).toBe(MAP_AREAS.length + 1)
+  const ids = new Map([...pages].map(([url, html]) => [url, [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])]))
+  expect([...ids.values()].flat().sort()).toEqual(Object.keys(MAPS).sort())
+  for (const [url, html] of pages) {
+    expect(html, url).not.toMatch(/%MAPS_|%AREA|<!--maps|undefined|Item \d/)
+    for (const [, to, id] of html.matchAll(/<a href="(\/maps[^"#]*)?(?:#([^"]+))?"/g)) {
+      expect([...pages.keys()], url).toContain(to ?? url)
+      if (id) expect(ids.get(to ?? url), `${url} to ${id}`).toContain(id)
+    }
+  }
+})
+
+it('lists every page in the sitemap', () => {
+  const listed = [...readFileSync('public/sitemap.xml', 'utf8').matchAll(/network\/maps\/([^<]+)</g)].map((m) => m[1])
+  expect(listed).toEqual(MAP_AREAS.map((a) => a.slug))
 })

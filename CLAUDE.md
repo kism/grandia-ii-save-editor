@@ -152,7 +152,9 @@ Its Show choice (all, the first of each area, the important ones) is radios and 
 Its "Open in editor" links are `/?save=<file name>` (end of `main.ts`). `public/` has `robots.txt`, `sitemap.xml` and
 `_headers`, which keeps Previews out of search results and lets browsers keep the hashed `/assets/` for good.
 
-`/maps` is a map of every room (`maps.html`, filled in by `scripts/maps-page.ts`, English only, no script on the page).
+`/maps` has a map of every room: the index is `maps.html`, and `scripts/maps-page.ts` makes a page for each area
+(`/maps/carbo-village`, `MAP_AREAS`) from `maps-area.html`; English only, no script on them. A new area page needs a line
+in `public/sitemap.xml` (tested).
 `placeLabels` sets each name beside its marker at build time from the font's own widths (`Grandia24.json`), so none
 overlaps another, a marker or a line; a label's size in `src/maps-page.css` must match its `LINE`, `PAD` and `DOT`.
 

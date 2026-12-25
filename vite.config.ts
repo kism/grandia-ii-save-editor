@@ -33,10 +33,12 @@ export default defineConfig(({ command }) => {
       bundledSaves('save-history'),
       // and as a plain page at /saves (scripts/saves-page.ts)
       savesPage('save-history'),
-      // A map of every room at /maps (scripts/maps-page.ts)
+      // A map of every room, at /maps and a page for each area (scripts/maps-page.ts)
       mapsPage(),
     ],
-    environments: { client: { build: { rolldownOptions: { input: ['index.html', 'saves.html', 'maps.html'] } } } },
+    environments: {
+      client: { build: { rolldownOptions: { input: ['index.html', 'saves.html', 'maps.html', 'maps-area.html'] } } },
+    },
     // e2e/ is Playwright's
     test: { include: ['tests/**/*.test.ts'] },
   }
