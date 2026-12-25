@@ -100,6 +100,8 @@
           <button type="button" id="changes" aria-haspopup="dialog" hidden>Changes</button>
           <button type="button" id="card" aria-haspopup="dialog" title="Edit another save on this VMU, or replace one with an example save or a file" hidden data-t>VMU</button>
           <button type="button" id="issues" aria-controls="issues-list" aria-expanded="false" hidden>Issues</button>
+          <!-- Narrow screens only (style.css): a window to scroll to, filled in by main.ts -->
+          <select id="jump" aria-label="Jump to"></select>
           <ul id="issues-list" hidden></ul>
         </div>
         <fieldset data-group="Metadata">

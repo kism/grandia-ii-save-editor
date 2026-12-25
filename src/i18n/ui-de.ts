@@ -218,6 +218,7 @@ const de: Record<string, string> = {
     'Änderungen an {file} verwerfen? Sie wurden nicht heruntergeladen.',
   'Save to the SAVES folder': 'In SAVES speichern',
   'Download edited save': 'Spielstand herunterladen',
+  'Jump to': 'Gehe zu',
   'Loaded {file}': '{file} geladen',
   '. Keep a copy of the original: the download has the same name':
     '. Behalte eine Kopie des Originals: Der Download hat denselben Namen',

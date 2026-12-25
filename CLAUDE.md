@@ -153,7 +153,7 @@ Its "Open in editor" links are `/?save=<file name>` (end of `main.ts`). `public/
 `_headers`, which keeps Previews out of search results and lets browsers keep the hashed `/assets/` for good.
 
 `/maps` has a map of every room: the index is `maps.html`, and `scripts/maps-page.ts` makes a page for each area
-(`/maps/carbo-village`, `MAP_AREAS`) from `maps-area.html`; English only, no script on them. A new area page needs a line
+(`/maps/carbo-village`, `MAP_AREAS`) from `maps-area.html`, on phones with a link to each plain picture, to zoom; English only, no script on them. A new area page needs a line
 in `public/sitemap.xml` (tested).
 `placeLabels` sets each name beside its marker at build time from the font's own widths (`Grandia24.json`), so none
 overlaps another, a marker or a line; a label's size in `src/maps-page.css` must match its `LINE`, `PAD` and `DOT`.
@@ -234,6 +234,10 @@ questions about the data, and things to try in game, are in TODO.md.
   gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background (`body::before`, a layer of its own so its drift repaints nothing) and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
 - Under the looks, "Pixel-perfect text" (`#pixel-text`, remembered; off by default) turns `bitmapText.ts` on or off; the WOFF text shows without it.
+- Phones and touch screens are the last blocks of `style.css` (and `boring.css`), so the PC layout stays as it is:
+  `(max-width: 600px)`, which `main.ts` `narrow` must match, has the slim margins, the short Download, Jump to (`#jump`,
+  a `<select>` of the windows showing) and rows that wrap; `(pointer: coarse)` has the finger-sized - and + (`--step`)
+  and the options' tooltips as notes. Loading a save there scrolls to `#status`.
 - `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text; an inline script in `index.html` keeps a boring load hidden until then, so the theme never flashes. Any new layout
   needs a rule in both sheets.
 

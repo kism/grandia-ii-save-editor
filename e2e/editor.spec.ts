@@ -1405,3 +1405,62 @@ test('/maps names what is on each map, with no name on another', async ({ page }
   await expect(page).toHaveURL(/\/maps\/agear-village#3000$/)
   await expect(page.locator('[id="3000"]')).toBeInViewport()
 })
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true })
+
+  // Rows whose contents stick out of them, and how far the page scrolls sideways
+  const tooWide = (page: Page) =>
+    page.evaluate(() => [
+      ...[...document.querySelectorAll<HTMLElement>('fieldset label')]
+        .filter((l) => l.offsetWidth && l.scrollWidth > l.clientWidth + 1)
+        .map((l) => l.textContent),
+      ...(document.documentElement.scrollWidth > 360 ? [`page ${document.documentElement.scrollWidth}`] : []),
+    ])
+
+  test('the editor fits, its buttons are big enough to tap, and Jump to goes to a window', async ({ page }) => {
+    await page.goto('/')
+    for (const button of await page.locator('#corner button').all()) await expect(button).toBeInViewport({ ratio: 1 })
+    await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+    // The bar is on one line, and the options say what they do
+    await expect(page.locator('#download')).toHaveText('Download')
+    await expect(page.locator('#status')).toBeInViewport()
+    expect((await page.locator('.toolbar').boundingBox())?.height).toBeLessThan(100)
+    expect(
+      await page
+        .locator('#hide-spoilers ~ span')
+        .evaluate((name) => getComputedStyle(name, '::after').content.includes("Hide characters you haven't met yet")),
+    ).toBe(true)
+    expect(await tooWide(page)).toEqual([])
+    const plus = await page.locator('fieldset[data-group="Ryudo"] .spin-step.up').first().boundingBox()
+    expect(plus?.width).toBeGreaterThanOrEqual(40)
+    expect(plus?.height).toBeGreaterThanOrEqual(36)
+    await page.getByLabel('Jump to').selectOption('Eggs')
+    await expect(page.locator('fieldset[data-group="Eggs"] legend')).toBeInViewport()
+    // A window hidden as a spoiler isn't listed
+    await expect(page.getByLabel('Jump to').locator('option[value="Location"]')).toHaveCount(0)
+  })
+
+  test('rows in the windows keep apart', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+    // Each row starts where the one before ends, or below
+    const overlapping = (list: string) =>
+      page
+        .locator(list)
+        .evaluate((el) =>
+          [...el.children].filter((row) => row.scrollHeight > row.clientHeight + 1).map((row) => row.textContent),
+        )
+    await page.locator('fieldset[data-group="Ryudo"] .equip-open').tap()
+    expect(await overlapping('#equip-list')).toEqual([])
+    await page.locator('#equip-dialog .picker-close').tap()
+    await page.locator('fieldset[data-group="Eggs"] .row-open').first().tap()
+    expect(await overlapping('#slots-list')).toEqual([])
+    await page.locator('#slots-dialog .picker-close').tap()
+    await page.locator('#saves').tap()
+    expect(await overlapping('#saves-list')).toEqual([])
+    expect(await page.locator('#saves-dialog').evaluate((d) => d.getBoundingClientRect().right)).toBeLessThanOrEqual(
+      360,
+    )
+  })
+})

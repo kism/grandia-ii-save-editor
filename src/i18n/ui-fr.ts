@@ -216,6 +216,7 @@ const fr: Record<string, string> = {
     "Abandonner vos modifications de {file} ? Elles n'ont pas été téléchargées.",
   'Save to the SAVES folder': 'Enregistrer dans SAVES',
   'Download edited save': 'Télécharger la sauvegarde',
+  'Jump to': 'Aller à',
   'Loaded {file}': '{file} chargé',
   '. Keep a copy of the original: the download has the same name':
     ". Gardez une copie de l'original : le téléchargement porte le même nom",

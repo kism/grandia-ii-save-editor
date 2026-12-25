@@ -215,6 +215,7 @@ const ja: Record<string, string> = {
     '{file}の変更を捨てますか？まだダウンロードされていません。',
   'Save to the SAVES folder': 'SAVESにセーブ',
   'Download edited save': 'ダウンロード',
+  'Jump to': '移動',
   'Loaded {file}': '{file}をロードしました',
   '. Keep a copy of the original: the download has the same name':
     '。元のコピーを取っておきましょう：ダウンロードは同じ名前です',

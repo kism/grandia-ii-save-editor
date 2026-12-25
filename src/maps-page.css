@@ -81,3 +81,28 @@
 .map a.label:focus-visible {
   background: var(--selection-bar);
 }
+
+/* The plain picture, to pinch and zoom: phones only */
+.map-picture {
+  display: none;
+}
+
+/* Phones: no window around the maps, which run the width of the screen */
+@media (max-width: 600px) {
+  .maps-page section.window:has(.map) {
+    margin-inline: -12px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .maps-page section h2,
+  .map-picture {
+    margin-inline: 12px;
+  }
+
+  .map-picture {
+    display: block;
+    margin-block: 4px 1em;
+  }
+}

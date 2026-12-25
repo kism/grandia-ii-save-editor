@@ -301,7 +301,7 @@ fieldset label[hidden] {
 fieldset input {
   /* main.ts sets --digits from the largest value the field holds; the rest is padding. On a narrow phone no more than
      about half the row, so the window fits the screen (with fieldset's min-width: 0) */
-  width: calc(var(--digits, 8) * 1ch + 0.75em);
+  width: calc(var(--digits, 8) * 1ch + var(--slack, 0.75em));
   max-width: 55%;
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
@@ -327,7 +327,7 @@ fieldset :where(.spin) > input:focus {
 }
 
 fieldset :where(.spin) > input[data-prefix] {
-  width: calc((var(--digits, 8) + 1) * 1ch + 0.75em);
+  width: calc((var(--digits, 8) + 1) * 1ch + var(--slack, 0.75em));
 }
 
 /* Room for a level's five stars and MAX (.digits .star) */
@@ -364,7 +364,7 @@ input[data-digits]::selection {
    23px cells */
 .digits {
   position: absolute;
-  right: calc(2px + 1.5em + 4px + var(--unit, 0px));
+  right: calc(2px + 2 * var(--step) + 4px + var(--unit, 0px));
   top: calc(50% - 12px);
   display: flex;
   pointer-events: none;
@@ -713,6 +713,8 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
    spin buttons. The pair is what the row lays out, so it takes the input's place: not shrunk, at most about half the
    row */
 .spin {
+  /* A - or + button's width; both sit inside the input's box. Wider on touch screens (below) */
+  --step: 0.75em;
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
@@ -724,7 +726,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   min-width: 0;
   flex-shrink: 1;
   /* Room for the two buttons and a gap before them, on top of fieldset input's width (inputs size their content box) */
-  padding-right: calc(1.5em + 4px + var(--unit, 0px));
+  padding-right: calc(2 * var(--step) + 4px + var(--unit, 0px));
   appearance: textfield;
   /* The row's 26px with its 2px border (fieldset label); its width is worked out as content, so the box stays that */
   height: 22px;
@@ -743,7 +745,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   top: 2px;
   bottom: 2px;
   right: 2px;
-  width: 0.75em;
+  width: var(--step);
   padding: 0;
   color: var(--gold);
   /* CSS content isn't a text node, so bitmapText.ts can't draw it: the WOFF shows instead */
@@ -754,7 +756,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
 }
 
 .spin-step.down {
-  right: calc(2px + 0.75em);
+  right: calc(2px + var(--step));
 }
 
 .spin-step.down::before {
@@ -1282,7 +1284,7 @@ dialog.picker * {
 /* A Currency amount's (main.ts), between its digits and the - + (.spin:has(> .money)) */
 .spin > .money {
   position: absolute;
-  right: calc(2px + 1.5em + 4px);
+  right: calc(2px + 2 * var(--step) + 4px);
   top: calc(50% - 12px);
   pointer-events: none;
 }
@@ -1552,4 +1554,225 @@ html[data-keys] #slots-list .spin input:focus {
 #local-saves button:hover,
 #local-saves button:focus-visible {
   background: var(--selection-bar);
+}
+
+/* The toolbar's Jump to (main.ts), for narrow screens. A select's shown value is one the canvas can't draw */
+#jump {
+  display: none;
+  font: inherit;
+  color: var(--text);
+  -webkit-text-fill-color: currentcolor;
+  background: #202860;
+  border: 2px solid #8890c0;
+}
+
+/* Touch screens: what's tapped is finger-sized, and the options' tooltips, which need a mouse, show as notes */
+@media (pointer: coarse) {
+  .spin {
+    --step: 40px;
+  }
+
+  .spin input {
+    height: 36px;
+  }
+
+  /* HP's current value, read only within the game's rules: no room for buttons it hasn't got, or HP doesn't fit */
+  .pair > .spin:first-child {
+    --step: 0.75em;
+  }
+
+  fieldset label,
+  .slot-row,
+  .options .option {
+    min-height: 40px;
+  }
+
+  fieldset .row-open,
+  fieldset .equip-open,
+  fieldset .button-row .picker-open {
+    min-height: 40px;
+  }
+
+  .options .option input {
+    flex: none;
+  }
+
+  /* No alternative text: the title is already read out. CSS content, so the WOFF shows, as in .spin-step */
+  .options [data-note]::after {
+    content: attr(data-note) / "";
+    display: block;
+    color: #b8c0e8;
+    -webkit-text-fill-color: currentcolor;
+  }
+}
+
+/* Phones (main.ts narrow has the same width): slimmer margins, the toolbar on one line until there are edits, and a
+   save's name on a line of its own */
+@media (max-width: 600px) {
+  /* Above the title, two by two: in one row the first runs off the left of the screen */
+  #corner {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+    padding: 8px 12px 0;
+  }
+
+  #corner button {
+    min-height: 40px;
+  }
+
+  main {
+    padding: 0 12px 1em;
+  }
+
+  h1 {
+    margin-block: 16px;
+  }
+
+  /* A long file name */
+  #status {
+    overflow-wrap: anywhere;
+  }
+
+  main .window,
+  fieldset,
+  .toolbar {
+    margin-inline: 0;
+  }
+
+  fieldset label {
+    gap: 0.5em;
+    /* Names on two lines, clear of each other */
+    padding-block: 2px;
+    box-sizing: border-box;
+  }
+
+  /* Long words, and no spaces to break at. Not in English, where it breaks words that would fit */
+  :not(:lang(en)) > fieldset label {
+    overflow-wrap: anywhere;
+  }
+
+  /* "Story" keeps its width; the event beside it wraps */
+  fieldset label:has(> output) > :first-child {
+    flex: none;
+  }
+
+  .stat {
+    flex: none;
+  }
+
+  fieldset label > .item-icon {
+    margin-right: -0.5em;
+  }
+
+  .spin {
+    --slack: 4px;
+    max-width: 65%;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  #issues-list {
+    flex-basis: 100%;
+  }
+
+  #reset:disabled {
+    display: none;
+  }
+
+  #jump {
+    display: block;
+    /* As wide as "Jump to", not its longest window's name */
+    width: 4.5em;
+    height: 36px;
+    margin-left: auto;
+  }
+
+  .picker {
+    /* Its own 48px of frame and padding, and the 6px the frame overhangs by, off each side */
+    max-width: calc(100vw - 64px);
+  }
+
+  /* Rows that wrap keep their height, and the list scrolls, rather than shrinking into each other */
+  .picker-list button {
+    flex: none;
+  }
+
+  #equip-slots {
+    grid-template-columns: 1fr;
+  }
+
+  /* An item's effect under its name, past the icon */
+  #equip-list button {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 4px;
+  }
+
+  #equip-list small {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-left: 26px;
+  }
+
+  /* A move's level under its name */
+  .slot-row {
+    flex: none;
+    row-gap: 0;
+    flex-wrap: wrap;
+    padding-block: 4px;
+  }
+
+  #slots-list select {
+    flex-basis: 100%;
+  }
+
+  .saves-row,
+  #saves-list button.saves-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .saves-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .saves-row > :nth-child(2) {
+    text-align: left;
+  }
+
+  #saves-list .saves-row {
+    padding-block: 4px;
+    border-top: 2px solid #8890c0;
+  }
+
+  #saves-list .saves-row > :nth-child(-n + 3):not(:first-child) {
+    color: #b8c0e8;
+  }
+}
+
+/* The smallest phones (320px): the - and + give way, or HP's two numbers don't fit */
+@media (max-width: 359px) {
+  #corner .item-icon {
+    display: none;
+  }
+
+  .spin {
+    --step: 24px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .equip-open {
+    gap: 0;
+  }
+
+  .equip-open .item-icon {
+    margin-right: -3px;
+  }
 }

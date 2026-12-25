@@ -185,12 +185,11 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
       one column); wait for `grid-lanes`/masonry, or order the windows by hand.
 - [x] Problems list by Download: lists every invalid field and links to it, so the browser's first validation bubble
       needn't be off screen.
-- [ ] Section headings or jump links (Characters, Items, Abilities).
-- [ ] Tooltips carry real information (options, item descriptions) but don't show on touch screens: a visible note
-      under the options, and item descriptions on tap.
+- [x] Section jump links: the toolbar's Jump to, on narrow screens.
+- [x] The options' tooltips show as notes under them on touch screens.
+- [ ] Item descriptions on touch screens, where tooltips don't show: on tap?
 - [x] Per-row reset: the Changes dialog has a reset button for each edited field (Reset all remains available).
-- [ ] 320px wide screens still overflow by about 38px (360 and up fit), and at 390 a character's HP/MP/SP value and
-      max wrap onto two lines.
+- [x] 320px wide screens fit, and HP/MP/SP stay on one line.
 
 ## Known shortcuts (`ponytail:` comments)
 

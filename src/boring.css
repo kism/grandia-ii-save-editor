@@ -520,3 +520,62 @@ fieldset.changed > legend {
   background: url("/ui/party-icons.png") calc(var(--i) * -26px) 0;
   image-rendering: pixelated;
 }
+
+/* The toolbar's Jump to (main.ts), for narrow screens */
+#jump {
+  display: none;
+}
+
+/* Touch screens: the options' tooltips, which need a mouse, show as notes */
+@media (pointer: coarse) {
+  .options [data-note]::after {
+    content: attr(data-note) / "";
+    display: block;
+    color: #555;
+  }
+}
+
+/* Phones, as in style.css */
+@media (max-width: 600px) {
+  /* Above the title, two by two: in one row the first runs off the left of the screen */
+  #corner {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+    padding: 8px 12px 0;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
+
+  #issues-list {
+    flex-basis: 100%;
+  }
+
+  #reset:disabled {
+    display: none;
+  }
+
+  #jump {
+    display: block;
+    width: 6em;
+    margin-left: auto;
+  }
+
+  .saves-row,
+  #saves-list button.saves-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .saves-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .saves-row > :nth-child(2) {
+    text-align: left;
+  }
+}

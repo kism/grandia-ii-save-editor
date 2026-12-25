@@ -160,7 +160,8 @@ const figure = (key: string) => {
 <img src="/room-maps/${room.image}.webp" alt="Map of ${esc(nameOf(key))}" width="${w}" height="${h}" loading="lazy" style="${place({ x: -left, y: -top })}" />
 <svg viewBox="${left} ${top} ${width} ${height}" aria-hidden="true"><path d="${lines.join('')}" /></svg>
 ${labels.join('\n')}
-</div></div>`
+</div></div>
+<p class="map-picture"><a href="/room-maps/${room.image}.webp">Whole picture, without the names</a></p>`
 }
 
 const fill = (html: string, marks: Record<string, string>) =>

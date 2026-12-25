@@ -89,6 +89,9 @@ const cardButton = byId<HTMLButtonElement>('card')
 const cardPick = byId<HTMLButtonElement>('card-pick')
 const issuesButton = byId<HTMLButtonElement>('issues')
 const issuesList = byId<HTMLUListElement>('issues-list')
+const jump = byId<HTMLSelectElement>('jump')
+// A phone: the width the style sheets' narrow layouts start at
+const narrow = matchMedia('(max-width: 600px)')
 
 // Per-field UI that follows the input's value. Setting .value from code fires no event, so open() and the option
 // checkboxes run these after they do
@@ -96,9 +99,13 @@ const refresh: (() => void)[] = []
 const refreshAll = () => {
   for (const r of refresh) r()
 }
-// Each option's detail is its label's tooltip; on the checkbox too, so screen readers say it
-for (const option of document.querySelectorAll<HTMLLabelElement>('.option'))
+// Each option's detail is its label's tooltip; on the checkbox too, so screen readers say it, and on its name, for the
+// note touch screens show instead (style.css)
+for (const option of document.querySelectorAll<HTMLLabelElement>('.option')) {
   if (option.control) option.control.title = option.title
+  const name = option.querySelector('span')
+  if (option.title && name) name.dataset.note = option.title
+}
 // "Allow dangerous edits": shows the Location and Story window and frees "Game rules", which is ticked and locked
 // while it's off. Game rules ticked: the game's limits apply
 const dangerous = byId<HTMLInputElement>('dangerous')
@@ -1129,6 +1136,38 @@ refreshAll()
 // The save that's open (card.ts Original)
 let original: Original | undefined
 
+// A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
+const labelDownload = () => {
+  const text = original?.local
+    ? t('Save to the SAVES folder')
+    : narrow.matches
+      ? t('Download')
+      : t('Download edited save')
+  downloadButton.replaceChildren(
+    ...[...text].map((c, i) => {
+      const span = make('span', { textContent: c })
+      span.style.setProperty('--i', String(i))
+      return span
+    }),
+  )
+}
+narrow.addEventListener('change', labelDownload)
+
+// Jump to: only the windows showing, as iOS lists hidden options too (a spoiler)
+refresh.push(() => {
+  jump.replaceChildren(
+    new Option(t('Jump to'), ''),
+    ...[...windows].filter(([, w]) => !w.hidden).map(([name = '']) => new Option(t(name), name)),
+  )
+})
+jump.addEventListener('change', () => {
+  const bar = jump.closest('.toolbar')?.getBoundingClientRect().height ?? 0
+  const top = windows.get(jump.value)?.getBoundingClientRect().top ?? 0
+  jump.value = ''
+  // Clear of the bar, which sticks 6px down, and both frames' 6px overhang
+  scrollTo({ top: scrollY + top - bar - 24 })
+})
+
 // The tab shows the loaded save's own icon (save.ts icon()), and the site's (Ryudo) otherwise
 const favicon = document.querySelector('link[rel=icon]') as HTMLLinkElement
 const siteIcon = favicon.href
@@ -1182,14 +1221,7 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
     pickupsView = view
     refreshAll()
     showChanges()
-    // A span a letter, each a step along the rainbow it cycles while edits are pending (style.css)
-    downloadButton.replaceChildren(
-      ...[...(local ? t('Save to the SAVES folder') : t('Download edited save'))].map((c, i) => {
-        const span = make('span', { textContent: c })
-        span.style.setProperty('--i', String(i))
-        return span
-      }),
-    )
+    labelDownload()
     showIcon(view)
     form.hidden = false
     status.textContent = t('Loaded {file}', { file: opened.source ?? file.name })
@@ -1199,6 +1231,8 @@ async function open(file: File, { local, pick, replaced }: OpenOptions = {}) {
       status.textContent += t(". Warning: its checksum doesn't match, so the file may be damaged. Downloading fixes it")
     // A Dreamcast save has the VMU window, which opens by itself for a fresh VMU image: it may hold several
     cardButton.hidden = isPc(view)
+    // On a phone the editor is off the bottom of the screen: go to it, from the line that says what was loaded
+    if (narrow.matches && !replaced) status.scrollIntoView()
     return true
   } catch (e) {
     showIcon()
