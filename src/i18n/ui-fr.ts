@@ -152,6 +152,7 @@ const fr: Record<string, string> = {
   'How many skills can be equipped: one, and another every 10 levels, up to 6':
     "Nombre de compétences équipables : une, puis une de plus tous les 10 niveaux, jusqu'à 6",
   'Grandia II save files to download': 'Sauvegardes de Grandia II à télécharger',
+  'Grandia II maps of every area': 'Cartes de toutes les zones de Grandia II',
   'Damage dealt by physical attacks': 'Dégâts des attaques physiques',
   'Defense: less damage taken from physical attacks': 'Défense : moins de dégâts subis par les attaques physiques',
   'How fast the icon moves along the IP bar in battle, so how often this character acts':

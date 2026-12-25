@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-look="faithful">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grandia II Maps: Every Area, Item and Exit</title>
+    <meta
+      name="description"
+      content="Maps of Grandia II drawn from the game's own files: %MAPS_COUNT% towns, dungeons and houses from above, with every item, chest, save point and exit marked."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="canonical" href="https://grandia-ii.autist.network/maps" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Grandia II maps" />
+    <meta property="og:description" content="Every area from above, with its items, chests, save points and exits." />
+    <meta property="og:url" content="https://grandia-ii.autist.network/maps" />
+    <meta property="og:image" content="https://grandia-ii.autist.network/icon-512.png" />
+    <link rel="icon" type="image/png" href="%VITE_FAVICON%" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/saves-page.css" />
+    <link rel="stylesheet" href="/src/maps-page.css" />
+  </head>
+  <body>
+    <main class="saves-page maps-page">
+      <p><a href="/">Grandia II save editor</a> · <a href="/saves">Save files</a></p>
+      <h1>Grandia II maps</h1>
+      <p class="window"><strong>Spoilers:</strong> this page names every place in the game, to the end.</p>
+      <p>
+        %MAPS_COUNT% places from straight above, drawn from the files of the PC version with roofs, treetops and cave
+        ceilings taken off where they hide the way. Items, chests, save points and exits are where the game's own
+        scripts put them. An exit's name goes to its map.
+      </p>
+      <p>
+        Where one floor is above another, they are drawn on top of each other. The world map isn't here.
+      </p>
+      <h2>Areas</h2>
+      <ul class="map-areas">
+        <!--maps:areas-->
+      </ul>
+      <!--maps:rooms-->
+    </main>
+  </body>
+</html>

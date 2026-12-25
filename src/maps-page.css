@@ -1,0 +1,81 @@
+/* The /maps page (maps.html), on top of style.css and saves-page.css. scripts/maps-page.ts places the labels, in the
+   font's own pixels, so a label's font, padding and line height here must match its LINE and PAD, and i its DOT */
+.map-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5em;
+  padding: 0;
+}
+
+.maps-page .map-areas li {
+  padding: 0;
+  border: 0;
+}
+
+.maps-page section h2 {
+  margin-top: 0;
+}
+
+.maps-page h3 {
+  margin-top: 1em;
+}
+
+/* A map keeps its size on a phone, for its words to stay readable, and scrolls */
+.map-scroll {
+  overflow-x: auto;
+}
+
+.map {
+  position: relative;
+}
+
+.map > * {
+  position: absolute;
+}
+
+.map svg {
+  inset: 0;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2px;
+}
+
+.map i {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #000;
+  border-radius: 50%;
+  background: #6cf;
+}
+
+.map i.exit {
+  background: var(--gold);
+}
+
+.map i.save {
+  background: #6f6;
+}
+
+.map .label {
+  box-sizing: border-box;
+  padding: 4px;
+  font-size: 24px;
+  line-height: 24px;
+  white-space: nowrap;
+  color: #6cf;
+  background: #000c;
+}
+
+.map .label.exit {
+  color: var(--gold);
+}
+
+.map .label.save {
+  color: #6f6;
+}
+
+.map a.label:hover,
+.map a.label:focus-visible {
+  background: var(--selection-bar);
+}

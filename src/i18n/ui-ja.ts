@@ -151,6 +151,7 @@ const ja: Record<string, string> = {
   'How many skills can be equipped: one, and another every 10 levels, up to 6':
     '装備できるスキルの数。最初は１つ、１０レベルごとに１つ増え、最大６つ',
   'Grandia II save files to download': 'グランディアIIのセーブをダウンロード',
+  'Grandia II maps of every area': 'グランディアIIの全エリアのマップ',
   'Damage dealt by physical attacks': '物理攻撃で与えるダメージ',
   'Defense: less damage taken from physical attacks': '防御：物理攻撃で受けるダメージが減る',
   'How fast the icon moves along the IP bar in battle, so how often this character acts':

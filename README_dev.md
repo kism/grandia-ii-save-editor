@@ -36,6 +36,9 @@ It also rewrites `public/ui/Grandia24.json` unformatted and `grandia.woff2` with
 and keep those two from git if the font didn't change.
 Add `--all OUT_DIR` to dump every `/WINDOW` texture as PNG when picking new ones.
 
+`uv run scripts/extract-maps.py "<PC install>"` draws the maps on the /maps page from the PC version's models:
+`public/room-maps/` and `src/room-maps.json`. That art is the publishers' too.
+
 `scripts/run-ci-local.sh` runs everything the workflows do, in order, and formats while it's at it.
 
 Vite doesn't typecheck, so `pnpm build` runs `tsc` first.

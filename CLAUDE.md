@@ -50,6 +50,11 @@ each language (`src/i18n/<lang>.json`: item, magic and skill names and descripti
 English; the game keys most lines by FNV-1a of the English). `--all OUT_DIR` dumps every `/WINDOW` texture when
 hunting for new art.
 
+`uv run scripts/extract-maps.py "<PC install>"` (about a minute; also by hand) draws the /maps page's pictures from the PC
+version's map models: `public/room-maps/*.webp` (LFS) and `src/room-maps.json` (exits, save point and pickups, in percent of
+the picture). `--out DIR 2000 2400` tries just those rooms, elsewhere. `ROOFED` and `CUT` in it say by hand which rooms
+keep what stands over the ground.
+
 ## Architecture
 
 ### `src/save.ts`: the save format (no DOM, so Vitest covers it)
@@ -147,6 +152,10 @@ Its Show choice (all, the first of each area, the important ones) is radios and 
 Its "Open in editor" links are `/?save=<file name>` (end of `main.ts`). `public/` has `robots.txt`, `sitemap.xml` and
 `_headers`, which keeps Previews out of search results and lets browsers keep the hashed `/assets/` for good.
 
+`/maps` is a map of every room (`maps.html`, filled in by `scripts/maps-page.ts`, English only, no script on the page).
+`placeLabels` sets each name beside its marker at build time from the font's own widths (`Grandia24.json`), so none
+overlaps another, a marker or a line; a label's size in `src/maps-page.css` must match its `LINE`, `PAD` and `DOT`.
+
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
 Each was checked against every real save in the gitignored `saves/` (`tests/file.test.ts`, skipped in CI; saves edited
@@ -168,6 +177,9 @@ outside the game go in an `edited/` folder, which it skips):
 - `level-gains.json` (XLS_DATA entry 1, `TB_LVUP.BIN`): what each level adds to each character's max HP, MP, SP and six
   stats, the same every time; level 1's row is the starting stats (`levelStats` sums them).
 - `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
+- `room-maps.json`: from the map scripts' header slots 1 (where you come in from each room, taken as the way back to it),
+  3 (which models stand where) and 19 (placed objects: item or gold, and the pickup's bit, which is `flags.json`'s; all
+  375 match, but the guide puts four of The Great Rift 3's in 2). Slot 23 is the compass's targets, at times the wrong room.
 - `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
   fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is

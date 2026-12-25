@@ -58,8 +58,8 @@
 
 - [x] Chest tracker: Metadata's Pickups button lists the guide's 375 (`src/flags.json`, `src/pickups.ts`) by place,
       collected or missing, view only. Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path.
-- [ ] Chest tracker, more: what the guide's 23 plain "Treasure Chest"s hold (map script slot 19's placed objects?), and
-      putting a missed or one-time chest back by clearing its bit, untried in the game.
+- [ ] Chest tracker, more: show what the guide's 23 plain "Treasure Chest"s hold (known now: `pickups` in
+      `src/room-maps.json`, by bit) in the Pickups window, and putting a missed or one-time chest back by clearing its bit, untried in the game.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
 - [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.
@@ -193,3 +193,8 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 
 - [x] VMU images: the VMU window picks which save on the card to edit (`#card-dialog`).
 - [x] `?css=boring` no longer paints the game theme for a moment first (`index.html` hides the page until `main.ts` swaps sheets).
+
+- [x] Maps of every room at /maps, from the PC version's models (`scripts/extract-maps.py`).
+- [ ] Maps, more: 6C10's floor has a stand-in texture (its own isn't in the files), 7000 has black patches not looked
+      into, floors over one another are drawn as one, and there's no world map. Walk a town and a dungeon in the game with
+      the page open.

@@ -24,7 +24,7 @@ const IMPORTANT: Record<number, string> = {
 }
 
 type Save = ReturnType<typeof saveInfo> & { name: string }
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
 const numberOf = (name: string) => Number(/_(\d{6})_/.exec(name)?.[1])
 const place = (s: Save) => roomName(s.area, s.room) ?? s.point

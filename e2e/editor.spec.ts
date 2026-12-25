@@ -1372,3 +1372,29 @@ test("Saves shows each save's own party", async ({ page }) => {
   expect(await heads(-1)).toEqual(['Ryudo'])
   expect(await heads(-5)).toEqual(['Ryudo', 'Elena'])
 })
+
+test('/maps names what is on each map, with no name on another', async ({ page }) => {
+  await page.goto('/maps')
+  const map = page.locator('[id="2C00"] + .map-scroll')
+  await expect(map.getByText('Muscle Mushroom')).toBeVisible()
+  await map.scrollIntoViewIfNeeded()
+  await expect(map.getByRole('img')).toHaveJSProperty('naturalWidth', 855)
+  // As the browser lays them out, which scripts/maps-page.ts works out from the font's widths beforehand
+  const overlapping = await page.evaluate(() =>
+    [...document.querySelectorAll('.map')].flatMap((m) => {
+      const boxes = [...m.querySelectorAll('.label')].map((l) => ({ l: l.textContent, b: l.getBoundingClientRect() }))
+      return boxes.flatMap(({ l, b }, i) =>
+        boxes
+          .slice(0, i)
+          // A pixel's grace: positions are rounded
+          .filter(
+            ({ b: o }) => b.left < o.right - 1 && o.left < b.right - 1 && b.top < o.bottom - 1 && o.top < b.bottom - 1,
+          )
+          .map((o) => `${l} / ${o.l}`),
+      )
+    }),
+  )
+  expect(overlapping).toEqual([])
+  await map.getByRole('link', { name: 'To INOR MOUNTAINS 2' }).click()
+  await expect(page).toHaveURL(/#2C10$/)
+})
