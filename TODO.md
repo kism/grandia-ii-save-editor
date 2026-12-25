@@ -137,10 +137,15 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
 - [x] A character who leaves the party has accessory, Mana Egg and skill books unequipped into the inventory; weapon
       and armor stay (Elena at #36 and #57, Millenia at #63).
 - [ ] 0xFB9, 0xFCD, 0xFD7-0xFD8 and 0xFFE are set in Mirumu and cleared in Lumir Forest (#43, #45, #46), and 0xFC0
-      and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? 0x10F1 changes at
-      almost every save, no pattern yet. #111 (load #110, save at once) moved 0xFD8 and 0x10F1, so loading or time sets
-      them, not play. 0xFDC joins them in Garlan (2, then 1 with the story, 0 on leaving, #118-#123).
+      and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? #111 (load
+      #110, save at once) moved 0xFD8, so loading or time sets it, not play. 0xFDC joins them in Garlan (2,
+      then 1 with the story, 0 on leaving, #118-#123).
       0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63; 91.9, 26.2, 41.3 at #153-#155).
+- [ ] 0x10F1 is a party member's number, set by the game at each save: 1 Elena, 2 Millenia, 3 Roan, 4 Tio, 5 Mareg, always
+      someone in the party (116 of 116 in #1-165). 0 (Ryudo?), 7 (nobody?) and 8 (once, #97) are unexplained. Tried on
+      the PC version with copies of #165: 0-8, 128 and 255 all load with nothing visibly different, and 7, 128 and 255
+      were replaced on saving again. Not the last to speak (after a scene Mareg ended, it said Tio). Six saves in a row
+      from one visit to the save menu gave 5, 7, 5, 7, 5, 7, so maybe not random either. What is it for?
 - [x] A Mana Egg's level is the sum of its spells' stars: Soul starts with 19 and the guides start it at level
       19 (#119), and Gravity at 40 had learned everything up to level 30 and nothing the guides put at 40 or 50 (#125).
       Check against the game's menu: Soul should show level 30 and Gravity 40.
