@@ -169,7 +169,7 @@ Its Show choice (all, the first of each area, the important ones) is radios and 
 Its "Open in editor" links are `/?save=<file name>` (end of `main.tsx`). `public/` has `robots.txt`, `sitemap.xml` and
 `_headers`, which keeps Previews out of search results and lets browsers keep the hashed `/assets/` for good.
 
-The bar at the top (`#corner`) is on every page but `/maps`, which has its links in its side panel: links to the other pages at the left, and in
+The bar at the top (`#corner`) is on every page, in `/maps`'s side panel: links to the other pages at the left, and in
 the editor the Info, Language and Look buttons at the right, its Saves link opening the Saves window instead (unless asked for a new tab).
 It is written out in each `.html`, so a new page goes in all of them.
 

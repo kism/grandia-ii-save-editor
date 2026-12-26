@@ -31,7 +31,11 @@
         <h1>Grandia II maps</h1>
       </div>
       <div id="rooms-body">
-        <p><a href="/">Editor</a> · <a href="/saves">Saves</a></p>
+        <nav id="corner" aria-label="Pages">
+          <a href="/"><i class="item-icon" style="--icon-x: 6; --icon-y: 1" aria-hidden="true"></i>Editor</a>
+          <a href="/saves"><i class="item-icon saves-icon" aria-hidden="true"></i>Saves</a>
+          <a href="/maps" aria-current="page"><i class="item-icon" style="--icon-x: 0; --icon-y: 5" aria-hidden="true"></i>Maps</a>
+        </nav>
         <input type="search" id="find" placeholder="Find a room" aria-label="Find a room" autocomplete="off" />
         <div id="rooms-list">
           <p class="spoilers"><strong>Spoilers:</strong> this names every place in the game, to the end.</p>

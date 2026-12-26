@@ -233,6 +233,11 @@ fieldset.changed > legend {
 }
 
 /* The game theme's icons on them */
+/* The page this is */
+#corner [aria-current] {
+  font-weight: bold;
+}
+
 #corner .item-icon {
   display: none;
 }

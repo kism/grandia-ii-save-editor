@@ -8,6 +8,7 @@ const ja: Record<string, string> = {
   Language: '言語',
   Look: '見た目',
   Info: '情報',
+  Editor: 'エディタ',
   Saves: 'セーブデータ',
   'Example saves': 'セーブデータの例',
   Maps: 'マップ',

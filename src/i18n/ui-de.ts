@@ -7,6 +7,7 @@ const de: Record<string, string> = {
   Language: 'Sprache',
   Look: 'Aussehen',
   Info: 'Info',
+  Editor: 'Editor',
   Saves: 'Spielstände',
   'Example saves': 'Beispiel-Spielstände',
   Maps: 'Karten',

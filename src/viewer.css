@@ -204,6 +204,15 @@ body:has(#rooms-body:not([hidden])) #stage {
   margin: 0 0 6px;
 }
 
+/* The other pages' bar, on one line in the window: bare words as there, though this page's buttons have borders */
+.viewer #corner {
+  --button-fill: transparent;
+  --button-border: transparent;
+  gap: 0;
+  margin-bottom: 6px;
+  padding: 0;
+}
+
 .viewer h1 {
   margin: 0;
   font-size: 24px;
@@ -229,7 +238,7 @@ body:has(#rooms-body:not([hidden])) #stage {
   text-decoration: none;
 }
 
-#rooms a[aria-current] {
+#rooms li a[aria-current] {
   background: var(--selection-bar);
 }
 
@@ -311,6 +320,11 @@ body:not([data-flat]) .keys.flat,
 
   #rooms {
     z-index: 2;
+  }
+
+  /* So the three stay on one line, icons and all */
+  .viewer #corner > * {
+    padding-inline: 1px;
   }
 
   #rooms:has(#rooms-body:not([hidden])) {

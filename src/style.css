@@ -820,7 +820,7 @@ fieldset label .row-open ~ .spin {
 }
 
 /* The editor's own windows, at the right, apart from the links, where they all fit on one line in every language */
-@media (min-width: 800px) {
+@media (min-width: 900px) {
   #corner > a + button {
     margin-left: auto;
   }

@@ -1358,9 +1358,16 @@ test.describe('on a phone', () => {
     ])
 
   test('the editor fits, its buttons are big enough to tap, and Jump to goes to a window', async ({ page }) => {
+    // The maps have the same bar in their list's window, on one line
+    await page.goto('/maps')
+    await page.getByRole('button', { name: 'Rooms' }).click()
+    await expect(page.locator('#corner > *')).toHaveText(['Editor', 'Saves', 'Maps'])
+    const tops = await page.locator('#corner > *').evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top))
+    expect(new Set(tops).size).toBe(1)
     for (const path of ['/saves', '/']) {
       await page.goto(path)
-      await expect(page.locator('#corner > *')).toHaveCount(path === '/' ? 5 : 3)
+      await expect(page.locator('#corner > *')).toHaveCount(path === '/' ? 6 : 3)
+      await expect(page.locator('#corner [aria-current]')).toHaveText(path === '/' ? 'Editor' : 'Saves')
       for (const item of await page.locator('#corner > *').all()) await expect(item).toBeInViewport({ ratio: 1 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360)
     }
@@ -1476,7 +1483,7 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await expect(page.locator('#name')).toHaveText('CARBO INN')
   await exit.click()
   await expect(page.locator('#name')).toHaveText('CARBO VILLAGE')
-  await expect(page.locator('#rooms a[aria-current]')).toHaveText('CARBO VILLAGE')
+  await expect(page.locator('#rooms li a[aria-current]')).toHaveText('CARBO VILLAGE')
 
   // Out to the world map, a flat picture, and on from there
   await page.goto('/maps#2400')
