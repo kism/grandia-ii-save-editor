@@ -303,8 +303,8 @@ const Window = ({ group }: { group: string }) => {
   return (
     <fieldset data-group={group} hidden={!windowShows(group)} class={isChanged ? 'changed' : ''}>
       <legend
-        // The character's portrait from the game (style.css); King Roan is Roan's face
-        data-face={n >= 0 ? group.split(' ').at(-1)?.toLowerCase() : undefined}
+        // The character's portrait from the game (style.css)
+        data-face={n >= 0 ? group.toLowerCase().replace(' ', '-') : undefined}
         // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text, and so does a
         // Japanese page, as they're the English names
         style={n >= 0 && n < 6 && language !== 'ja' ? { '--name-row': String(n) } : undefined}

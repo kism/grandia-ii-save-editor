@@ -3,7 +3,6 @@
 ## Kieran
 
 - Perpetually update the important save list
-- King Roan display picture
 - Save in the 3d viewer?
 
 ## Check in the game

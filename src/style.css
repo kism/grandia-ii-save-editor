@@ -520,6 +520,10 @@ legend[data-face="roan"] {
   background-image: url("/ui/face-roan.png");
 }
 
+legend[data-face="king-roan"] {
+  background-image: url("/ui/face-king-roan.png");
+}
+
 legend[data-face="tio"] {
   background-image: url("/ui/face-tio.png");
 }

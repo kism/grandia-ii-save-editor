@@ -921,6 +921,12 @@ test('shows only the party, the others with Show everything, and not those the s
   // Late in the story, Roan's window gives way to King Roan's
   await openSave(page)
   await expect.poll(shown).toEqual(CHARACTERS.filter((c) => c !== 'Roan'))
+  // with a portrait of his own, in his crown
+  await expect(page.locator('fieldset[data-group="King Roan"] legend')).toHaveCSS(
+    'background-image',
+    /face-king-roan\.png/,
+  )
+  expect((await page.request.get('/ui/face-king-roan.png')).headers()['content-type']).toBe('image/png')
 })
 
 test('story progress: named in Metadata, editable with dangerous edits, and put back when they are off', async ({

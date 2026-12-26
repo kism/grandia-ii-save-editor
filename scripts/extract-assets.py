@@ -337,8 +337,17 @@ def save_icon(entry: bytes) -> Image.Image:
 
 
 # Each character's portrait in /WINDOW/F_FACE_G.AFS: (entry, PVRT chunk). The entries are party lineups, two faces
-# per member; entry 0 is from before Tio joins (Ryudo again in her slot, 8), so hers comes from entry 3
-FACES = {'ryudo': (0, 0), 'elena': (0, 2), 'millenia': (0, 4), 'roan': (0, 6), 'tio': (3, 8), 'mareg': (0, 10)}
+# per member; entry 0 is from before Tio joins (Ryudo again in her slot, 8), so hers comes from entry 3, and King Roan's,
+# in Roan's slot once he's back, from entry 16
+FACES = {
+    'ryudo': (0, 0),
+    'elena': (0, 2),
+    'millenia': (0, 4),
+    'roan': (0, 6),
+    'tio': (3, 8),
+    'mareg': (0, 10),
+    'king-roan': (16, 6),
+}
 
 
 ITEM_TABLE = 7  # /WINDOW/XLS_DATA.AFS entry holding the item table
