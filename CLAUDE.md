@@ -228,7 +228,7 @@ questions about the data, and things to try in game, are in TODO.md.
 
 ### Look: `src/style.css`, `src/bitmapText.ts`, `src/boring.css`
 
-- `reference/` holds Flycast screenshots of the game's menus (640x480 core frames, LFS). `scripts/compare-shots.ts`
+- `reference/` holds Flycast screenshots of the game's menus and its six world maps (640x480 core frames, LFS). `scripts/compare-shots.ts`
   puts a crop of one beside the editor's counterpart at the same scale, each lifted off its background by the two-shot
   rule (the game's from a set of frames over the moving scene, dropping any brightened by RetroArch's screenshot flash, and specks under
   `SPECK` pixels;

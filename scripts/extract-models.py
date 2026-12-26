@@ -39,7 +39,9 @@ VERTEX = np.dtype([('at', '<i2', 4), ('shade', 'u1', 4), ('uv', '<i2', 2)])
 # The world maps: pictures with no model, so each is a flat one here. Its name from its banner, and the places the game's
 # list has on it (slot 5 and the names after it in its script), where they're drawn on the 640 x 480 picture, by eye. Which
 # drawing is which comes from where the game writes the names: a table of 8 (x, y) for each map, at 0x25A170 in
-# grandia2.exe. Of a place it enters at either end, by the way you came, this has the first
+# grandia2.exe. reference/ has a screenshot of each (world-map-<room>): the names are where that table says, but for
+# 1040's two, on the wrong drawings, in a save edited to get there. Of a place it enters at either end, by the way you
+# came, this has the first
 WORLD_SIZE, WORLD_UNIT = (640, 480), 4  # units to a pixel
 EAST = {'5800': (165, 312), '6000': (328, 250), '5440': (245, 312), 'A000': (500, 305)}
 WORLD = {
