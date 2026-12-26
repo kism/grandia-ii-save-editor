@@ -10,13 +10,6 @@ const allowDangerous = async (page: Page) => {
   await page.getByLabel(/Allow dangerous edits/).check()
   await page.getByRole('dialog', { name: 'Dangerous edits' }).getByRole('button', { name: 'OK', exact: true }).click()
 }
-const allowDangerousFr = async (page: Page) => {
-  await page.getByLabel('Autoriser les modifications risquées').check()
-  await page
-    .getByRole('dialog', { name: 'Modifications risquées' })
-    .getByRole('button', { name: 'OK', exact: true })
-    .click()
-}
 // and then unticking "Game rules" lifts the game's limits
 const liftRules = async (page: Page) => {
   await allowDangerous(page)
@@ -339,8 +332,7 @@ test("the Language menu: the game's own names in French and Japanese, remembered
   await expect(page.getByRole('spinbutton', { name: 'Or', exact: true })).toBeVisible()
   // Item, area and room names from the PC version's French text
   await expect(page.getByLabel('Élixir miracul.')).toBeVisible()
-  await allowDangerousFr(page)
-  await expect(page.getByText('Zone (VILLAGE DE CARBO)')).toBeVisible()
+  await expect(page.locator('#location')).toHaveText('AUBERGE DE CARBO, VILLAGE DE CARBO')
   // Accented letters are the game font's, drawn on the canvas like the rest
   expect(await page.evaluate(() => document.fonts.check('24px Grandia', 'Élixir'))).toBe(true)
 
@@ -947,7 +939,6 @@ test('story progress: named in Metadata, editable with dangerous edits, and put 
   await rows.filter({ visible: true }).first().click()
   await expect(dialog).toBeHidden()
   await expect(story).toHaveText('Elena joined the party at CARBO VILLAGE (3200)')
-  await expect(page.locator('#story-current')).toHaveText('Elena joined the party at CARBO VILLAGE (3200)')
   // It is set in the village and in the inn, where the fixture already is: no offer to move
   const move = page.getByRole('dialog', { name: 'Move there too?' })
   await expect(move).toBeHidden()
@@ -958,7 +949,8 @@ test('story progress: named in Metadata, editable with dangerous edits, and put 
   }
   // Big endian
   expect([...(await download()).subarray(0xebc, 0xebe)]).toEqual([0x32, 0x00])
-  const room = page.locator('fieldset[data-group="Location"]').getByLabel(/^Room/)
+  const room = page.locator('#location')
+  await expect(room).toHaveText('CARBO INN, Carbo Village')
   // Elsewhere, picking a point offers its rooms; one moves the save there
   await page.getByRole('button', { name: 'Search story' }).click()
   await page.getByPlaceholder(/Search by event/).fill('(9A4C)')
@@ -969,43 +961,36 @@ test('story progress: named in Metadata, editable with dangerous edits, and put 
     .first()
     .click()
   await expect(move).toBeHidden()
-  await expect(room).not.toHaveValue(String(0x10))
+  await expect(room).not.toHaveText('CARBO INN, Carbo Village')
   // Off: back as loaded
   await page.getByLabel(/Allow dangerous edits/).uncheck()
   await expect(story).toHaveText(/\(9A4C\)$/)
+  await expect(room).toHaveText('CARBO INN, Carbo Village')
   expect([...(await download()).subarray(0xebc, 0xebe)]).toEqual([0x9a, 0x4c])
 })
 
-test('location is hidden behind a warning, named, and checked against the rooms on the disc', async ({ page }) => {
+test('location is named in Metadata, and moved with dangerous edits', async ({ page }) => {
   await openSave(page)
-  const location = page.locator('fieldset[data-group="Location"]')
-  await expect(location).toBeHidden()
-  await allowDangerous(page)
-  await expect(location).toBeVisible()
-  const area = location.getByLabel(/^Area/)
-  const room = location.getByLabel(/^Room/)
-  await expect(location.getByText('Area (Carbo Village)')).toBeVisible()
-  await expect(location.getByText('Room (CARBO INN)')).toBeVisible()
-  const name = page.getByLabel('Save Point Name')
-  await area.fill(String(0xa4))
-  await expect(location.getByText('Area (New Valmar)')).toBeVisible()
-  // No such room in New Valmar
-  await room.fill(String(0x11))
-  expect(await room.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false)
-  // The player position (floats) is there too, and goes back with the rest
+  const location = page.locator('fieldset[data-group="Metadata"]')
+  const place = location.locator('#location')
+  await expect(place).toHaveText('CARBO INN, Carbo Village')
+  const search = location.getByRole('button', { name: 'Search locations' })
   const x = location.getByLabel('X', { exact: true })
+  await expect(search).toBeHidden()
+  await expect(x).toBeHidden()
+  await allowDangerous(page)
+  await expect(search).toBeVisible()
+  const name = page.getByLabel('Save Point Name')
+  // The player position (floats) is there too, and goes back as loaded when it's unticked
   await x.fill('-12.5')
   expect(await x.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
-  // Unticked with a bad room: hidden all the same, and back as the save had it
   await page.getByLabel(/Allow dangerous edits/).uncheck()
-  await expect(location).toBeHidden()
+  await expect(search).toBeHidden()
+  await expect(x).toBeHidden()
   await allowDangerous(page)
-  await expect(area).toHaveValue(String(0x20))
-  await expect(room).toHaveValue(String(0x10))
-  await expect(name).toHaveValue('CARBO INN')
   await expect(x).toHaveValue('0')
   await expect(page.getByRole('button', { name: 'Download edited save' })).not.toHaveClass(/changed/)
-  // "Search locations" opens a centred box: every room, filtered by every word typed; picking one sets Area and Room,
+  // "Search locations" opens a centred box: every room, filtered by every word typed; picking one moves there,
   // and the name follows
   await location.getByRole('button', { name: 'Search locations' }).click()
   const dialog = page.getByRole('dialog', { name: 'Search locations' })
@@ -1030,23 +1015,18 @@ test('location is hidden behind a warning, named, and checked against the rooms 
   await expect(rows.filter({ visible: true })).toHaveCount(1)
   await rows.filter({ visible: true }).click()
   await expect(dialog).toBeHidden()
-  await expect(area).toHaveValue(String(0x20))
-  await expect(room).toHaveValue(String(0x30))
+  await expect(place).toHaveText('CARBO, CHURCH OF GRANAS, Carbo Village')
   await expect(name).toHaveValue('CARBO, CHURCH OF GRANAS')
   // Enter picks the first match; Esc closes without picking
   await location.getByRole('button', { name: 'Search locations' }).click()
   await page.getByPlaceholder(/Search by name/).fill('0xA4 0xF4')
   await page.keyboard.press('Enter')
-  await expect(room).toHaveValue(String(0xf4))
+  await expect(place).toHaveText('NEW VALMAR, ROOM OF CHAOS')
   await location.getByRole('button', { name: 'Search locations' }).click()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
-  await expect(room).toHaveValue(String(0xf4))
-  await area.fill(String(0xa4))
-  await room.fill(String(0xf4))
-  expect(await room.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
+  await expect(place).toHaveText('NEW VALMAR, ROOM OF CHAOS')
   // The save point name follows the room, as the game would have written it
-  await expect(location.getByText('Room (NEW VALMAR, ROOM OF CHAOS)')).toBeVisible()
   await expect(name).toHaveValue('NEW VALMAR, ROOM OF CHAOS')
   await expect(x).toHaveValue('-2600')
   const event = page.waitForEvent('download')
@@ -1422,7 +1402,6 @@ test('View location shows the room in 3D, with the player and what has been coll
     v.setUint8(0xeb8, 0)
     v.setUint8(0x100a, 0x10)
   })
-  await allowDangerous(page)
   const asked: string[] = []
   page.on('request', (r) => asked.push(r.url()))
   await page.getByRole('button', { name: 'View location' }).click()
@@ -1444,10 +1423,10 @@ test('View location shows the room in 3D, with the player and what has been coll
   await expect(room.locator('#status')).toBeEmpty()
   await room.locator('#view').press('Escape')
   await expect(dialog).toBeHidden()
-  const number = page.getByLabel(/^Room \(/)
-  await number.fill('255')
-  await expect(page.getByRole('button', { name: 'View location' })).toBeDisabled()
-  await number.fill('16')
+  await allowDangerous(page)
+  await page.getByRole('button', { name: 'Search locations' }).click()
+  await page.getByPlaceholder(/Search by name/).fill('0x2C:0x10')
+  await page.keyboard.press('Enter')
   await page.getByRole('button', { name: 'View location' }).click()
   await expect(room.locator('#name')).toHaveText('INOR MOUNTAINS 2')
   await dialog.getByRole('button', { name: 'Close' }).click()
@@ -1456,7 +1435,6 @@ test('View location shows the room in 3D, with the player and what has been coll
   // In the editor's language
   await page.goto('/?lang=fr')
   await openSave(page)
-  await allowDangerousFr(page)
   await page.getByRole('button', { name: 'Voir le lieu' }).click()
   await expect(room.locator('#marks .label.you')).toHaveText('Vous êtes ici')
   await expect(room.getByRole('button', { name: 'Réinitialiser' })).toBeVisible()

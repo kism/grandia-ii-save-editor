@@ -256,14 +256,15 @@ fieldset label {
   padding: 0 0.25em;
 }
 
+/* "Location" and "Story" keep their width; what's beside them wraps */
+fieldset label:has(> output) > :first-child {
+  flex: none;
+}
+
 /* A row with a text box (the save point name, X, Y and Z), or an egg's Magic or a book's Skills, is that one's height: a
    little apart, so they don't touch */
 fieldset label:has(> :is(input, .row-open)) {
   margin-block: 2px;
-}
-
-#story-row {
-  margin: 0.25em 0 0.5em;
 }
 
 /* The dangerous edits popup's last line (index.html) */
@@ -1342,6 +1343,16 @@ dialog.picker * {
   margin-top: 0.5em;
 }
 
+/* Metadata's four, packed: two to a row where they fit */
+[data-group="Metadata"] .button-row {
+  gap: 4px;
+}
+
+[data-group="Metadata"] .button-row button {
+  padding: 1px 3px;
+  line-height: 28px;
+}
+
 .button-row .equip-open,
 .button-row .picker-open {
   flex: 1 1 auto;
@@ -1612,6 +1623,7 @@ html[data-keys] #slots-list .spin input:focus {
   }
 
   fieldset label,
+  [data-group="Metadata"] .button-row button,
   .slot-row,
   .options .option {
     min-height: 40px;
@@ -1677,11 +1689,6 @@ html[data-keys] #slots-list .spin input:focus {
   /* Long words, and no spaces to break at. Not in English, where it breaks words that would fit */
   :not(:lang(en)) > fieldset label {
     overflow-wrap: anywhere;
-  }
-
-  /* "Story" keeps its width; the event beside it wraps */
-  fieldset label:has(> output) > :first-child {
-    flex: none;
   }
 
   .stat {

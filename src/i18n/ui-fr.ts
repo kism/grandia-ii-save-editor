@@ -46,10 +46,8 @@ const fr: Record<string, string> = {
   Metadata: 'Sauvegarde',
   'Save Point Name': 'Nom du point de sauvegarde',
   Story: 'Histoire',
-  'Story:': 'Histoire :',
   'The story is one counter that only goes up. Change it under Allow dangerous edits':
     "L'histoire est un compteur qui ne fait que monter. Changez-la sous Autoriser les modifications risquées",
-  'Location and Story': 'Lieu et histoire',
   'Search locations': 'Chercher un lieu',
   'Search by name, area or number': 'Chercher par nom, zone ou numéro',
   'Search story': "Chercher dans l'histoire",
@@ -61,8 +59,8 @@ const fr: Record<string, string> = {
   'Dangerous edits': 'Modifications risquées',
   "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.":
     'Décocher Règles du jeu lève les limites du jeu : des valeurs au-delà de ce que le jeu permet peuvent le planter ou le dérégler.',
-  "The Location and Story window changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
-    "La fenêtre Lieu et histoire change l'endroit où la sauvegarde reprend. Une salle avec un point de sauvegarde vous y place. Les autres vous placent à une entrée tirée des cartes du jeu, ce qui est moins testé. Quelques-unes n'ont ni l'un ni l'autre, et X, Y, Z (Y est la hauteur) restent tels quels.",
+  "Search locations changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
+    "Chercher un lieu change l'endroit où la sauvegarde reprend. Une salle avec un point de sauvegarde vous y place. Les autres vous placent à une entrée tirée des cartes du jeu, ce qui est moins testé. Quelques-unes n'ont ni l'un ni l'autre, et X, Y, Z (Y est la hauteur) restent tels quels.",
   'Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special moves the game opens for upgrading after a boss stay locked.':
     "Histoire déplace l'intrigue à n'importe quel point fixé par le jeu, sans ce que donnent les scènes et les boss entre-temps : les actions spéciales que le jeu ouvre à l'amélioration après un boss restent verrouillées.",
   'A bad spot or story point can leave you stuck: keep a copy of the original save.':
@@ -173,10 +171,6 @@ const fr: Record<string, string> = {
   '{room}, {kind}': '{room}, {kind}',
   'save point': 'point de sauvegarde',
   entrance: 'entrée',
-  'Area ({name})': 'Zone ({name})',
-  unnamed: 'sans nom',
-  'Room ({name})': 'Salle ({name})',
-  'no name': 'sans nom',
   'The game has no such room in this area': "Le jeu n'a pas cette salle dans cette zone",
   'Unknown item {record}': 'Objet inconnu {record}',
   '{slot}: {item}': '{slot} : {item}',

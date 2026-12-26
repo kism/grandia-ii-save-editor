@@ -55,7 +55,7 @@ export const loaded = FIELDS.map(() => signal(''))
 export const name = signal('')
 export const loadedName = signal('')
 
-// "Allow dangerous edits" shows the Location and Story window and frees "Game rules", which is ticked and locked while
+// "Allow dangerous edits" allows moving the player and the story and frees "Game rules", which is ticked and locked while
 // it's off. Game rules ticked: the game's limits apply
 export const dangerous = signal(false)
 export const gameRules = signal(true)
@@ -69,8 +69,9 @@ const set = (i: number, value: number) => {
   values[i].value = Number.isFinite(value) ? String(value) : ''
 }
 
-// A field's window. Egg magic and book skills have none of their own: each egg's and book's row opens them
-const WINDOW: Record<string, string> = { 'Mana Egg Magic': 'Eggs', 'Skill Books': 'Books' }
+// A field's window. Egg magic and book skills have none of their own: each egg's and book's row opens them. Nor do
+// location and story, which are part of Metadata
+const WINDOW: Record<string, string> = { 'Mana Egg Magic': 'Eggs', 'Skill Books': 'Books', Location: 'Metadata' }
 export const windowOf = (f: Field) => WINDOW[f.group] ?? f.group
 
 // Characters met by the story as loaded
@@ -225,10 +226,10 @@ settle.push(() => {
 export const rowShows = (i: number) => {
   const f = FIELDS[i]
   if (f.slot || f.picker) return misfits.value.has(i)
+  if (POSITION.includes(i)) return dangerous.value || misfits.value.has(i)
   return !f.extra || showEverything.value || misfits.value.has(i)
 }
 export const windowShows = (group: string) => {
-  if (group === 'Location') return dangerous.value
   if (!CHARACTERS.includes(group) || party.value.includes(group)) return true
   if (showEverything.value && (!hideSpoilers.value || met.value.includes(group))) return true
   return FIELDS.some((f, i) => f.group === group && misfits.value.has(i))
@@ -304,7 +305,9 @@ export const recover = (c: string) =>
   })
 
 // Back as loaded: a field as if typed, or a window (the save point's name is Metadata's), or everything
-export const resetField = (i: number) => edit(i, loaded[i].value)
+// Area and room go together, as one without the other may be no room at all
+export const resetField = (i: number) =>
+  i === AREA || i === ROOM ? moveTo(Number(loaded[AREA].value), Number(loaded[ROOM].value)) : edit(i, loaded[i].value)
 export const reset = (group?: string) =>
   act(() => {
     FIELDS.forEach((f, i) => {
@@ -319,7 +322,7 @@ export const setGameRules = (on: boolean) =>
     gameRules.value = on
     for (const s of settle) s()
   })
-// Unticking puts location and story back as loaded, so the hidden window can't hold a change, and the rules back on
+// Unticking puts location and story back as loaded, so what's hidden can't hold a change, and the rules back on
 export const setDangerous = (on: boolean) =>
   batch(() => {
     dangerous.value = on

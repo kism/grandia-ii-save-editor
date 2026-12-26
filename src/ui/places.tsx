@@ -6,12 +6,12 @@ import { AREAS, hex, ROOMS, roomExists, roomName, roomPosition, STORY, storyPoin
 import { language, t } from '../strings'
 import { Markup, Picker, SearchList } from './picker'
 
-const AREA = index('Location', 'Area')
-const ROOM = index('Location', 'Room')
+export const AREA = index('Location', 'Area')
+export const ROOM = index('Location', 'Room')
 export const STORY_FIELD = index('Location', 'Story')
 
 // A room's name, with its area's when the name doesn't already say it ("CARBO INN, Carbo Village")
-const placeName = (a: number, r: number) => {
+export const placeName = (a: number, r: number) => {
   const room = roomName(a, r)
   const name = room && t(room)
   const area = AREAS[a] && t(AREAS[a])
@@ -121,6 +121,7 @@ export const ViewButton = () => (
   <button
     type="button"
     id="location-view"
+    class="picker-open"
     disabled={!roomExists(num(AREA), num(ROOM))}
     onClick={() => {
       viewOpen.value = true

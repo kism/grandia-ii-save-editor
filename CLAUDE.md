@@ -136,12 +136,12 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   have none; it skips equipment, equipped skills and empty ability slots. A character's window also has "Recover" (only
   while HP, MP or SP is below full): each to its stored max plus equipped Life Up, Magic Power or Special Power
   (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
-- "View location" (Location and Story; `ViewWindow` in `ui/places.tsx`) shows the room as edited in 3D, with where the
+- "View location" (Metadata; `ViewWindow` in `ui/places.tsx`) shows the room as edited in 3D, with where the
   player is and the items collected (as loaded) struck through. It is `/maps` in a frame, in the editor's language and without its list
   (`viewer.ts` `host`), which reads the save's part off the frame's `data-` attributes, so nothing of it is in an address.
-- "Allow dangerous edits" (`#dangerous`, off by default) shows the Location and Story window (area, room, X/Y/Z,
-  story) and unlocks "Game rules" (`#game-rules`). Unticking it puts those six back as loaded, so the hidden window
-  can't hold a change, and ticks and locks Game rules again.
+- "Allow dangerous edits" (`#dangerous`, off by default) adds Search locations, Search story and X/Y/Z to Metadata, which always
+  names the location and story, and unlocks "Game rules" (`#game-rules`). Area and room are only ever set together, by
+  `moveTo`. Unticking it puts all six back as loaded, so what's hidden can't hold a change, and ticks and locks Game rules again.
 - "Game rules" ticked means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again). Books
   and eggs 1, level 99, HP 9999, stats 999, skill slots 6, gold 9,999,999, coins 99,999, item counts 99 always (more crashes the game when selling).
   A field whose limit is 1 becomes a checkbox over its hidden number input; an egg a met character has equipped (`eggHeld`; not

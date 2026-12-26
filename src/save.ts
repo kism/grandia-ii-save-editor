@@ -35,7 +35,7 @@ export type Field = {
   frames?: true
   extra?: true
   slot?: number
-  picker?: 'moves' | 'magic' | 'skills' | 'equipped' | 'story'
+  picker?: 'moves' | 'magic' | 'skills' | 'equipped' | 'story' | 'location'
   bigEndian?: true
 }
 
@@ -328,10 +328,10 @@ export const FIELDS: Field[] = [
   u32('Currency', 'Gold', 0x2c0, 9_999_999),
   { ...u32('Metadata', 'Play Time', 0x290), frames: true },
   { group: 'Metadata', name: 'Hard Mode', offset: 0x2b6, type: 'u8', max: 1 },
-  // Story progress (big endian), set through ui/places.tsx's list of the story points the scripts set
+  // Story progress (big endian) and the room, set through ui/places.tsx's lists: the points the scripts set, the disc's rooms
   { group: 'Location', name: 'Story', offset: 0xebc, type: 'u16', max: 0xffff, bigEndian: true, picker: 'story' },
-  { group: 'Location', name: 'Area', offset: 0xeb9, type: 'u8', max: 0xff },
-  { group: 'Location', name: 'Room', offset: 0xeb8, type: 'u8', max: 0xff },
+  { group: 'Location', name: 'Area', offset: 0xeb9, type: 'u8', max: 0xff, picker: 'location' },
+  { group: 'Location', name: 'Room', offset: 0xeb8, type: 'u8', max: 0xff, picker: 'location' },
   // Where the player stood when saving (Y is height); not moved with the room, which is what can leave you stuck.
   // ponytail: the range is a guess wide enough for every map seen (-2629 to 641)
   ...['X', 'Y', 'Z'].map(
