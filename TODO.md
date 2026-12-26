@@ -2,17 +2,7 @@
 
 ## Kieran
 
-on /saves use the party icons like in the popup
-
-- maps, 3d map viewer
-  - rename 'Rooms' to a + or - symbol, from the game symbols/font, make it in the one box
-  - use something to prevent items from hiding each other, maybe lines connecting to the text box
-
-align the top links that navigate to the left
-
-are there any libraries that can help reduce line count for this repo?
-
-Only show party members that are in the party, the 'show all items' toggle will hide them. rename it
+- Perpetually update the important save list
 
 ## Check in the game
 
