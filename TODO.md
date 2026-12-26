@@ -203,8 +203,8 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 - [x] `?css=boring` no longer paints the game theme for a moment first (`index.html` hides the page until `main.ts` swaps sheets).
 
 - [x] Maps of every room at /maps, from the PC version's models (`scripts/extract-maps.py`).
-- [x] A 3D viewer of every room at /3d (`scripts/extract-models.py`, `src/viewer.ts`).
-- [ ] /3d: each room's own light and fog (map script slot 25, not worked out; one light for all now), moving parts (the
+- [x] A 3D viewer of every room at /maps (`scripts/extract-models.py`, `src/viewer.ts`).
+- [ ] /maps: each room's own light and fog (map script slot 25, not worked out; one light for all now), moving parts (the
       `.mnj`'s NMDM), flowing water, and what a room's script hides (all of it shows at once: Carbo's lightning).
 - [ ] Maps, more: 6C10's floor has a stand-in texture (its own isn't in the files), 7000 has black patches not looked
       into, floors over one another are drawn as one. Walk a town and a dungeon in the game with
