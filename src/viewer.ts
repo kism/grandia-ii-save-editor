@@ -18,6 +18,7 @@ import { type Box, type Name, nearest, placeNames, spotsFor } from './labels.ts'
 import models from './room-models.json' with { type: 'json' }
 import { roomView } from './room-view.ts'
 import { itemByRecord, roomName } from './save.ts'
+import './tooltip.ts'
 
 type Room = {
   name?: string // the world maps', where the game just has WORLD MAP
@@ -82,15 +83,24 @@ const mark = (kind: string, at: number[], lines: string[], to?: string) => {
   return { at: at as Vec, dot, label, line, w, h, spots: spotsFor(w, h) }
 }
 
+// What the game says of each item, by name if there's more than one
+const describe = (items: number[]) =>
+  [...new Set(items)]
+    .map(itemByRecord)
+    .map((item, _, { length }) => (length > 1 ? `${item?.name}: ${item?.description}` : (item?.description ?? '')))
+    .join('\n')
+
 const markRoom = ({ exits, pickups, save }: Room) => {
   leads.replaceChildren()
   marks.replaceChildren(leads)
   marked = [
     ...exits.map(({ to, at }) => mark('exit', at, [`To ${nameInGame(to)}`], ROOMS[to] && to)),
     ...(save ? [mark('save', save, ['Save point'])] : []),
-    ...pickups.map(({ at, items = [], gold }) =>
-      mark('pickup', at, gold ? [`${gold} Gold`] : items.map((n) => itemByRecord(n)?.name ?? `Item ${n}`)),
-    ),
+    ...pickups.map(({ at, items = [], gold }) => {
+      const it = mark('pickup', at, gold ? [`${gold} Gold`] : items.map((n) => itemByRecord(n)?.name ?? `Item ${n}`))
+      if (items.length) it.label.title = describe(items)
+      return it
+    }),
   ]
 }
 

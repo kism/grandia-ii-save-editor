@@ -3,6 +3,7 @@
 ## Kieran
 
 - Perpetually update the important save list
+- Make the navigation buttons on the map viewer match the other pages
 
 ## Check in the game
 

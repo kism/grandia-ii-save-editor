@@ -115,6 +115,12 @@ body:has(#rooms-body:not([hidden])) #stage {
   pointer-events: auto;
 }
 
+/* Items, whose tooltip is the game's description (tooltip.ts moves the title off while it shows) */
+#marks .label:is([title], [aria-describedby]) {
+  pointer-events: auto;
+  cursor: help;
+}
+
 .viewer a[href] {
   color: var(--gold);
 }

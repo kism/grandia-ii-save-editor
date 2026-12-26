@@ -62,9 +62,9 @@ addEventListener('focusin', (e) => {
 addEventListener('focusout', (e) => {
   if (owner?.contains(e.target as Node)) hide()
 })
-// Clicking, typing (a list rebuilt under the mouse) or scrolling would leave it pointing at the wrong thing. A scroll
+// Clicking, typing (a list rebuilt under the mouse), scrolling or zooming a map (viewer.ts) would leave it pointing at the wrong thing. A scroll
 // only hides one already showing: its event lands a frame late, after the hover that a scroll into view brought
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, hide, true)
+for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, hide, true)
 addEventListener(
   'scroll',
   () => {

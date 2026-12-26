@@ -1511,6 +1511,21 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await marks.getByRole('link', { name: 'To GARMIA TOWER' }).click()
   await expect(page.locator('#name')).toHaveText('GARMIA TOWER')
 
+  // An item's name has the game's description of it; a chest of several says which is which. Zooming puts it away
+  await page.goto('/maps#D030')
+  const tip = page.locator('#tooltip')
+  const chest = marks.locator('.pickup', { hasText: 'Hand Grenade' })
+  await chest.hover()
+  await expect(tip).toHaveText(
+    "Wound Salve: Restores 400 HP\nHand Grenade: Power: 300\nYomi's Elixir: Revives a fallen character",
+  )
+  await expect(tip).toBeVisible()
+  await page.mouse.wheel(0, 50)
+  await expect(tip).toBeHidden()
+  await marks.locator('.pickup', { hasText: 'Blizzard Charm' }).hover()
+  await expect(tip).toHaveText('Level 5 blizzard resistance')
+  await expect(tip).toBeVisible()
+
   await page.getByRole('searchbox').fill('durham depths')
   await expect(page.locator('#rooms-list a:visible')).toHaveText(['DURHAM CAVE DEPTHS'])
   await page.getByRole('searchbox').fill('nowhere')

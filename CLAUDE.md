@@ -180,7 +180,7 @@ page (fly camera, but the flat world maps slide and zoom as a web map; marks, li
 `src/camera.ts` the camera, both with no DOM so Vitest covers them. No library. The address is the room and the view,
 `#2000;x,y,z,turn,tilt`. It draws only when something changes. `src/labels.ts` places the names each frame (no
 DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere
-much nearer is free, and left out if there's no room. `boring` doesn't apply to it.
+much nearer is free, and left out if there's no room. An item's name has its description as a tooltip (`tooltip.ts`). `boring` doesn't apply to it.
 
 `scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`:
 `public/room-models/*.glb.gz` (LFS, unzipped in the browser; plain glTF, so Blender opens them) and
