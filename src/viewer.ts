@@ -1,18 +1,34 @@
 // The /maps page (maps.html): fly through a room's model. The list of rooms is in the page already (scripts/viewer-page.ts),
 // and the address says which one and from where, so any view can be linked to
-import { axes, type Camera, fromHash, look, matrix, move, overview, project, toHash, type Vec } from './camera.ts'
+import {
+  axes,
+  type Camera,
+  fromHash,
+  look,
+  matrix,
+  move,
+  overview,
+  project,
+  slide,
+  toHash,
+  type Vec,
+} from './camera.ts'
 import { parseGlb, unzip } from './glb.ts'
 import { type Box, type Name, nearest, placeNames, spotsFor } from './labels.ts'
+import type { Progress } from './pickups.ts'
 import models from './room-models.json' with { type: 'json' }
 import { roomView } from './room-view.ts'
 import { itemByRecord, roomName } from './save.ts'
+import { loadLanguage, t, translatePage } from './strings.ts'
+import './tooltip.ts'
 
 type Room = {
+  name?: string // the world maps', where the game just has WORLD MAP
   model: string // whose file: some rooms are another's twin
   size: number
-  view: number[]
+  view: number[] // what to look at first: its middle, how far it reaches, and the tilt if not the usual
   exits: { to: string; at: number[] }[]
-  pickups: { at: number[]; items?: number[]; gold?: number }[]
+  pickups: { at: number[]; bit: number; items?: number[]; gold?: number }[]
   save?: number[]
 }
 const ROOMS = models as Record<string, Room>
@@ -20,18 +36,46 @@ const START = '2000'
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = byId<HTMLCanvasElement>('view')
+
+// The editor's View location window (ui/places.tsx) is this page in a frame, in the editor's language, without the list of
+// rooms. What it shows of the save it reads off the frame's element: an address would go to the server
+const host = window.frameElement as HTMLElement | null
+if (host) {
+  await loadLanguage()
+  translatePage()
+  const { look } = host.ownerDocument.documentElement.dataset
+  if (look && look !== 'boring') document.documentElement.dataset.look = look
+  byId('rooms-body').hidden = true
+}
+// The save to show the items collected of: the frame's, or on the page itself the last one opened in the editor (files.ts),
+// while its box is ticked
+const showPickups = byId<HTMLInputElement>('show-pickups')
+let save: Progress | null = null
+// A bit for each pickup, from the high one down
+const taken = (bit: number) => !!save && (save.collected[bit >> 3] & (0x80 >> (bit & 7))) !== 0
+
 const marks = byId('marks')
 const status = byId('status')
-const nameOf = (key: string) => roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key
+const nameInGame = (key: string) =>
+  t(roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key)
+const nameOf = (key: string) => t(ROOMS[key]?.name ?? nameInGame(key))
 const links = [...document.querySelectorAll<HTMLAnchorElement>('#rooms-list a')]
 
 const view = roomView(canvas)
-if (!view) status.textContent = 'This browser has no WebGL 2, which the maps need.'
+if (!view) status.textContent = t('This browser has no WebGL 2, which the maps need.')
 
 let room = ''
 let camera: Camera = overview([0, 0, 0], 1000)
-let file: Uint8Array<ArrayBuffer> | undefined
 let loading: AbortController | undefined
+
+// The world maps are flat pictures (the only rooms with names of their own), so they're moved as a web map is, never turned
+const flat = () => !!ROOMS[room]?.name
+const slideBy = (drag: number[], zoom?: number, about?: number[]) =>
+  slide(camera, ROOMS[room].view[3], Math.min(canvas.clientWidth, canvas.clientHeight), drag, zoom, about)
+const fromMiddle = (x: number, y: number) => {
+  const { left, top, width, height } = canvas.getBoundingClientRect()
+  return [x - left - width / 2, y - top - height / 2]
+}
 
 // ---- What's marked in the room
 
@@ -41,7 +85,7 @@ let marked: Mark[] = []
 const leads = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
 
 const mark = (kind: string, at: number[], lines: string[], to?: string) => {
-  const label = document.createElement(to ? 'a' : 'span')
+  const label = document.createElement(to ? 'a' : kind.endsWith('taken') ? 's' : 'span')
   if (label instanceof HTMLAnchorElement) label.href = `#${to}`
   label.className = `label ${kind}`
   label.textContent = lines.join('\n')
@@ -59,15 +103,32 @@ const mark = (kind: string, at: number[], lines: string[], to?: string) => {
   return { at: at as Vec, dot, label, line, w, h, spots: spotsFor(w, h) }
 }
 
-const markRoom = ({ exits, pickups, save }: Room) => {
+// What the game says of each item, by name if there's more than one
+const describe = (items: number[]) =>
+  [...new Set(items)]
+    .map(itemByRecord)
+    .map((item, _, { length }) => {
+      const [name, says] = [t(item?.name ?? ''), t(item?.description ?? '')]
+      return length > 1 ? `${name}: ${says}` : says
+    })
+    .join('\n')
+
+const markRoom = ({ exits, pickups, save: point }: Room) => {
   leads.replaceChildren()
   marks.replaceChildren(leads)
   marked = [
-    ...exits.map(({ to, at }) => mark('exit', at, [`To ${nameOf(to)}`], ROOMS[to] && to)),
-    ...(save ? [mark('save', save, ['Save point'])] : []),
-    ...pickups.map(({ at, items = [], gold }) =>
-      mark('pickup', at, gold ? [`${gold} Gold`] : items.map((n) => itemByRecord(n)?.name ?? `Item ${n}`)),
-    ),
+    ...exits.map(({ to, at }) => mark('exit', at, [t('To {place}', { place: nameInGame(to) })], ROOMS[to] && to)),
+    ...(point ? [mark('save', point, [t('Save point')])] : []),
+    ...(save?.room === room && save.at.every(Number.isFinite) ? [mark('you', save.at, [t('You are here')])] : []),
+    ...pickups.map(({ at, bit, items = [], gold }) => {
+      const it = mark(
+        taken(bit) ? 'pickup taken' : 'pickup',
+        at,
+        gold ? [t('{n} Gold', { n: gold })] : items.map((n) => t(itemByRecord(n)?.name ?? `Item ${n}`)),
+      )
+      if (items.length) it.label.title = describe(items)
+      return it
+    }),
   ]
 }
 
@@ -144,11 +205,16 @@ const speed = () => Math.min(Math.max((ROOMS[room]?.view[3] ?? 1000) * 0.6, 300)
 function frame(now: number) {
   due = false
   const seconds = before ? Math.min((now - before) / 1000, 0.1) : 1 / 60
-  const step = speed() * seconds * (held.has('ShiftLeft') || held.has('ShiftRight') ? 4 : 1)
+  const faster = held.has('ShiftLeft') || held.has('ShiftRight') ? 4 : 1
+  const step = speed() * seconds * faster
   let going = false
   for (const code of held) {
-    if (MOVES[code]) move(camera, ...(MOVES[code].map((n) => n * step) as Vec))
-    if (TURNS[code]) look(camera, TURNS[code][0] * seconds * 1.5, TURNS[code][1] * seconds * 1.5)
+    if (flat()) {
+      const [right, higher, up] = MOVES[code] ?? [TURNS[code]?.[0] ?? 0, 0, TURNS[code]?.[1] ?? 0]
+      const pixels = 600 * seconds * faster
+      slideBy([-right * pixels, up * pixels], Math.exp(higher * seconds * faster))
+    } else if (MOVES[code]) move(camera, ...(MOVES[code].map((n) => n * step) as Vec))
+    else if (TURNS[code]) look(camera, TURNS[code][0] * seconds * 1.5, TURNS[code][1] * seconds * 1.5)
     going ||= !!(MOVES[code] || TURNS[code])
   }
   before = going ? now : 0
@@ -180,51 +246,55 @@ const fetchModel = async ({ model, size }: Room, signal: AbortSignal) => {
     if (done) break
     chunks.push(value)
     got += value.length
-    status.textContent = `Loading ${Math.min(Math.round((got / size) * 100), 99)}%`
+    status.textContent = t('Loading {n}%', { n: Math.min(Math.round((got / size) * 100), 99) })
   }
   return unzip(new Uint8Array(await new Blob(chunks).arrayBuffer()))
 }
 
-const start = ({ view: [x, y, z, reach] }: Room) => overview([x, y, z], reach)
+const start = ({ view: [x, y, z, reach, tilt] }: Room) => overview([x, y, z], reach, tilt)
 
 const go = async () => {
   const { room: asked, camera: place } = fromHash(location.hash)
   const key = ROOMS[asked] ? asked : START
   if (key === room) {
     camera = place ?? start(ROOMS[key])
+    if (flat()) slideBy([0, 0])
     return moved()
   }
   loading?.abort()
   loading = new AbortController()
   const { signal } = loading
   room = key
-  file = undefined
-  const here = ROOMS[key]
-  camera = place ?? start(here)
+  const now = ROOMS[key]
+  camera = place ?? start(now)
+  // An address may have it turned
+  if (flat()) slideBy([0, 0])
+  document.body.toggleAttribute('data-flat', flat())
   byId('name').textContent = nameOf(key)
   document.title = `${nameOf(key)}: Grandia II maps`
   // A twin that isn't in the list is marked as the one that is
   const link =
     links.find((a) => a.hash === `#${key}`) ??
-    links.find((a) => ROOMS[a.hash.slice(1)].model === here.model && a.text === nameOf(key))
+    links.find((a) => ROOMS[a.hash.slice(1)].model === now.model && a.text === nameOf(key))
   for (const a of links) a.toggleAttribute('aria-current', a === link)
   link?.scrollIntoView({ block: 'nearest' })
   if (narrow.matches) showRooms(false)
   if (!view) return
   view.clear()
-  markRoom(here)
-  status.textContent = 'Loading'
+  markRoom(now)
+  status.textContent = t('Loading {n}%', { n: 0 })
   draw()
   try {
-    const got = await fetchModel(here, signal)
+    const got = await fetchModel(now, signal)
     if (!(await view.load(parseGlb(got), () => !signal.aborted))) return
-    file = got
     status.textContent = ''
+    // So the keys fly it at once
+    if (host) canvas.focus({ preventScroll: true })
     moved()
   } catch (e) {
     if (signal.aborted) return
     room = '' // so choosing it again tries again
-    status.textContent = `Couldn't load this room: ${e instanceof Error ? e.message : e}`
+    status.textContent = t("Couldn't load this room: {error}", { error: e instanceof Error ? e.message : String(e) })
   }
 }
 
@@ -262,9 +332,15 @@ stage.addEventListener('pointermove', (e) => {
   const [dx, dy] = [e.clientX - was.x, e.clientY - was.y]
   const pan = speed() / 400
   const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1]
-  if (other) {
-    const apart = Math.hypot(e.clientX - other.x, e.clientY - other.y) - Math.hypot(was.x - other.x, was.y - other.y)
-    move(camera, (-dx * pan) / 2, (dy * pan) / 2, apart * pan * 2)
+  const apart = other && Math.hypot(e.clientX - other.x, e.clientY - other.y)
+  const wasApart = other && Math.hypot(was.x - other.x, was.y - other.y)
+  if (flat()) {
+    // Two fingers zoom about the middle of them, which goes half as far as the one that's moved
+    if (other && apart && wasApart)
+      slideBy([dx / 2, dy / 2], wasApart / apart, fromMiddle((was.x + other.x) / 2, (was.y + other.y) / 2))
+    else slideBy([dx, dy])
+  } else if (apart !== undefined && wasApart !== undefined) {
+    move(camera, (-dx * pan) / 2, (dy * pan) / 2, (apart - wasApart) * pan * 2)
   } else if (e.buttons & 6) move(camera, -dx * pan, dy * pan, 0)
   // A mouse turns your head; a finger holds the scene
   else
@@ -278,7 +354,9 @@ stage.addEventListener(
   (e) => {
     e.preventDefault()
     const pixels = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 30)
-    move(camera, 0, 0, (-pixels * speed()) / 1000)
+    // A pinch on a trackpad comes as a wheel with Ctrl, in smaller steps
+    if (flat()) slideBy([0, 0], Math.exp(pixels * (e.ctrlKey ? 0.01 : 0.002)), fromMiddle(e.clientX, e.clientY))
+    else move(camera, 0, 0, (-pixels * speed()) / 1000)
     moved()
   },
   { passive: false },
@@ -286,6 +364,8 @@ stage.addEventListener(
 
 const typing = (t: EventTarget | null) => t instanceof HTMLInputElement
 window.addEventListener('keydown', (e) => {
+  // A key pressed in a frame doesn't reach the window it's in
+  if (e.key === 'Escape') host?.closest('dialog')?.close()
   if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
   // The arrows scroll the list of rooms while that has the focus
   if (TURNS[e.code] && e.target !== canvas && e.target !== document.body) return
@@ -313,24 +393,39 @@ narrow.addEventListener('change', () => {
   markRoom(ROOMS[room])
   draw()
 })
-byId<HTMLDetailsElement>('controls').open = !narrow.matches
+byId<HTMLDetailsElement>('controls').open = !narrow.matches && !host
 byId('rooms-open').addEventListener('click', () => showRooms(!!byId('rooms-body').hidden))
 byId('show-marks').addEventListener('click', (e) => {
   marks.hidden = !marks.hidden
   ;(e.currentTarget as HTMLElement).ariaPressed = String(!marks.hidden)
 })
+// The save's items in the room and, on the page, how many of each room's in the list
+const showSave = () => {
+  const last: Progress | null = JSON.parse(host?.dataset.save ?? localStorage.getItem('last-save') ?? 'null')
+  byId('pickups').hidden = !last
+  byId('last-save').textContent = last?.name ?? ''
+  save = host || showPickups.checked ? last : null
+  for (const a of links) {
+    const { pickups } = ROOMS[a.hash.slice(1)]
+    if (save && pickups.length) a.dataset.count = `${pickups.filter((p) => taken(p.bit)).length}/${pickups.length}`
+    else delete a.dataset.count
+  }
+  if (!ROOMS[room]) return
+  markRoom(ROOMS[room])
+  draw()
+}
+showPickups.checked = localStorage.getItem('show-pickups') === '1'
+showPickups.addEventListener('change', () => {
+  localStorage.setItem('show-pickups', showPickups.checked ? '1' : '0')
+  showSave()
+})
+// Another opened in the editor in another tab
+if (!host) window.addEventListener('storage', showSave)
+showSave()
 byId('reset').addEventListener('click', () => {
   if (!ROOMS[room]) return
   camera = start(ROOMS[room])
   moved()
-})
-byId('save').addEventListener('click', () => {
-  if (!file) return
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([file], { type: 'model/gltf-binary' }))
-  a.download = `${nameOf(room)}.glb`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
 })
 byId<HTMLInputElement>('find').addEventListener('input', (e) => {
   const words = (e.currentTarget as HTMLInputElement).value.toLowerCase().split(/\s+/)
@@ -358,5 +453,5 @@ const resized = new ResizeObserver(() => {
   draw()
 })
 for (const el of [canvas, byId('rooms'), byId('here')]) resized.observe(el)
-// Names are measured, so once the game's font is there
-document.fonts.load('24px Grandia').finally(go)
+// Names are measured, so once the game's font is there, with its Japanese half if that's the language
+document.fonts.load('24px Grandia', document.documentElement.lang === 'ja' ? 'Aア' : 'A').finally(go)

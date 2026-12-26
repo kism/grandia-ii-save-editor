@@ -108,6 +108,14 @@ it('moves an egg between its slot and the items', () => {
   expect([get('Eggs', 'Holy Egg'), editor.eggHeld(egg)]).toEqual(['1', false])
 })
 
+it('resetting the area or the room puts both back, and the player with them', () => {
+  for (const name of ['Area', 'Room']) {
+    editor.moveTo(0xa4, 0xf4)
+    editor.resetField(at('Location', name))
+    expect([editor.pending.value, editor.name.value], name).toEqual([false, 'CARBO INN'])
+  }
+})
+
 it('moving takes the name and position along, and unticking dangerous edits puts it all back', () => {
   editor.setDangerous(true)
   editor.moveTo(0x20, 0x00)

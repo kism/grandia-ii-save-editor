@@ -7,6 +7,7 @@ const de: Record<string, string> = {
   Language: 'Sprache',
   Look: 'Aussehen',
   Info: 'Info',
+  Editor: 'Editor',
   Saves: 'Spielstände',
   'Example saves': 'Beispiel-Spielstände',
   Maps: 'Karten',
@@ -45,10 +46,8 @@ const de: Record<string, string> = {
   Metadata: 'Spielstand',
   'Save Point Name': 'Name des Speicherpunkts',
   Story: 'Geschichte',
-  'Story:': 'Geschichte:',
   'The story is one counter that only goes up. Change it under Allow dangerous edits':
     'Die Geschichte ist ein Zähler, der nur steigt. Unter Riskante Änderungen erlauben änderbar',
-  'Location and Story': 'Ort und Geschichte',
   'Search locations': 'Orte suchen',
   'Search by name, area or number': 'Nach Name, Gebiet oder Nummer suchen',
   'Search story': 'Geschichte durchsuchen',
@@ -60,8 +59,8 @@ const de: Record<string, string> = {
   'Dangerous edits': 'Riskante Änderungen',
   "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.":
     'Spielregeln abzuwählen hebt die Grenzen des Spiels auf: Werte über dem, was das Spiel erlaubt, können es abstürzen oder sich seltsam verhalten lassen.',
-  "The Location and Story window changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
-    'Das Fenster Ort und Geschichte ändert, wo der Spielstand lädt. Ein Raum mit Speicherpunkt setzt dich darauf. Andere setzen dich an einen Eingang aus den Karten des Spiels, was weniger getestet ist. Einige haben beides nicht, dort bleiben X, Y, Z (Y ist die Höhe) wie sie waren.',
+  "Search locations changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
+    'Orte suchen ändert, wo der Spielstand lädt. Ein Raum mit Speicherpunkt setzt dich darauf. Andere setzen dich an einen Eingang aus den Karten des Spiels, was weniger getestet ist. Einige haben beides nicht, dort bleiben X, Y, Z (Y ist die Höhe) wie sie waren.',
   'Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special moves the game opens for upgrading after a boss stay locked.':
     'Geschichte setzt die Handlung auf jeden Punkt, den das Spiel setzt, ohne das, was Szenen und Bosse dazwischen geben: Spezialaktionen, die das Spiel nach einem Boss zum Verbessern freigibt, bleiben gesperrt.',
   'A bad spot or story point can leave you stuck: keep a copy of the original save.':
@@ -174,10 +173,6 @@ const de: Record<string, string> = {
   '{room}, {kind}': '{room}, {kind}',
   'save point': 'Speicherpunkt',
   entrance: 'Eingang',
-  'Area ({name})': 'Gebiet ({name})',
-  unnamed: 'ohne Namen',
-  'Room ({name})': 'Raum ({name})',
-  'no name': 'ohne Namen',
   'The game has no such room in this area': 'Das Spiel hat diesen Raum in diesem Gebiet nicht',
   'Unknown item {record}': 'Unbekannter Gegenstand {record}',
   '{slot}: {item}': '{slot}: {item}',
@@ -339,5 +334,26 @@ const de: Record<string, string> = {
   Missing: 'Fehlt',
   'Nothing missing': 'Es fehlt nichts',
   'Places not reached yet, hidden as spoilers: {n}': 'Noch nicht erreichte Orte, als Spoiler verborgen: {n}',
+
+  // View location (ui/places.tsx), and the /maps page inside it
+  'View location': 'Ort ansehen',
+  'Items already collected are struck through.': 'Bereits eingesammelte Items sind durchgestrichen.',
+  'The room in 3D': 'Der Raum in 3D',
+  'This room': 'Dieser Raum',
+  'You are here': 'Du bist hier',
+  'To {place}': 'Nach {place}',
+  'Loading {n}%': 'Lädt {n} %',
+  "Couldn't load this room: {error}": 'Dieser Raum ließ sich nicht laden: {error}',
+  'This browser has no WebGL 2, which the maps need.': 'Dieser Browser hat kein WebGL 2, das die Karten brauchen.',
+  Names: 'Namen',
+  'Reset view': 'Zurücksetzen',
+  Controls: 'Steuerung',
+  'Drag to look, wheel to go in and out. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> up and down, <kbd>Shift</kbd> faster.':
+    'Ziehen zum Umsehen, Mausrad für vor und zurück. <kbd>W A S D</kbd> bewegen, <kbd>E Q</kbd> hoch und runter, <kbd>Shift</kbd> schneller.',
+  'Drag to look. Two fingers: pinch to go in and out, drag to move.':
+    'Ziehen zum Umsehen. Zwei Finger: Auf- und zuziehen für vor und zurück, ziehen zum Bewegen.',
+  'Drag to move, wheel to zoom. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> zoom, <kbd>Shift</kbd> faster.':
+    'Ziehen zum Bewegen, Mausrad zum Zoomen. <kbd>W A S D</kbd> bewegen, <kbd>E Q</kbd> zoomen, <kbd>Shift</kbd> schneller.',
+  'Drag to move, pinch to zoom.': 'Ziehen zum Bewegen, zwei Finger zum Zoomen.',
 }
 export default de

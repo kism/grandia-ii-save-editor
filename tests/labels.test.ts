@@ -26,9 +26,14 @@ const wrap = (line: string, most: number) => {
 const nameOf = (key: string) => roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key
 
 // A room's names as the page has them on opening it, the nearest first
-const namesIn = ({ view: [x, y, z, reach], exits, pickups, save }: Room, w: number, h: number, windows: Box[]) => {
+const namesIn = (
+  { view: [x, y, z, reach, tilt], exits, pickups, save }: Room,
+  w: number,
+  h: number,
+  windows: Box[],
+) => {
   const most = w < 600 ? 140 : Number.POSITIVE_INFINITY // viewer.css
-  const m = matrix(overview([x, y, z], reach), w / h)
+  const m = matrix(overview([x, y, z], reach, tilt), w / h)
   const all: [number[], string[]][] = [
     ...exits.map(({ to, at }) => [at, [`To ${nameOf(to)}`]] as [number[], string[]]),
     ...(save ? [[save, ['Save point']] as [number[], string[]]] : []),

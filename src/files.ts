@@ -4,6 +4,7 @@ import type bundledSaves from 'virtual:bundled-saves'
 import { signal } from '@preact/signals'
 import * as editor from './editor'
 import { openFile } from './file'
+import { progress } from './pickups'
 import { crcMatches, isPc, load, replaceData } from './save'
 import { t } from './strings'
 import { addFile } from './vmu'
@@ -37,6 +38,8 @@ export async function open(file: File, options: editor.OpenOptions = {}) {
       cardOpen.value = true
       return true
     }
+    // For /maps to show what it has collected (viewer.ts), kept in this browser
+    localStorage.setItem('last-save', JSON.stringify(progress(editor.save.value as DataView)))
     let text = t('Loaded {file}', { file: editor.original.value?.source ?? file.name })
     // The download takes the same name, so it's easy to save over the only copy
     if (!local) text += t('. Keep a copy of the original: the download has the same name')

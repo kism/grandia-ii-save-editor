@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { PLACES, placesReached, taken } from '../src/pickups'
+import { PLACES, placesReached, progress, taken } from '../src/pickups'
 import roomNames from '../src/room-names.json'
 import { roomName } from '../src/save'
 import { vms } from './fixture'
@@ -35,4 +35,18 @@ it('counts places up to the last with something collected, or the one stood in',
       }),
     ),
   ).toBe(here + 1)
+})
+
+it("hands /maps what it shows of a save, by the rooms' keys", () => {
+  const { name, room, at, collected } = progress(
+    view((v) => {
+      v.setUint32(0x290, 30 * 3661, true)
+      v.setUint8(0xeb9, 0x2c)
+      v.setUint8(0xeb8, 0)
+      v.setFloat32(0x2e4, -12.5, true)
+      v.setUint8(0x100a, 0x10)
+    }),
+  )
+  expect([name, room, at]).toEqual(['CARBO INN, 1:01:01', '2C00', [0, -12.5, 0]])
+  expect(collected.flatMap((byte, i) => (byte ? [[i, byte]] : []))).toEqual([[6, 0x10]])
 })

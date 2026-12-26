@@ -115,7 +115,7 @@ const DangerousWindow = () => (
     </p>
     <p>
       {t(
-        "The Location and Story window changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.",
+        "Search locations changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.",
       )}
     </p>
     <p>

@@ -337,8 +337,17 @@ def save_icon(entry: bytes) -> Image.Image:
 
 
 # Each character's portrait in /WINDOW/F_FACE_G.AFS: (entry, PVRT chunk). The entries are party lineups, two faces
-# per member; entry 0 is from before Tio joins (Ryudo again in her slot, 8), so hers comes from entry 3
-FACES = {'ryudo': (0, 0), 'elena': (0, 2), 'millenia': (0, 4), 'roan': (0, 6), 'tio': (3, 8), 'mareg': (0, 10)}
+# per member; entry 0 is from before Tio joins (Ryudo again in her slot, 8), so hers comes from entry 3, and King Roan's,
+# in Roan's slot once he's back, from entry 16
+FACES = {
+    'ryudo': (0, 0),
+    'elena': (0, 2),
+    'millenia': (0, 4),
+    'roan': (0, 6),
+    'tio': (3, 8),
+    'mareg': (0, 10),
+    'king-roan': (16, 6),
+}
 
 
 ITEM_TABLE = 7  # /WINDOW/XLS_DATA.AFS entry holding the item table
@@ -633,6 +642,8 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     tex(7, palette(win[0])).crop((78, 156, 104, 182)).save(out / 'loading.png')
     # and its figure on a pad, marking those placed at an entrance instead
     tex(7, palette(win[0])).crop((206, 1, 234, 33)).save(out / 'entrance.png')
+    # The main menu's Items bag, by the save whose items /maps shows collected
+    tex(7, palette(win[0])).crop((106, 1, 134, 33)).save(out / 'bag.png')
     # The battle action meter's chibi heads: /BTL/SYS.AFS entry 16 (the PC's sys/2d_icon.dat) carries its own palette,
     # and its fourth PVRT holds them at the top right, 3 by 2 on a 34px pitch (Ryudo, Elena, Millenia; Roan, Tio,
     # Mareg), each within 26px. One strip in CHARACTERS order for the Saves window's More info (saves-list.tsx); King Roan has

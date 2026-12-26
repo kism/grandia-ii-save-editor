@@ -16,8 +16,10 @@ import { vmsFiles } from './saves-dir.ts'
 // just before comes from the save after it and its note
 const IMPORTANT: Record<number, string> = {
   1: 'Start of the game',
+  9: 'Before the first fight with Millenia',
   10: 'Elena joins the party',
   15: 'Millenia joins the party',
+  19: 'Roan joins the party',
   20: 'Before the Durham Minotaur',
   27: 'Before the Beast Man',
   33: 'Mareg joins the party',
@@ -26,6 +28,22 @@ const IMPORTANT: Record<number, string> = {
   62: "Before Valmar's Eye",
   72: 'Arriving at St. Heim Papal State',
   84: 'Leaving St. Heim for Cyrum Kingdom',
+  106: "Before Valmar's Claw",
+  107: 'Before Melfice in Cyrum Castle',
+  110: 'Tio joins the party',
+  116: 'Before the Crimson Tails',
+  126: 'Before Melfice on Grail Mountain',
+  141: 'Before the Leck Guarder',
+  144: 'Before the Naga Queens',
+  146: 'Before the Tio Clone',
+  157: "Before Valmar's Body",
+  161: 'Before the Granas Knights',
+  162: "Before Valmar's Heart",
+  167: "Arriving on Valmar's Moon",
+  170: 'Before the Egg Guardian',
+  171: 'Cyrum Kingdom under attack',
+  174: 'King Roan joins the party',
+  176: 'Leaving Cyrum Kingdom for the Raul Hills',
 }
 
 type Save = ReturnType<typeof saveInfo> & { name: string }

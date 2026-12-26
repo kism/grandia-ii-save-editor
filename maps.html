@@ -17,6 +17,10 @@
     <link rel="icon" type="image/png" href="%VITE_FAVICON%" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/viewer.css" />
+    <!-- In the editor's View location window (viewer.ts host): without the list of rooms, from the start -->
+    <script>
+      if (window.frameElement) document.documentElement.dataset.embed = ''
+    </script>
   </head>
   <body class="viewer">
     <div id="stage">
@@ -31,10 +35,19 @@
         <h1>Grandia II maps</h1>
       </div>
       <div id="rooms-body">
-        <p><a href="/">Editor</a> · <a href="/saves">Saves</a></p>
+        <nav id="corner" aria-label="Pages">
+          <a href="/"><i class="item-icon" style="--icon-x: 6; --icon-y: 1" aria-hidden="true"></i>Editor</a>
+          <a href="/saves"><i class="item-icon saves-icon" aria-hidden="true"></i>Saves</a>
+          <a href="/maps" aria-current="page"><i class="item-icon" style="--icon-x: 0; --icon-y: 5" aria-hidden="true"></i>Maps</a>
+        </nav>
         <input type="search" id="find" placeholder="Find a room" aria-label="Find a room" autocomplete="off" />
+        <!-- Only once a save has been opened in the editor (viewer.ts showSave) -->
+        <label id="pickups" class="option" title="Strike through the items this save has collected, and count them by room" hidden>
+          <input type="checkbox" id="show-pickups" />
+          <i class="bag" role="img" aria-label="Items collected:"></i>
+          <span id="last-save"></span>
+        </label>
         <div id="rooms-list">
-          <p class="spoilers"><strong>Spoilers:</strong> this names every place in the game, to the end.</p>
           <!--maps:rooms-->
           <p id="none" hidden>No room has that in its name.</p>
         </div>
@@ -45,19 +58,23 @@
       <h2 id="name">Choose a room</h2>
       <p id="status" role="status"></p>
       <div class="here-buttons">
-        <button type="button" id="show-marks" aria-pressed="true">Names</button>
-        <button type="button" id="reset">Reset view</button>
-        <button type="button" id="save">Save .glb</button>
+        <button type="button" id="show-marks" aria-pressed="true" data-t>Names</button>
+        <button type="button" id="reset" data-t>Reset view</button>
       </div>
       <details id="controls" open>
-        <summary>Controls</summary>
-        <p class="keys mouse">
+        <summary data-t>Controls</summary>
+        <p class="keys mouse" data-t>
           Drag to look, wheel to go in and out. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> up and down, <kbd>Shift</kbd>
           faster.
         </p>
-        <p class="keys touch">Drag to look. Two fingers: pinch to go in and out, drag to move.</p>
+        <p class="keys touch" data-t>Drag to look. Two fingers: pinch to go in and out, drag to move.</p>
+        <p class="keys mouse flat" data-t>
+          Drag to move, wheel to zoom. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> zoom, <kbd>Shift</kbd> faster.
+        </p>
+        <p class="keys touch flat" data-t>Drag to move, pinch to zoom.</p>
       </details>
     </section>
+    <div id="tooltip" class="window" role="tooltip" popover="manual"></div>
     <noscript><p class="window">The maps are in 3D, which needs JavaScript.</p></noscript>
     <script type="module" src="/src/viewer.ts"></script>
   </body>

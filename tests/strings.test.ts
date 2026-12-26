@@ -22,7 +22,10 @@ function keys(): Set<string> {
     for (const m of source.matchAll(/\bt\(\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g)) found.add(unquote(m[1]))
   }
   const html = readFileSync('index.html', 'utf8')
-  for (const m of html.matchAll(/<(\w+)[^>]*\bdata-t\b[^>]*>([\s\S]*?)<\/\1\s*>/g))
+  // maps.html's as well, for the View location window
+  for (const m of (html + readFileSync('maps.html', 'utf8')).matchAll(
+    /<(\w+)[^>]*\bdata-t\b[^>]*>([\s\S]*?)<\/\1\s*>/g,
+  ))
     found.add(m[2].trim().replace(/\s+/g, ' '))
   for (const m of html.matchAll(/\b(?:title|placeholder|aria-label)="([^"]+)"/g)) found.add(m[1])
   found.add(/<title>(.*)<\/title>/.exec(html)?.[1] ?? '')

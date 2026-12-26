@@ -8,6 +8,7 @@ const ja: Record<string, string> = {
   Language: '言語',
   Look: '見た目',
   Info: '情報',
+  Editor: 'エディタ',
   Saves: 'セーブデータ',
   'Example saves': 'セーブデータの例',
   Maps: 'マップ',
@@ -46,10 +47,8 @@ const ja: Record<string, string> = {
   Metadata: 'セーブ',
   'Save Point Name': 'セーブポイント名',
   Story: 'ストーリー',
-  'Story:': 'ストーリー：',
   'The story is one counter that only goes up. Change it under Allow dangerous edits':
     'ストーリーは上がるだけの数です。危険な変更を許すと変えられます',
-  'Location and Story': '場所とストーリー',
   'Search locations': '場所を探す',
   'Search by name, area or number': '名前、エリア、番号で探す',
   'Search story': 'ストーリーを探す',
@@ -61,8 +60,8 @@ const ja: Record<string, string> = {
   'Dangerous edits': '危険な変更',
   "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.":
     'ゲームのルールを外すと上限がなくなります。ゲームの上限を超える値はゲームを止めたり、おかしくしたりすることがあります。',
-  "The Location and Story window changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
-    '場所とストーリーではロードする場所を変えられます。セーブポイントのある部屋ではその上に移動します。ほかの部屋ではゲームのマップから取った入口に移動しますが、あまり確認していません。どちらもない部屋では、X、Y、Z（Yは高さ）はそのままです。',
+  "Search locations changes where the save loads. A room with a save point puts you on it. Others put you at an entrance taken from the game's maps, which is less tested. A few have neither, and X, Y, Z (Y is height) stay as they were.":
+    '「場所を探す」ではロードする場所を変えられます。セーブポイントのある部屋ではその上に移動します。ほかの部屋ではゲームのマップから取った入口に移動しますが、あまり確認していません。どちらもない部屋では、X、Y、Z（Yは高さ）はそのままです。',
   'Story moves the plot to any point the game sets, without what the scenes and bosses in between give: special moves the game opens for upgrading after a boss stay locked.':
     'ストーリーは物語をゲームの決めたどの時点にも動かしますが、間のイベントやボスで手に入る物はありません。ボスの後に強化できるようになる必殺技は使えないままです。',
   'A bad spot or story point can leave you stuck: keep a copy of the original save.':
@@ -171,10 +170,6 @@ const ja: Record<string, string> = {
   '{room}, {kind}': '{room}、{kind}',
   'save point': 'セーブポイント',
   entrance: '入口',
-  'Area ({name})': 'エリア（{name}）',
-  unnamed: '名前なし',
-  'Room ({name})': '部屋（{name}）',
-  'no name': '名前なし',
   'The game has no such room in this area': 'このエリアにその部屋はありません',
   'Unknown item {record}': '不明な道具 {record}',
   '{slot}: {item}': '{slot}：{item}',
@@ -337,5 +332,26 @@ const ja: Record<string, string> = {
   Missing: 'まだ',
   'Nothing missing': 'のこりはありません',
   'Places not reached yet, hidden as spoilers: {n}': 'まだ行っていない場所（ネタバレ防止）：{n}',
+
+  // View location (ui/places.tsx), and the /maps page inside it
+  'View location': '場所を見る',
+  'Items already collected are struck through.': '取得済みのアイテムには線が引かれています。',
+  'The room in 3D': '部屋の3D表示',
+  'This room': 'この部屋',
+  'You are here': '現在地',
+  'To {place}': '{place}へ',
+  'Loading {n}%': '読み込み中 {n}%',
+  "Couldn't load this room: {error}": 'この部屋を読み込めませんでした：{error}',
+  'This browser has no WebGL 2, which the maps need.': 'このブラウザはマップに必要なWebGL 2に対応していません。',
+  Names: '名前',
+  'Reset view': '視点を戻す',
+  Controls: '操作',
+  'Drag to look, wheel to go in and out. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> up and down, <kbd>Shift</kbd> faster.':
+    'ドラッグで見回す、ホイールで前後。<kbd>W A S D</kbd> 移動、<kbd>E Q</kbd> 上下、<kbd>Shift</kbd> 速く。',
+  'Drag to look. Two fingers: pinch to go in and out, drag to move.':
+    'ドラッグで見回す。2本指：つまんで前後、ドラッグで移動。',
+  'Drag to move, wheel to zoom. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> zoom, <kbd>Shift</kbd> faster.':
+    'ドラッグで移動、ホイールで拡大縮小。<kbd>W A S D</kbd> 移動、<kbd>E Q</kbd> 拡大縮小、<kbd>Shift</kbd> 速く。',
+  'Drag to move, pinch to zoom.': 'ドラッグで移動、つまんで拡大縮小。',
 }
 export default ja

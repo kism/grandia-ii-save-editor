@@ -136,9 +136,12 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   have none; it skips equipment, equipped skills and empty ability slots. A character's window also has "Recover" (only
   while HP, MP or SP is below full): each to its stored max plus equipped Life Up, Magic Power or Special Power
   (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
-- "Allow dangerous edits" (`#dangerous`, off by default) shows the Location and Story window (area, room, X/Y/Z,
-  story) and unlocks "Game rules" (`#game-rules`). Unticking it puts those six back as loaded, so the hidden window
-  can't hold a change, and ticks and locks Game rules again.
+- "View location" (Metadata; `ViewWindow` in `ui/places.tsx`) shows the room as edited in 3D, with where the
+  player is and the items collected (as loaded) struck through. It is `/maps` in a frame, in the editor's language and without its list
+  (`viewer.ts` `host`), which reads the save's part (`pickups.ts` `progress`) off the frame's `data-save`, so nothing of it is in an address.
+- "Allow dangerous edits" (`#dangerous`, off by default) adds Search locations, Search story and X/Y/Z to Metadata, which always
+  names the location and story, and unlocks "Game rules" (`#game-rules`). Area and room are only ever set together, by
+  `moveTo`. Unticking it puts all six back as loaded, so what's hidden can't hold a change, and ticks and locks Game rules again.
 - "Game rules" ticked means each field's `gameMax` applies (`limit()`, native `max`, and `write()` checks again). Books
   and eggs 1, level 99, HP 9999, stats 999, skill slots 6, gold 9,999,999, coins 99,999, item counts 99 always (more crashes the game when selling).
   A field whose limit is 1 becomes a checkbox over its hidden number input; an egg a met character has equipped (`eggHeld`; not
@@ -169,24 +172,28 @@ Its Show choice (all, the first of each area, the important ones) is radios and 
 Its "Open in editor" links are `/?save=<file name>` (end of `main.tsx`). `public/` has `robots.txt`, `sitemap.xml` and
 `_headers`, which keeps Previews out of search results and lets browsers keep the hashed `/assets/` for good.
 
-The bar at the top (`#corner`) is on every page but `/maps`, which has its links in its side panel: links to the other pages at the left, and in
+The bar at the top (`#corner`) is on every page, in `/maps`'s side panel: links to the other pages at the left, and in
 the editor the Info, Language and Look buttons at the right, its Saves link opening the Saves window instead (unless asked for a new tab).
 It is written out in each `.html`, so a new page goes in all of them.
 
 ### `/maps`: every room in 3D
 
 `maps.html`, its list of rooms filled in by `scripts/viewer-page.ts`; English only, like `/saves`. `src/viewer.ts` is the
-page (fly camera, marks, list, loading), `src/room-view.ts` the WebGL 2 drawing, `src/glb.ts` reads the models and
+page (fly camera, but the flat world maps slide and zoom as a web map; marks, list, loading), `src/room-view.ts` the WebGL 2 drawing, `src/glb.ts` reads the models and
 `src/camera.ts` the camera, both with no DOM so Vitest covers them. No library. The address is the room and the view,
 `#2000;x,y,z,turn,tilt`. It draws only when something changes. `src/labels.ts` places the names each frame (no
 DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere
-much nearer is free, and left out if there's no room. `boring` doesn't apply to it.
+much nearer is free, and left out if there's no room. An item's name has its description as a tooltip (`tooltip.ts`). `boring` doesn't apply to it.
+The bag's checkbox (`#show-pickups`, off by default, only there once a save has been opened) strikes them through as View location
+does and counts them by room in the list. `files.ts` `open` leaves the last save's `progress` in `localStorage` (`last-save`) for it.
 
-`scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`: `public/room-models/*.glb.gz`
-(LFS, unzipped in the browser; plain glTF, so Blender opens them) and `src/room-models.json` (exits, save point, pickups
-and `view`, where to start, in the game's units). A surface has either a normal (lit) or a baked colour
-(`KHR_materials_unlit`; the viewer brightens it, by eye against a screenshot). Textures are matched to the models by
-`texture_files`; `RENUMBERED` and `BY_HAND` in `room_files.py` are for the rooms whose archive disagrees.
+`scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`:
+`public/room-models/*.glb.gz` (LFS, unzipped in the browser; plain glTF, so Blender opens them) and
+`src/room-models.json` (exits, save point, pickups and `view`, where to start, in the game's units). A surface has
+either a normal (lit) or a baked colour (`KHR_materials_unlit`; the viewer brightens it, by eye against a screenshot).
+The world maps (rooms 1000-1040) are only pictures in the game: `WORLD` makes each a flat model, with its places
+marked by hand. Textures are matched to the models by `texture_files`; `RENUMBERED` and `BY_HAND` in `room_files.py`
+are for the rooms whose archive disagrees.
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
@@ -226,7 +233,7 @@ questions about the data, and things to try in game, are in TODO.md.
 
 ### Look: `src/style.css`, `src/bitmapText.ts`, `src/boring.css`
 
-- `reference/` holds Flycast screenshots of the game's menus (640x480 core frames, LFS). `scripts/compare-shots.ts`
+- `reference/` holds Flycast screenshots of the game's menus and its six world maps (640x480 core frames, LFS). `scripts/compare-shots.ts`
   puts a crop of one beside the editor's counterpart at the same scale, each lifted off its background by the two-shot
   rule (the game's from a set of frames over the moving scene, dropping any brightened by RetroArch's screenshot flash, and specks under
   `SPECK` pixels;

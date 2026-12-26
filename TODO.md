@@ -2,21 +2,18 @@
 
 ## Kieran
 
-on /saves use the party icons like in the popup
-
-- maps, 3d map viewer
-  - rename 'Rooms' to a + or - symbol, from the game symbols/font, make it in the one box
-  - use something to prevent items from hiding each other, maybe lines connecting to the text box
-
-align the top links that navigate to the left
-
-are there any libraries that can help reduce line count for this repo?
-
-Only show party members that are in the party, the 'show all items' toggle will hide them. rename it
+- Perpetually update the important save list
 
 ## Check in the game
 
-- [ ] Edited saves load on a real Dreamcast or an emulator (the README TODO), not only the PC version.
+- [x] Edited saves load on a real Dreamcast or an emulator (the README TODO), not only the PC version: six in Flycast,
+      PC game data under a Dreamcast save's header (`replaceData`). With the PC header left on, the game calls them corrupted.
+- [ ] World map, ruined (room 1040, `reference/`'s `world-map-1040`): screenshot it with F8 in Flycast in a save played to
+      it, any time after the New Valmar appears (story 37700). The one there is from a save with its story edited, and
+      has CYRUM KINGDOM, SOUTH over St. Heim and PILGRIM ROAD over the Raul Hills. If a played save shows them there too,
+      it's the game's doing: either way, correct the note above `WORLD` in `scripts/extract-models.py`.
+- [ ] World maps, the two places no screenshot names yet: CECEILE REEF, POINT on Garlan's map and CYRUM KINGDOM, SOUTH on
+      East Silesia's before it's ruined. One shot of each once it's open, to check its dot in `WORLD`.
 - [x] Play Time rate: 30 frames a second, as Cofeiini's guide says (a PC save shown as 18:52:05 holds 2037750).
 - [x] Max HP vs HP: the labels are right; Max HP (+0x1C) is the max before skills. The game adds equipped skills on
       load (Garlan Inn PC save: Ryudo 2098 / 1298 with Life Up 5 shows 2098/2098; Elena 2015 / 1263 shows 2015/2063). Max
@@ -62,7 +59,8 @@ Only show party members that are in the party, the 'show all items' toggle will 
       60 units across and about 10 in height.
 - [ ] Location: entrances are only partly checked. 171 rooms use one; the saves cover 7, all inns, saved at the
       innkeeper 150-480 units away: the same height in 6 (Carbo Inn's 75 is no other room's), 25 off in Cyrum Inn (a
-      step?). To do: load some non-inn rooms in the game, big outdoor ones with uneven ground, and note which.
+      step?). To do: load some non-inn rooms in the game, big outdoor ones with uneven ground, and note which. Loaded fine
+      in Flycast, where you come in from the world map: 2400, 3820, 6010, 8000, 9000.
 
 - [x] Chest tracker: Metadata's Pickups button lists the guide's 375 (`src/flags.json`, `src/pickups.ts`) by place,
       collected or missing, view only. Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path.
@@ -205,9 +203,9 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 - [x] `?css=boring` no longer paints the game theme for a moment first (`index.html` hides the page until `main.ts` swaps sheets).
 
 - [x] Maps of every room at /maps, from the PC version's models (`scripts/extract-maps.py`).
-- [x] A 3D viewer of every room at /3d (`scripts/extract-models.py`, `src/viewer.ts`).
-- [ ] /3d: each room's own light and fog (map script slot 25, not worked out; one light for all now), moving parts (the
+- [x] A 3D viewer of every room at /maps (`scripts/extract-models.py`, `src/viewer.ts`).
+- [ ] /maps: each room's own light and fog (map script slot 25, not worked out; one light for all now), moving parts (the
       `.mnj`'s NMDM), flowing water, and what a room's script hides (all of it shows at once: Carbo's lightning).
 - [ ] Maps, more: 6C10's floor has a stand-in texture (its own isn't in the files), 7000 has black patches not looked
-      into, floors over one another are drawn as one, and there's no world map. Walk a town and a dungeon in the game with
+      into, floors over one another are drawn as one. Walk a town and a dungeon in the game with
       the page open.

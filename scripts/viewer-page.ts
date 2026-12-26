@@ -6,6 +6,7 @@ import { AREAS, roomName } from '../src/save.ts'
 import { esc } from './saves-page.tsx'
 
 type RoomModel = {
+  name?: string
   model: string
   exits: { to: string; at: number[] }[]
   pickups: { at: number[]; bit: number }[]
@@ -13,7 +14,9 @@ type RoomModel = {
 }
 export const MODELS = models as Record<string, RoomModel>
 
-const nameOf = (key: string) => roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key
+// The world maps have names of their own, where the game just has WORLD MAP
+const nameOf = (key: string) =>
+  MODELS[key]?.name ?? roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key
 
 // In the order of their numbers, near enough the story's. Sorted, as an object puts the keys that are whole numbers
 // (2000, not 2C00) before the rest

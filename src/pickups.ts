@@ -2,7 +2,7 @@
 // Cofeiini's Steam guide), by place in story order. Gifts and shop items aren't in it. No DOM, so Vitest covers it
 import flags from './flags.json' with { type: 'json' }
 import roomNames from './room-names.json' with { type: 'json' }
-import { field, ITEMS, type Item, read, roomName } from './save.ts'
+import { field, formatFrames, ITEMS, type Item, read, readName, roomName } from './save.ts'
 
 // The guide writes "BlackQuartz Helm" and "INOR MOUNTAINS 1" its own way: matched by letters and digits only
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -44,3 +44,21 @@ export const placesReached = (view: DataView) => {
     ) + 1
   )
 }
+
+// What /maps shows of a save (viewer.ts): which it is, the room as in room-models.json, where the player is in it, and the
+// flags' bytes from 0x1004 on
+export const roomKey = (area: number, room: number) =>
+  [area, room]
+    .map((n) => n.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()
+export const progress = (view: DataView) => {
+  const get = (group: string, name: string) => read(view, field(group, name))
+  return {
+    name: `${readName(view)}, ${formatFrames(get('Metadata', 'Play Time'))}`,
+    room: roomKey(get('Location', 'Area'), get('Location', 'Room')),
+    at: ['X', 'Y', 'Z'].map((axis) => get('Location', axis)),
+    collected: Array.from({ length: 64 }, (_, i) => view.getUint8(0x1004 + i)),
+  }
+}
+export type Progress = ReturnType<typeof progress>

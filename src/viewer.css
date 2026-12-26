@@ -111,8 +111,38 @@ body:has(#rooms-body:not([hidden])) #stage {
   color: #6f6;
 }
 
+/* What the save has collected already, and where it is (viewer.ts save) */
+#marks :is(i, path).taken {
+  background: #889;
+  stroke: #889;
+}
+
+#marks .label.taken {
+  color: #aab;
+  text-decoration-thickness: 2px;
+}
+
+#marks :is(i, path).you {
+  background: #f86;
+  stroke: #f86;
+}
+
+#marks .label.you {
+  color: #f86;
+}
+
+[data-embed] #rooms {
+  display: none;
+}
+
 #marks a.label {
   pointer-events: auto;
+}
+
+/* Items, whose tooltip is the game's description (tooltip.ts moves the title off while it shows) */
+#marks .label:is([title], [aria-describedby]) {
+  pointer-events: auto;
+  cursor: help;
 }
 
 .viewer a[href] {
@@ -198,6 +228,15 @@ body:has(#rooms-body:not([hidden])) #stage {
   margin: 0 0 6px;
 }
 
+/* The other pages' bar, on one line in the window: bare words as there, though this page's buttons have borders */
+.viewer #corner {
+  --button-fill: transparent;
+  --button-border: transparent;
+  gap: 0;
+  margin-bottom: 6px;
+  padding: 0;
+}
+
 .viewer h1 {
   margin: 0;
   font-size: 24px;
@@ -223,7 +262,36 @@ body:has(#rooms-body:not([hidden])) #stage {
   text-decoration: none;
 }
 
-#rooms a[aria-current] {
+/* How many of a room's items the save has (viewer.ts showSave). Not in the link's text, which the search and the list go by */
+#rooms li a[data-count] {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+#rooms li a[data-count]::after {
+  content: attr(data-count);
+  color: #6cf;
+}
+
+#pickups {
+  margin-bottom: 6px;
+}
+
+/* Not squashed by a long name beside it */
+#show-pickups {
+  flex: none;
+}
+
+#pickups .bag {
+  flex: none;
+  width: 28px;
+  height: 32px;
+  background: url("/ui/bag.png");
+  image-rendering: pixelated;
+}
+
+#rooms li a[aria-current] {
   background: var(--selection-bar);
 }
 
@@ -243,8 +311,11 @@ body:has(#rooms-body:not([hidden])) #stage {
   margin: 0;
 }
 
+/* The world maps, which only slide and zoom, have words of their own (viewer.ts) */
 #status:empty,
-.keys.touch {
+.keys.touch,
+body:not([data-flat]) .keys.flat,
+[data-flat] .keys:not(.flat) {
   display: none;
 }
 
@@ -304,6 +375,11 @@ body:has(#rooms-body:not([hidden])) #stage {
     z-index: 2;
   }
 
+  /* So the three stay on one line, icons and all */
+  .viewer #corner > * {
+    padding-inline: 1px;
+  }
+
   #rooms:has(#rooms-body:not([hidden])) {
     right: 6px;
     width: auto;
@@ -312,5 +388,19 @@ body:has(#rooms-body:not([hidden])) #stage {
   #here {
     left: 6px;
     width: auto;
+  }
+
+  /* With no list there, it goes over the empty space above the room, its buttons on one line */
+  [data-embed] #here {
+    top: 6px;
+    bottom: auto;
+  }
+
+  [data-embed] .here-buttons {
+    gap: 0;
+  }
+
+  [data-embed] .here-buttons button {
+    padding-inline: 2px;
   }
 }

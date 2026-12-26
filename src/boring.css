@@ -233,6 +233,11 @@ fieldset.changed > legend {
 }
 
 /* The game theme's icons on them */
+/* The page this is */
+#corner [aria-current] {
+  font-weight: bold;
+}
+
 #corner .item-icon {
   display: none;
 }
@@ -256,6 +261,20 @@ fieldset.changed > legend {
 
 .picker {
   width: min(40rem, 92vw);
+}
+
+/* View location (ui/places.tsx): the /maps page in a frame */
+#location-view-dialog {
+  width: min(72rem, 94vw);
+}
+
+#location-view-dialog iframe {
+  display: block;
+  width: 100%;
+  height: 65vh;
+  margin: 0.5em 0;
+  border: 0;
+  background: #000;
 }
 
 .picker input[type="search"] {

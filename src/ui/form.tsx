@@ -11,7 +11,6 @@ import {
   gameRules,
   hasMax,
   hideSpoilers,
-  index,
   loaded,
   max,
   name,
@@ -29,20 +28,7 @@ import {
   windowShows,
 } from '../editor'
 import { saveEdited } from '../files'
-import {
-  AREAS,
-  BOOKS,
-  CHARACTERS,
-  EGGS,
-  FIELDS,
-  type Field,
-  formatFrames,
-  ITEMS,
-  limit,
-  roomName,
-  SKILL_BONUS,
-  SKILLS,
-} from '../save'
+import { BOOKS, CHARACTERS, EGGS, FIELDS, type Field, formatFrames, ITEMS, limit, SKILL_BONUS, SKILLS } from '../save'
 import { language, t } from '../strings'
 import { Digit } from './digit'
 import { EquipmentButton } from './equipment'
@@ -50,7 +36,7 @@ import { menu } from './menus'
 import { NumberBox } from './number'
 import { ItemIcon } from './picker'
 import { PickupsButton } from './pickups'
-import { locationOpen, STORY_FIELD, storyLabel, storyOpen } from './places'
+import { AREA, locationOpen, placeName, ROOM, STORY_FIELD, storyLabel, storyOpen, ViewButton } from './places'
 import { slotsOpen } from './slots'
 import { Toolbar } from './toolbar'
 
@@ -78,16 +64,11 @@ const tipOf = (f: Field) => {
   return bonus ? `${tip}\n${t('Max is before equipped {skill}', { skill: t(SKILLS[bonus.skill].name) })}` : tip
 }
 
-// A field's name on its row. Play time has it as h:mm:ss beside it, and area and room what they're called
+// A field's name on its row. Play time has it as h:mm:ss beside it
 const rowText = (i: number) => {
   const f = FIELDS[i]
   if (f.frames && fits(i)) return t('{name} ({time})', { name: t(f.name), time: formatFrames(num(i)) })
-  if (f.group !== 'Location') return t(f.name)
-  const area = num(index('Location', 'Area'))
-  if (f.name === 'Area') return t('Area ({name})', { name: AREAS[area] ? t(AREAS[area]) : t('unnamed') })
-  if (f.name !== 'Room') return t(f.name)
-  const room = roomName(area, num(i))
-  return t('Room ({name})', { name: room ? t(room) : t('no name') })
+  return t(f.name)
 }
 
 // Each egg's magic (18 spell slots) and each book's skills (6), from a button on its row
@@ -231,7 +212,7 @@ const Actions = ({ group, isChanged }: { group: string; isChanged: boolean }) =>
   )
 }
 
-// The save point's name, and the story as the last point reached, named by the guide where it can be, and the room that
+// The save point's name, the room, and the story as the last point reached, named by the guide where it can be, and the room that
 // sets it (only ever what the player has seen, so no spoiler)
 const Metadata = () => (
   <>
@@ -245,38 +226,45 @@ const Metadata = () => (
         onInput={(e) => rename(e.currentTarget.value)}
       />
     </label>
+    <label>
+      <span>{t('Location')}</span> <output id="location">{placeName(num(AREA), num(ROOM))}</output>
+    </label>
     <label title={t('The story is one counter that only goes up. Change it under Allow dangerous edits')}>
       <span>{t('Story')}</span> <output id="story">{storyLabel(num(STORY_FIELD))}</output>
     </label>
   </>
 )
 
-const LocationTop = () => (
-  <>
-    <p id="story-row">
-      <span>{t('Story:')}</span> <output id="story-current">{storyLabel(num(STORY_FIELD))}</output>
-    </p>
-    <div class="button-row">
-      <button
-        type="button"
-        id="location-open"
-        onClick={() => {
-          locationOpen.value = true
-        }}
-      >
-        {t('Search locations')}
-      </button>
-      <button
-        type="button"
-        id="story-open"
-        onClick={() => {
-          storyOpen.value = true
-        }}
-      >
-        {t('Search story')}
-      </button>
-    </div>
-  </>
+// Moving the player and the story only with dangerous edits; looking always
+const MetadataButtons = () => (
+  <div class="button-row">
+    <ViewButton />
+    <PickupsButton />
+    {dangerous.value && (
+      <>
+        <button
+          type="button"
+          id="location-open"
+          class="picker-open"
+          onClick={() => {
+            locationOpen.value = true
+          }}
+        >
+          {t('Search locations')}
+        </button>
+        <button
+          type="button"
+          id="story-open"
+          class="picker-open"
+          onClick={() => {
+            storyOpen.value = true
+          }}
+        >
+          {t('Search story')}
+        </button>
+      </>
+    )}
+  </div>
 )
 
 // A character's Equipment, then Moves and Skills on a row under it
@@ -305,7 +293,7 @@ const CharacterButtons = ({ who }: { who: string }) => (
 
 // The windows in order, each with its fields
 const WINDOWS = Map.groupBy([...FIELDS.keys()], (i) => windowOf(FIELDS[i]))
-const ORDER = [...new Set(['Metadata', 'Location', ...WINDOWS.keys()])]
+const ORDER = [...new Set(['Metadata', ...WINDOWS.keys()])]
 
 const Window = ({ group }: { group: string }) => {
   const isChanged = useComputed(
@@ -315,20 +303,19 @@ const Window = ({ group }: { group: string }) => {
   return (
     <fieldset data-group={group} hidden={!windowShows(group)} class={isChanged ? 'changed' : ''}>
       <legend
-        // The character's portrait from the game (style.css); King Roan is Roan's face
-        data-face={n >= 0 ? group.split(' ').at(-1)?.toLowerCase() : undefined}
+        // The character's portrait from the game (style.css)
+        data-face={n >= 0 ? group.toLowerCase().replace(' ', '-') : undefined}
         // and the name as the game draws it, row n of /ui/names.png; King Roan, who has none, keeps the text, and so does a
         // Japanese page, as they're the English names
         style={n >= 0 && n < 6 && language !== 'ja' ? { '--name-row': String(n) } : undefined}
       >
-        {group === 'Location' ? t('Location and Story') : t(group)}
+        {t(group)}
       </legend>
       <Actions group={group} isChanged={isChanged} />
       {group === 'Metadata' && <Metadata />}
-      {group === 'Location' && <LocationTop />}
       {WINDOWS.get(group)?.map((i) => !isMax(i) && <Row key={i} i={i} />)}
       {n >= 0 && <CharacterButtons who={group} />}
-      {group === 'Metadata' && <PickupsButton />}
+      {group === 'Metadata' && <MetadataButtons />}
     </fieldset>
   )
 }
