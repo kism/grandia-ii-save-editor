@@ -1,7 +1,7 @@
 // Every piece of UI text goes through t(), keyed by its English, so the code still reads as English and a string with
 // no translation shows in English. Word order differs between languages, so values go in as {name} placeholders:
 // t('Loaded {file}', { file }). No DOM until loadLanguage(), so save.ts and file.ts use it too. index.html's text is
-// marked data-t and translated by look.ts (translatePage).
+// marked data-t and translated by translatePage.
 // A language's table is two halves: the game's own text (src/i18n/<lang>.json, item, magic and skill names and
 // descriptions, rooms and areas, ripped from the PC version by scripts/extract-assets.py) and the editor's own
 // (src/i18n/ui-<lang>.ts, written by hand). tests/strings.test.ts checks every t() key has a translation.
@@ -38,4 +38,20 @@ export async function loadLanguage() {
     const [game, ui] = await Promise.all([import(`./i18n/${lang}.json`), import(`./i18n/ui-${lang}.ts`)])
     table = { ...game.default, ...ui.default }
   }
+}
+
+// The page's own text (index.html, and maps.html in the editor's window) in its language: each [data-t] element's content, inline markup and all, keyed
+// by its English with the spacing collapsed, and every title, placeholder and aria-label. Touches only what has a
+// translation.
+export const translatePage = () => {
+  document.title = t(document.title)
+  for (const el of document.querySelectorAll('[data-t]')) {
+    const en = el.innerHTML.trim().replace(/\s+/g, ' ')
+    if (t(en) !== en) el.innerHTML = t(en)
+  }
+  for (const el of document.querySelectorAll('[title], [placeholder], [aria-label]'))
+    for (const name of ['title', 'placeholder', 'aria-label']) {
+      const en = el.getAttribute(name)
+      if (en && t(en) !== en) el.setAttribute(name, t(en))
+    }
 }

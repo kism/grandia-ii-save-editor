@@ -340,5 +340,26 @@ const de: Record<string, string> = {
   Missing: 'Fehlt',
   'Nothing missing': 'Es fehlt nichts',
   'Places not reached yet, hidden as spoilers: {n}': 'Noch nicht erreichte Orte, als Spoiler verborgen: {n}',
+
+  // View location (ui/places.tsx), and the /maps page inside it
+  'View location': 'Ort ansehen',
+  'Items already collected are struck through.': 'Bereits eingesammelte Items sind durchgestrichen.',
+  'The room in 3D': 'Der Raum in 3D',
+  'This room': 'Dieser Raum',
+  'You are here': 'Du bist hier',
+  'To {place}': 'Nach {place}',
+  'Loading {n}%': 'Lädt {n} %',
+  "Couldn't load this room: {error}": 'Dieser Raum ließ sich nicht laden: {error}',
+  'This browser has no WebGL 2, which the maps need.': 'Dieser Browser hat kein WebGL 2, das die Karten brauchen.',
+  Names: 'Namen',
+  'Reset view': 'Zurücksetzen',
+  Controls: 'Steuerung',
+  'Drag to look, wheel to go in and out. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> up and down, <kbd>Shift</kbd> faster.':
+    'Ziehen zum Umsehen, Mausrad für vor und zurück. <kbd>W A S D</kbd> bewegen, <kbd>E Q</kbd> hoch und runter, <kbd>Shift</kbd> schneller.',
+  'Drag to look. Two fingers: pinch to go in and out, drag to move.':
+    'Ziehen zum Umsehen. Zwei Finger: Auf- und zuziehen für vor und zurück, ziehen zum Bewegen.',
+  'Drag to move, wheel to zoom. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> zoom, <kbd>Shift</kbd> faster.':
+    'Ziehen zum Bewegen, Mausrad zum Zoomen. <kbd>W A S D</kbd> bewegen, <kbd>E Q</kbd> zoomen, <kbd>Shift</kbd> schneller.',
+  'Drag to move, pinch to zoom.': 'Ziehen zum Bewegen, zwei Finger zum Zoomen.',
 }
 export default de

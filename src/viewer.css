@@ -111,6 +111,30 @@ body:has(#rooms-body:not([hidden])) #stage {
   color: #6f6;
 }
 
+/* The editor's View location window (viewer.ts host): what the save has collected already, and where it is */
+#marks :is(i, path).taken {
+  background: #889;
+  stroke: #889;
+}
+
+#marks .label.taken {
+  color: #aab;
+  text-decoration-thickness: 2px;
+}
+
+#marks :is(i, path).you {
+  background: #f86;
+  stroke: #f86;
+}
+
+#marks .label.you {
+  color: #f86;
+}
+
+[data-embed] #rooms {
+  display: none;
+}
+
 #marks a.label {
   pointer-events: auto;
 }
@@ -335,5 +359,19 @@ body:not([data-flat]) .keys.flat,
   #here {
     left: 6px;
     width: auto;
+  }
+
+  /* With no list there, it goes over the empty space above the room, its buttons on one line */
+  [data-embed] #here {
+    top: 6px;
+    bottom: auto;
+  }
+
+  [data-embed] .here-buttons {
+    gap: 0;
+  }
+
+  [data-embed] .here-buttons button {
+    padding-inline: 2px;
   }
 }

@@ -50,7 +50,7 @@ import { menu } from './menus'
 import { NumberBox } from './number'
 import { ItemIcon } from './picker'
 import { PickupsButton } from './pickups'
-import { locationOpen, STORY_FIELD, storyLabel, storyOpen } from './places'
+import { locationOpen, STORY_FIELD, storyLabel, storyOpen, ViewButton } from './places'
 import { slotsOpen } from './slots'
 import { Toolbar } from './toolbar'
 
@@ -275,6 +275,7 @@ const LocationTop = () => (
       >
         {t('Search story')}
       </button>
+      <ViewButton />
     </div>
   </>
 )

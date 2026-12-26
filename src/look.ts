@@ -3,26 +3,11 @@
 import { signal } from '@preact/signals'
 import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
-import { loadLanguage, t } from './strings'
+import { loadLanguage, t, translatePage } from './strings'
 
 // Before anything is built: the page's language and its text (strings.ts)
 await loadLanguage()
 
-// index.html's text in the page's language (strings.ts): each [data-t] element's content, inline markup and all, keyed
-// by its English with the spacing collapsed, and every title, placeholder and aria-label. Touches only what has a
-// translation.
-const translatePage = () => {
-  document.title = t(document.title)
-  for (const el of document.querySelectorAll('[data-t]')) {
-    const en = el.innerHTML.trim().replace(/\s+/g, ' ')
-    if (t(en) !== en) el.innerHTML = t(en)
-  }
-  for (const el of document.querySelectorAll('[title], [placeholder], [aria-label]'))
-    for (const name of ['title', 'placeholder', 'aria-label']) {
-      const en = el.getAttribute(name)
-      if (en && t(en) !== en) el.setAttribute(name, t(en))
-    }
-}
 translatePage()
 
 // The looks, from the game's own to the plainest (style.css html[data-look]), for the Look menu (ui/menus.tsx). The window

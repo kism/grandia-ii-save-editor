@@ -18,6 +18,7 @@ import { type Box, type Name, nearest, placeNames, spotsFor } from './labels.ts'
 import models from './room-models.json' with { type: 'json' }
 import { roomView } from './room-view.ts'
 import { itemByRecord, roomName } from './save.ts'
+import { loadLanguage, t, translatePage } from './strings.ts'
 import './tooltip.ts'
 
 type Room = {
@@ -26,7 +27,7 @@ type Room = {
   size: number
   view: number[] // what to look at first: its middle, how far it reaches, and the tilt if not the usual
   exits: { to: string; at: number[] }[]
-  pickups: { at: number[]; items?: number[]; gold?: number }[]
+  pickups: { at: number[]; bit: number; items?: number[]; gold?: number }[]
   save?: number[]
 }
 const ROOMS = models as Record<string, Room>
@@ -34,15 +35,32 @@ const START = '2000'
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = byId<HTMLCanvasElement>('view')
+
+// The editor's View location window (ui/places.tsx) is this page in a frame, in the editor's language, without the list of
+// rooms. What it shows of the save it reads off the frame's element: an address would go to the server
+const host = window.frameElement as HTMLElement | null
+if (host) {
+  await loadLanguage()
+  translatePage()
+  const { look } = host.ownerDocument.documentElement.dataset
+  if (look && look !== 'boring') document.documentElement.dataset.look = look
+  byId('rooms-body').hidden = true
+}
+// The bytes of the flags from 0x1004 on, a bit for each pickup from the high one down
+const collected = host?.dataset.collected?.split(',').map(Number) ?? []
+const taken = (bit: number) => !!(collected[bit >> 3] & (0x80 >> (bit & 7)))
+// Where the save has the player
+const here = host?.dataset.at?.split(',').map(Number) ?? []
+
 const marks = byId('marks')
 const status = byId('status')
 const nameInGame = (key: string) =>
-  roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key
-const nameOf = (key: string) => ROOMS[key]?.name ?? nameInGame(key)
+  t(roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key)
+const nameOf = (key: string) => t(ROOMS[key]?.name ?? nameInGame(key))
 const links = [...document.querySelectorAll<HTMLAnchorElement>('#rooms-list a')]
 
 const view = roomView(canvas)
-if (!view) status.textContent = 'This browser has no WebGL 2, which the maps need.'
+if (!view) status.textContent = t('This browser has no WebGL 2, which the maps need.')
 
 let room = ''
 let camera: Camera = overview([0, 0, 0], 1000)
@@ -65,7 +83,7 @@ let marked: Mark[] = []
 const leads = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
 
 const mark = (kind: string, at: number[], lines: string[], to?: string) => {
-  const label = document.createElement(to ? 'a' : 'span')
+  const label = document.createElement(to ? 'a' : kind.endsWith('taken') ? 's' : 'span')
   if (label instanceof HTMLAnchorElement) label.href = `#${to}`
   label.className = `label ${kind}`
   label.textContent = lines.join('\n')
@@ -87,17 +105,25 @@ const mark = (kind: string, at: number[], lines: string[], to?: string) => {
 const describe = (items: number[]) =>
   [...new Set(items)]
     .map(itemByRecord)
-    .map((item, _, { length }) => (length > 1 ? `${item?.name}: ${item?.description}` : (item?.description ?? '')))
+    .map((item, _, { length }) => {
+      const [name, says] = [t(item?.name ?? ''), t(item?.description ?? '')]
+      return length > 1 ? `${name}: ${says}` : says
+    })
     .join('\n')
 
 const markRoom = ({ exits, pickups, save }: Room) => {
   leads.replaceChildren()
   marks.replaceChildren(leads)
   marked = [
-    ...exits.map(({ to, at }) => mark('exit', at, [`To ${nameInGame(to)}`], ROOMS[to] && to)),
-    ...(save ? [mark('save', save, ['Save point'])] : []),
-    ...pickups.map(({ at, items = [], gold }) => {
-      const it = mark('pickup', at, gold ? [`${gold} Gold`] : items.map((n) => itemByRecord(n)?.name ?? `Item ${n}`))
+    ...exits.map(({ to, at }) => mark('exit', at, [t('To {place}', { place: nameInGame(to) })], ROOMS[to] && to)),
+    ...(save ? [mark('save', save, [t('Save point')])] : []),
+    ...(room === host?.dataset.room && here.every(Number.isFinite) ? [mark('you', here, [t('You are here')])] : []),
+    ...pickups.map(({ at, bit, items = [], gold }) => {
+      const it = mark(
+        taken(bit) ? 'pickup taken' : 'pickup',
+        at,
+        gold ? [t('{n} Gold', { n: gold })] : items.map((n) => t(itemByRecord(n)?.name ?? `Item ${n}`)),
+      )
       if (items.length) it.label.title = describe(items)
       return it
     }),
@@ -218,7 +244,7 @@ const fetchModel = async ({ model, size }: Room, signal: AbortSignal) => {
     if (done) break
     chunks.push(value)
     got += value.length
-    status.textContent = `Loading ${Math.min(Math.round((got / size) * 100), 99)}%`
+    status.textContent = t('Loading {n}%', { n: Math.min(Math.round((got / size) * 100), 99) })
   }
   return unzip(new Uint8Array(await new Blob(chunks).arrayBuffer()))
 }
@@ -237,8 +263,8 @@ const go = async () => {
   loading = new AbortController()
   const { signal } = loading
   room = key
-  const here = ROOMS[key]
-  camera = place ?? start(here)
+  const now = ROOMS[key]
+  camera = place ?? start(now)
   // An address may have it turned
   if (flat()) slideBy([0, 0])
   document.body.toggleAttribute('data-flat', flat())
@@ -247,24 +273,26 @@ const go = async () => {
   // A twin that isn't in the list is marked as the one that is
   const link =
     links.find((a) => a.hash === `#${key}`) ??
-    links.find((a) => ROOMS[a.hash.slice(1)].model === here.model && a.text === nameOf(key))
+    links.find((a) => ROOMS[a.hash.slice(1)].model === now.model && a.text === nameOf(key))
   for (const a of links) a.toggleAttribute('aria-current', a === link)
   link?.scrollIntoView({ block: 'nearest' })
   if (narrow.matches) showRooms(false)
   if (!view) return
   view.clear()
-  markRoom(here)
-  status.textContent = 'Loading'
+  markRoom(now)
+  status.textContent = t('Loading {n}%', { n: 0 })
   draw()
   try {
-    const got = await fetchModel(here, signal)
+    const got = await fetchModel(now, signal)
     if (!(await view.load(parseGlb(got), () => !signal.aborted))) return
     status.textContent = ''
+    // So the keys fly it at once
+    if (host) canvas.focus({ preventScroll: true })
     moved()
   } catch (e) {
     if (signal.aborted) return
     room = '' // so choosing it again tries again
-    status.textContent = `Couldn't load this room: ${e instanceof Error ? e.message : e}`
+    status.textContent = t("Couldn't load this room: {error}", { error: e instanceof Error ? e.message : String(e) })
   }
 }
 
@@ -334,6 +362,8 @@ stage.addEventListener(
 
 const typing = (t: EventTarget | null) => t instanceof HTMLInputElement
 window.addEventListener('keydown', (e) => {
+  // A key pressed in a frame doesn't reach the window it's in
+  if (e.key === 'Escape') host?.closest('dialog')?.close()
   if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
   // The arrows scroll the list of rooms while that has the focus
   if (TURNS[e.code] && e.target !== canvas && e.target !== document.body) return
@@ -361,7 +391,7 @@ narrow.addEventListener('change', () => {
   markRoom(ROOMS[room])
   draw()
 })
-byId<HTMLDetailsElement>('controls').open = !narrow.matches
+byId<HTMLDetailsElement>('controls').open = !narrow.matches && !host
 byId('rooms-open').addEventListener('click', () => showRooms(!!byId('rooms-body').hidden))
 byId('show-marks').addEventListener('click', (e) => {
   marks.hidden = !marks.hidden
@@ -398,5 +428,5 @@ const resized = new ResizeObserver(() => {
   draw()
 })
 for (const el of [canvas, byId('rooms'), byId('here')]) resized.observe(el)
-// Names are measured, so once the game's font is there
-document.fonts.load('24px Grandia').finally(go)
+// Names are measured, so once the game's font is there, with its Japanese half if that's the language
+document.fonts.load('24px Grandia', document.documentElement.lang === 'ja' ? 'Aア' : 'A').finally(go)

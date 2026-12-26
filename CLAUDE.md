@@ -136,6 +136,9 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   have none; it skips equipment, equipped skills and empty ability slots. A character's window also has "Recover" (only
   while HP, MP or SP is below full): each to its stored max plus equipped Life Up, Magic Power or Special Power
   (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
+- "View location" (Location and Story; `ViewWindow` in `ui/places.tsx`) shows the room as edited in 3D, with where the
+  player is and the items collected (as loaded) struck through. It is `/maps` in a frame, in the editor's language and without its list
+  (`viewer.ts` `host`), which reads the save's part off the frame's `data-` attributes, so nothing of it is in an address.
 - "Allow dangerous edits" (`#dangerous`, off by default) shows the Location and Story window (area, room, X/Y/Z,
   story) and unlocks "Game rules" (`#game-rules`). Unticking it puts those six back as loaded, so the hidden window
   can't hold a change, and ticks and locks Game rules again.

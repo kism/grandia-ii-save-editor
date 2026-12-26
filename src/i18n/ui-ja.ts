@@ -338,5 +338,26 @@ const ja: Record<string, string> = {
   Missing: 'まだ',
   'Nothing missing': 'のこりはありません',
   'Places not reached yet, hidden as spoilers: {n}': 'まだ行っていない場所（ネタバレ防止）：{n}',
+
+  // View location (ui/places.tsx), and the /maps page inside it
+  'View location': '場所を見る',
+  'Items already collected are struck through.': '取得済みのアイテムには線が引かれています。',
+  'The room in 3D': '部屋の3D表示',
+  'This room': 'この部屋',
+  'You are here': '現在地',
+  'To {place}': '{place}へ',
+  'Loading {n}%': '読み込み中 {n}%',
+  "Couldn't load this room: {error}": 'この部屋を読み込めませんでした：{error}',
+  'This browser has no WebGL 2, which the maps need.': 'このブラウザはマップに必要なWebGL 2に対応していません。',
+  Names: '名前',
+  'Reset view': '視点を戻す',
+  Controls: '操作',
+  'Drag to look, wheel to go in and out. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> up and down, <kbd>Shift</kbd> faster.':
+    'ドラッグで見回す、ホイールで前後。<kbd>W A S D</kbd> 移動、<kbd>E Q</kbd> 上下、<kbd>Shift</kbd> 速く。',
+  'Drag to look. Two fingers: pinch to go in and out, drag to move.':
+    'ドラッグで見回す。2本指：つまんで前後、ドラッグで移動。',
+  'Drag to move, wheel to zoom. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> zoom, <kbd>Shift</kbd> faster.':
+    'ドラッグで移動、ホイールで拡大縮小。<kbd>W A S D</kbd> 移動、<kbd>E Q</kbd> 拡大縮小、<kbd>Shift</kbd> 速く。',
+  'Drag to move, pinch to zoom.': 'ドラッグで移動、つまんで拡大縮小。',
 }
 export default ja

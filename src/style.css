@@ -832,6 +832,20 @@ fieldset label .row-open ~ .spin {
   width: min(28rem, 92vw);
 }
 
+/* View location (ui/places.tsx): the /maps page in a frame */
+#location-view-dialog {
+  width: min(72rem, 94vw);
+}
+
+#location-view-dialog iframe {
+  display: block;
+  width: 100%;
+  height: 65vh;
+  margin: 0.5em 0;
+  border: 0;
+  background: #000;
+}
+
 /* The Info window (ui/menus.tsx): about the editor, and links in the game's yellow */
 #info-dialog {
   width: min(36rem, 92vw);

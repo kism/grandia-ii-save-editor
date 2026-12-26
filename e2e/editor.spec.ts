@@ -1415,6 +1415,53 @@ test.describe('on a phone', () => {
   })
 })
 
+test('View location shows the room in 3D, with the player and what has been collected', async ({ page }) => {
+  // In Inor Mountains 1, with the first of its items (0x100A 0x10, the Poison Antidote) collected
+  await openSave(page, (v) => {
+    v.setUint8(0xeb9, 0x2c)
+    v.setUint8(0xeb8, 0)
+    v.setUint8(0x100a, 0x10)
+  })
+  await allowDangerous(page)
+  const asked: string[] = []
+  page.on('request', (r) => asked.push(r.url()))
+  await page.getByRole('button', { name: 'View location' }).click()
+  const dialog = page.getByRole('dialog', { name: 'View location' })
+  const room = page.frameLocator('#location-view-dialog iframe')
+  await expect(room.locator('#name')).toHaveText('INOR MOUNTAINS 1')
+  await expect(room.locator('#status')).toBeEmpty()
+  await expect(room.locator('#rooms')).toBeHidden()
+  await expect(room.locator('#marks s')).toHaveText(['Poison Antidote'])
+  await expect(room.locator('#marks .label.pickup:not(.taken)').first()).toHaveText('Muscle Mushroom')
+  await expect(room.locator('#marks .label.you')).toHaveText('You are here')
+  // Nothing of the save goes to the server
+  expect(asked.map((u) => new URL(u).search).filter(Boolean)).toEqual(['?lang=en'])
+  // Its exits lead on, where the player isn't
+  await room.locator('#marks a', { hasText: 'To INOR MOUNTAINS 2' }).click()
+  await expect(room.locator('#name')).toHaveText('INOR MOUNTAINS 2')
+  await expect(room.locator('#marks .label.you')).toHaveCount(0)
+  // Esc closes it from inside the frame too, and it opens afresh where the save now is
+  await expect(room.locator('#status')).toBeEmpty()
+  await room.locator('#view').press('Escape')
+  await expect(dialog).toBeHidden()
+  const number = page.getByLabel(/^Room \(/)
+  await number.fill('255')
+  await expect(page.getByRole('button', { name: 'View location' })).toBeDisabled()
+  await number.fill('16')
+  await page.getByRole('button', { name: 'View location' }).click()
+  await expect(room.locator('#name')).toHaveText('INOR MOUNTAINS 2')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+
+  // In the editor's language
+  await page.goto('/?lang=fr')
+  await openSave(page)
+  await allowDangerousFr(page)
+  await page.getByRole('button', { name: 'Voir le lieu' }).click()
+  await expect(room.locator('#marks .label.you')).toHaveText('Vous êtes ici')
+  await expect(room.getByRole('button', { name: 'Réinitialiser' })).toBeVisible()
+})
+
 test('/maps flies through a room, and its exits lead to the next', async ({ page }) => {
   await page.goto('/maps#2010')
   await expect(page.locator('#name')).toHaveText('CARBO INN')

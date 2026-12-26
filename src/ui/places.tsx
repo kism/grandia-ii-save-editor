@@ -1,9 +1,9 @@
 // Search locations and Search story, under "Allow dangerous edits": the rooms the disc has a map for, and the points the
 // scripts set
 import { signal } from '@preact/signals'
-import { edit, index, moveTo, num } from '../editor'
-import { AREAS, hex, ROOMS, roomName, roomPosition, STORY, storyPoint } from '../save'
-import { t } from '../strings'
+import { edit, index, moveTo, num, save } from '../editor'
+import { AREAS, hex, ROOMS, roomExists, roomName, roomPosition, STORY, storyPoint } from '../save'
+import { language, t } from '../strings'
 import { Markup, Picker, SearchList } from './picker'
 
 const AREA = index('Location', 'Area')
@@ -80,6 +80,54 @@ export const LocationWindow = () => (
       </SearchList>
     )}
   </Picker>
+)
+
+// View location: the room in 3D, where the player is in it, and its items, those collected (as loaded) struck through. It's
+// the /maps page in a frame, which reads these off it (viewer.ts host): nothing of the save goes in an address
+export const viewOpen = signal(false)
+const FLAGS = 0x1004
+export const ViewWindow = () => (
+  <Picker
+    id="location-view"
+    title={t('View location')}
+    open={viewOpen.value}
+    onClose={() => {
+      viewOpen.value = false
+    }}
+  >
+    {() => {
+      const room = [AREA, ROOM]
+        .map((i) => num(i).toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase()
+      const view = save.value
+      return (
+        <>
+          <p>{t('Items already collected are struck through.')}</p>
+          {/* biome-ignore lint/a11y/useIframeTitle: named by aria-label, as a title would show as a tooltip */}
+          <iframe
+            src={`/maps?lang=${language}#${room}`}
+            aria-label={t('The room in 3D')}
+            data-room={room}
+            data-at={['X', 'Y', 'Z'].map((name) => num(index('Location', name))).join()}
+            data-collected={view && Array.from({ length: 64 }, (_, i) => view.getUint8(FLAGS + i)).join()}
+          />
+        </>
+      )
+    }}
+  </Picker>
+)
+export const ViewButton = () => (
+  <button
+    type="button"
+    id="location-view"
+    disabled={!roomExists(num(AREA), num(ROOM))}
+    onClick={() => {
+      viewOpen.value = true
+    }}
+  >
+    {t('View location')}
+  </button>
 )
 
 // Any point the scripts set, in order.
