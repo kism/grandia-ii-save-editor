@@ -1,0 +1,245 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow", "numpy"]
+# ///
+"""Turn each room of Grandia II into a textured 3D model, for the /maps page: public/room-models/*.glb.gz and
+src/room-models.json (what's placed in each room, in the game's own units).
+
+uv run scripts/extract-models.py "<Grandia II Anniversary Edition folder>"              # every room
+uv run scripts/extract-models.py "<Grandia II Anniversary Edition folder>" --out DIR 2000 2400    # try a few, elsewhere
+
+Unzipped, the files are plain glTF, so anything that reads .glb opens them. Two things glTF has no word for are in a material's
+"extras": "add" (its colour is added to what's behind it, as light shafts are) and "env" (its texture is a reflection).
+"""
+
+import argparse
+import gzip
+import hashlib
+import io
+import itertools
+import json
+import os
+import re
+import struct
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import room_files
+from PIL import Image
+
+ROOT = Path(__file__).parent.parent
+
+USE_ALPHA, DOUBLE_SIDED, ENVIRONMENT = 8, 16, 64  # a strip's flags
+# Whole numbers, as KHR_mesh_quantization has them: a position across the whole room, and a normal or a baked colour
+VERTEX = np.dtype([('at', '<i2', 4), ('shade', 'u1', 4), ('uv', '<i2', 2)])
+
+
+def webp(rgba: np.ndarray) -> bytes:
+    out, image = io.BytesIO(), Image.fromarray(rgba)
+    if (rgba[..., 3] == 255).all():
+        image = image.convert('RGB')
+    image.save(out, 'WEBP', quality=90, method=6)
+    return out.getvalue()
+
+
+def alpha_mode(rgba: np.ndarray | None, flags: int, adds: bool, see_through: bool) -> str:
+    """Opaque, cut out (leaves, fences: drawn like the solid parts) or really blended."""
+    if adds or see_through:
+        return 'BLEND'
+    if rgba is None or (rgba[..., 3] > 250).all():
+        return 'OPAQUE'
+    partly = np.mean((rgba[..., 3] > 24) & (rgba[..., 3] < 232))
+    return 'BLEND' if flags & USE_ALPHA and partly > 0.15 else 'MASK'
+
+
+def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
+    """tris: (which placed model, 3 corners, 3 uvs, texture ID, 3 normals, 3 colours, material), as a .glb file."""
+    groups: dict[tuple, list] = {}
+    for part, points, uvs, used, normals, colours, (colour, flags, adds, clamp) in tris:
+        env = bool(flags & ENVIRONMENT)
+        baked = not env and all(c is not None for c in colours)
+        mode = alpha_mode(textures.get(used), flags, adds, colour[3] < 250)
+        factor = (255, 255, 255, 255) if baked else colour
+        # Solid parts merge across the room; see-through ones stay apart, for the viewer to draw the far ones first
+        key = (used, mode, baked, adds, clamp, bool(flags & DOUBLE_SIDED), env, factor)
+        groups.setdefault((*key, part if mode == 'BLEND' else -1), []).append((points, normals, colours, uvs))
+    corners = np.array([t[1] for t in tris])
+    middle = (corners.min((0, 1)) + corners.max((0, 1))) / 2
+    unit = float(np.abs(corners - middle).max()) / 32767
+    uv_unit = float(max(1, np.abs([t[2] for t in tris]).max())) / 32767
+
+    binary, views, accessors, primitives, materials = bytearray(), [], [], [], {}
+
+    def view(data: bytes, **more) -> int:
+        views.append({'buffer': 0, 'byteOffset': len(binary), 'byteLength': len(data)} | more)
+        binary.extend(data + b'\0' * (-len(data) % 4))
+        return len(views) - 1
+
+    order = sorted(set(k[0] for k in groups if k[0] in textures))
+    images = [{'mimeType': 'image/webp', 'bufferView': view(webp(textures[i]))} for i in order]
+    for key, group in groups.items():
+        baked = key[2]
+        v = np.zeros((len(group), 3), VERTEX)
+        v['at'][..., :3] = np.round((np.array([g[0] for g in group]) - middle) / unit)
+        if baked:
+            v['shade'] = np.array([g[2] for g in group])[..., [2, 1, 0, 3]]
+        else:
+            normals = np.array([g[1] for g in group])
+            normals[np.linalg.norm(normals, axis=2) < 1e-6] = (0, 1, 0)  # a few have none
+            normals /= np.linalg.norm(normals, axis=2, keepdims=True)
+            v['shade'][..., :3] = np.round(normals * 127).astype(np.int8).view(np.uint8)
+        v['uv'] = np.round(np.array([g[3] for g in group]) / uv_unit)
+        unique, index = np.unique(v.reshape(-1), return_inverse=True)
+        index = index.reshape(-1, 3)
+        index = index[(index[:, 0] != index[:, 1]) & (index[:, 1] != index[:, 2]) & (index[:, 0] != index[:, 2])]
+        if not len(index):
+            continue
+        short = len(unique) < 65535
+        buffer, first, n = view(unique.tobytes(), byteStride=VERTEX.itemsize, target=34962), len(accessors), len(unique)
+        lo, hi = ([int(i) for i in m(unique['at'][:, :3], axis=0)] for m in (np.min, np.max))
+        accessors += [
+            {'bufferView': buffer, 'componentType': 5122, 'count': n, 'type': 'VEC3', 'min': lo, 'max': hi},
+            {'bufferView': buffer, 'byteOffset': 8, 'componentType': 5121 if baked else 5120, 'normalized': True}
+            | {'count': n, 'type': 'VEC4' if baked else 'VEC3'},
+            {'bufferView': buffer, 'byteOffset': 12, 'componentType': 5122, 'count': n, 'type': 'VEC2'},
+            {
+                'bufferView': view(index.astype('<u2' if short else '<u4').tobytes(), target=34963),
+                'componentType': 5123 if short else 5125,
+                'count': index.size,
+                'type': 'SCALAR',
+            },
+        ]
+        names = ('POSITION', 'COLOR_0' if baked else 'NORMAL', 'TEXCOORD_0')
+        primitives.append(
+            {
+                'attributes': {name: first + i for i, name in enumerate(names)},
+                'indices': first + 3,
+                'material': materials.setdefault(key[:-1], len(materials)),
+            }
+        )
+
+    def material(used, mode, baked, adds, clamp, double, env, factor) -> dict:
+        out: dict = {'pbrMetallicRoughness': {'metallicFactor': 0}, 'alphaMode': mode}
+        if used in textures:
+            scale = {'KHR_texture_transform': {'scale': [uv_unit, uv_unit]}}
+            out['pbrMetallicRoughness']['baseColorTexture'] = {'index': order.index(used) * 2 + clamp, 'extensions': scale}
+        if factor != (255, 255, 255, 255):
+            blue, green, red, alpha = (round(c / 255, 4) for c in factor)
+            out['pbrMetallicRoughness']['baseColorFactor'] = [red, green, blue, alpha]
+        if baked:  # its colours have the light in them
+            out['extensions'] = {'KHR_materials_unlit': {}}
+        if double:
+            out['doubleSided'] = True
+        if adds or env:
+            out['extras'] = {k: True for k, on in (('add', adds), ('env', env)) if on}
+        return out
+
+    needed = ['EXT_texture_webp', 'KHR_mesh_quantization', 'KHR_texture_transform']
+    head = {
+        'asset': {'version': '2.0', 'generator': 'grandia-ii-save-editor extract-models.py'},
+        'extensionsUsed': [*needed, 'KHR_materials_unlit'],
+        'extensionsRequired': needed,
+        'scene': 0,
+        'scenes': [{'nodes': [0]}],
+        'nodes': [{'mesh': 0, 'translation': [float(v) for v in middle], 'scale': [unit] * 3}],
+        'meshes': [{'primitives': primitives}],
+        'materials': [material(*k) for k in materials],
+        'samplers': [{'wrapS': w, 'wrapT': w, 'magFilter': 9729, 'minFilter': 9987} for w in (10497, 33071)],
+        'textures': [{'sampler': s, 'extensions': {'EXT_texture_webp': {'source': i}}} for i in range(len(images)) for s in (0, 1)],
+        'images': images,
+        'accessors': accessors,
+        'bufferViews': views,
+        'buffers': [{'byteLength': len(binary)}],
+    }
+    text = json.dumps(head, separators=(',', ':')).encode()
+    text += b' ' * (-len(text) % 4)
+    size = 12 + 8 + len(text) + 8 + len(binary)
+    return b''.join(
+        [struct.pack('<4sIIII', b'glTF', 2, size, len(text), 0x4E4F534A), text, struct.pack('<II', len(binary), 0x004E4942), binary]
+    )
+
+
+def room(folder: Path, known_ids: dict) -> tuple[str, dict, bytes, list[str]] | None:
+    key, notes = folder.name.upper(), []
+    data, d = (folder / f'{folder.name}.mnj').read_bytes(), (folder / f'{folder.name}.mdt').read_bytes()
+    if len(d) < 0x100 or b'NJCM' not in data:
+        return None
+    info, models, tris = room_files.script(d), room_files.room_models(data), []
+    for part, (n, at, turn) in enumerate(info['models']):
+        if n >= len(models) or models[n][0]:
+            continue
+        m = room_files.matrix(at, [t * 65536 / 360 for t in turn], (1, 1, 1), False)
+        for points, uvs, used, normals, colours, material in models[n][1]:
+            if used is not None:
+                moved = [m[:3, :3] @ p + m[:3, 3] for p in points]
+                tris.append((part, moved, uvs, used, [m[:3, :3] @ v for v in normals], colours, material))
+    if not tris:
+        return None
+    wanted = {t[3] for t in tris}
+    files = room_files.texture_files(folder, wanted, known_ids)
+    if missing := wanted - files.keys():
+        notes.append(f'no texture for {len(missing)} of {len(wanted)} IDs')
+    textures = {i: room_files.dds(files[i]) for i in wanted & files.keys()}
+    place = lambda at: [round(float(v), 1) for v in at]
+    out = {'doors': [place(p) for p in info['doors']], 'exits': [e | {'at': place(e['at'])} for e in info['exits']]}
+    out['pickups'] = [p | {'at': place(p['at'])} for p in info['pickups']]
+    if 'save' in info:
+        out['save'] = place(info['save'])
+    # Where to look at first: what the room uses, or all of it if that's next to nothing, as (middle, how far it reaches)
+    spots = np.array([*out['doors'], *(e['at'] for e in out['exits']), *(p['at'] for p in out['pickups'])] or [[0, 0, 0]])
+    spots = np.concatenate([spots, [out['save']]]) if 'save' in out else spots
+    points = np.array([t[1] for t in tris]).reshape(-1, 3)
+    flat = np.concatenate([spots[:, [0, 2]], np.array(info['used']).reshape(-1, 2)])
+    lo, hi = np.maximum(flat.min(0), points.min(0)[[0, 2]]), np.minimum(flat.max(0), points.max(0)[[0, 2]])
+    if max(hi - lo) < 600:
+        near = points[(np.abs(points[:, [0, 2]] - flat.mean(0)) < 1000).all(1)]
+        near = near if len(near) else points
+        lo, hi = near.min(0)[[0, 2]], near.max(0)[[0, 2]]
+    middle = (lo + hi) / 2
+    out['view'] = place([middle[0], float(np.median(spots[:, 1])), middle[1], max(hi - lo) / 2])
+    return key, out, gzip.compress(glb(tris, textures), 9, mtime=0), [f'{len(tris)} triangles', *notes]
+
+
+def main() -> None:
+    args = argparse.ArgumentParser()
+    args.add_argument('pc', type=Path)
+    args.add_argument('rooms', nargs='*')
+    args.add_argument('--out', type=Path, help='write the models here instead, and no room-models.json')
+    args.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    a = args.parse_args()
+    if a.rooms and not a.out:
+        args.error('a few rooms need --out: room-models.json is written whole')
+    rooms = [r for r in a.rooms or room_files.NAMES if a.rooms or not r.startswith('10')]  # 10xx is the world map
+    models = a.out or ROOT / 'public/room-models'
+    models.mkdir(exist_ok=True, parents=True)
+    if not a.out:
+        for old in models.glob('*.glb.gz'):
+            old.unlink()
+    found, written, total = {}, {}, 0
+    with ProcessPoolExecutor(a.jobs) as pool:
+        base = a.pc / 'content/data/afs/map'
+        known: dict[int, dict[bytes, Path]] = {}
+        everywhere = sorted(f for f in base.iterdir() if re.fullmatch('[0-9a-fA-F]{4}', f.name))
+        for textures in pool.map(room_files.known_textures, everywhere, chunksize=8):
+            for i, file, sha in textures:
+                known.setdefault(i, {}).setdefault(sha, file)
+        for name, got in zip(rooms, pool.map(room, [base / r.lower() for r in rooms], itertools.repeat(known))):
+            if not got:
+                print(name, 'nothing to show')
+                continue
+            key, info, model, notes = got
+            # Some rooms have a twin for another point in the story that looks the same
+            info['model'] = written.setdefault(hashlib.sha256(model).digest(), key)
+            if info['model'] == key:
+                (models / f'{key}.glb.gz').write_bytes(model)
+                total += len(model)
+            found[key] = info | {'size': len(model)}
+            print(key, f'{len(model) // 1024} KB', '; '.join(notes))
+    print(f'{len(found)} rooms, {len(written)} models, {total / 1e6:.1f} MB')
+    if not a.out:
+        (ROOT / 'src/room-models.json').write_text(json.dumps(found) + '\n')
+
+
+if __name__ == '__main__':
+    main()

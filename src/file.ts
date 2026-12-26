@@ -11,7 +11,7 @@ export type Opened = {
   source?: string
   pack: (vms: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>
   // A VMU image: the card as opened, the names of the Grandia II saves on it and of the slots a new one could take
-  // (card.ts's VMU window), and which save this is
+  // (ui/card.tsx, the VMU window), and which save this is
   card?: { raw: Uint8Array<ArrayBuffer>; saves: string[]; empty: string[]; name: string }
 }
 

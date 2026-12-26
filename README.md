@@ -19,7 +19,7 @@ AI Disclosure: Yes. I'll try and keep it tasteful.
 - Game rules (on by default) enforce expected values
 - Allow dangerous edits unlocks moving to any room and setting the story progress.
   - Experimental logic for matching story progress with save location
-- Spoiler toggle for characters you haven't met yet
+- Shows the characters in your party; Show everything adds the rest, less those you haven't met yet unless you allow spoilers
 - Tracks changes you have made to your save, allows reverting
 - CSS faithfully scraped and recreated from game files
 - The editor is in English, French, German and Japanese.
@@ -34,7 +34,7 @@ AI Disclosure: Yes. I'll try and keep it tasteful.
 - Every ripped table is checked against real saves from a Dreamcast memory card, a 2015 PC playthrough and a new Anniversary Edition playthrough.
 - `scripts/watch-save.ts` copies every version of a save during play so each change can be traced to what happened in game.
 - Edited saves are tested by loading them in the PC version, and loading them on a Dreamcast or emulator is still to do.
-- The editor was written with Claude Opus 5.5.
+- The editor was written with Claude Opus 5.5 and 5.6.
 
 ## Development
 

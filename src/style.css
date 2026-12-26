@@ -102,10 +102,11 @@ body::before {
 main {
   max-width: 75rem;
   margin: 0 auto;
-  padding: 1em;
+  padding: 0 1em 1em;
 }
 
 h1 {
+  margin-top: 4px;
   color: var(--gold);
   font-size: 48px;
   font-weight: normal;
@@ -255,8 +256,9 @@ fieldset label {
   padding: 0 0.25em;
 }
 
-/* A row with a text box (the save point name, X, Y and Z) is the box's height: a little apart, so boxes don't touch */
-fieldset label:has(> input) {
+/* A row with a text box (the save point name, X, Y and Z), or an egg's Magic or a book's Skills, is that one's height: a
+   little apart, so they don't touch */
+fieldset label:has(> :is(input, .row-open)) {
   margin-block: 2px;
 }
 
@@ -269,7 +271,7 @@ fieldset label:has(> input) {
   color: var(--gold);
 }
 
-/* An item's menu icon (main.ts), from the game's 9-wide sheet of 26px cells; the name then sits next to it and the
+/* An item's menu icon (ui/form.tsx), from the game's 9-wide sheet of 26px cells; the name then sits next to it and the
    input is pushed right */
 .item-icon {
   flex: none;
@@ -293,15 +295,15 @@ fieldset label > .item-icon {
   margin-right: -1em;
 }
 
-/* Extra items (main.ts): display: flex above would show them through the hidden attribute */
+/* Extra items (ui/form.tsx): display: flex above would show them through the hidden attribute */
 fieldset label[hidden] {
   display: none;
 }
 
 fieldset input {
-  /* main.ts sets --digits from the largest value the field holds; the rest is padding. On a narrow phone no more than
+  /* ui/number.tsx sets --digits from the largest value the field holds; the rest is padding. On a narrow phone no more than
      about half the row, so the window fits the screen (with fieldset's min-width: 0) */
-  width: calc(var(--digits, 8) * 1ch + 0.75em);
+  width: calc(var(--digits, 8) * 1ch + var(--slack, 0.75em));
   max-width: 55%;
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
@@ -312,7 +314,7 @@ fieldset input {
   text-shadow: none;
 }
 
-/* A whole number as the game's menus show one (digits.ts digitSprites): bare, in its tall grey digits, with no box unless
+/* A whole number as the game's menus show one (ui/number.tsx Digits): bare, in its tall grey digits, with no box unless
    invalid (:where keeps this under :invalid) or focused, where the button's navy fill shows how wide the value can
    go. An item count is a digit wider for its x */
 fieldset :where(.spin) > input {
@@ -327,7 +329,7 @@ fieldset :where(.spin) > input:focus {
 }
 
 fieldset :where(.spin) > input[data-prefix] {
-  width: calc((var(--digits, 8) + 1) * 1ch + 0.75em);
+  width: calc((var(--digits, 8) + 1) * 1ch + var(--slack, 0.75em));
 }
 
 /* Room for a level's five stars and MAX (.digits .star) */
@@ -335,7 +337,7 @@ fieldset :where(.spin) > input[data-stars] {
   width: calc(4 * 16px + 64px + 0.5em);
 }
 
-/* A clicked text box has no focus box (main.ts html[data-keys]): only the row pointed at is lit */
+/* A clicked text box has no focus box (main.tsx html[data-keys]): only the row pointed at is lit */
 html:not([data-keys]) input:focus {
   outline: none;
 }
@@ -364,7 +366,7 @@ input[data-digits]::selection {
    23px cells */
 .digits {
   position: absolute;
-  right: calc(2px + 1.5em + 4px + var(--unit, 0px));
+  right: calc(2px + 2 * var(--step) + 4px + var(--unit, 0px));
   top: calc(50% - 12px);
   display: flex;
   pointer-events: none;
@@ -378,7 +380,7 @@ input[data-digits]::selection {
   background: url("/ui/digits.png") calc(var(--cell) * -12px) 0;
 }
 
-/* A level's stars (digits.ts digitSprites), 15px, centred on the digits' line; 0's - in white rather than grey */
+/* A level's stars (ui/number.tsx Digits), 15px, centred on the digits' line; 0's - in white rather than grey */
 .digits .star,
 .digits .star-max {
   width: 15px;
@@ -392,7 +394,7 @@ input[data-digits]::selection {
   background-image: url("/ui/star-max.png");
 }
 
-/* An item count's empty tens (digits.ts digitSprites): a digit's width, nothing drawn */
+/* An item count's empty tens (ui/number.tsx Digits): a digit's width, nothing drawn */
 .digits .blank {
   background: none;
 }
@@ -407,13 +409,13 @@ input[data-stars] ~ .digits {
   left: 6px;
 }
 
-/* HP's "value / max" (main.ts), its slash centred between the two */
+/* HP's "value / max" (ui/form.tsx), its slash centred between the two */
 .pair {
   display: inline-flex;
   align-items: center;
 }
 
-/* HP, MP and SP as the status screen draws them (main.ts): its art in place of the text, which stays for copying and
+/* HP, MP and SP as the status screen draws them (ui/form.tsx): its art in place of the text, which stays for copying and
    screen readers at size 0, so bitmapText.ts draws nothing for it */
 .stat {
   height: 18px;
@@ -448,7 +450,7 @@ fieldset input:invalid {
   border-color: #f04040;
 }
 
-/* Remaining EXP while game limits work it out (main.ts) */
+/* Remaining EXP while game limits work it out (ui/form.tsx) */
 fieldset input[readonly] {
   border-color: transparent;
 }
@@ -459,7 +461,7 @@ fieldset input[readonly] {
   min-width: 0;
 }
 
-/* Books and eggs while game limits are on (main.ts) */
+/* Books and eggs while game limits are on (ui/form.tsx) */
 fieldset input[type="checkbox"] {
   width: 1em;
   height: 1em;
@@ -480,7 +482,7 @@ legend[data-face] {
   background: 12px center / 48px no-repeat;
 }
 
-/* The game's drawn name (main.ts --name-row) instead of the text, which stays for screen readers and copying at
+/* The game's drawn name (ui/form.tsx --name-row) instead of the text, which stays for screen readers and copying at
    size 0 (so bitmapText.ts draws nothing for it). Multiplied with a colour, kept as a variable since the text's own
    colour no longer shows: white (the game's own look), or green once the window has changes */
 legend[style*="--name-row"] {
@@ -529,10 +531,7 @@ legend[data-face="mareg"] {
    (pickers, equipment slots, the issues list, the SAVES folder) are menu entries instead: no fill */
 form button,
 #card-pick,
-#saves,
-#info,
-#look,
-#language,
+#corner > *,
 .picker-close,
 .change-reset {
   padding: 0.25em;
@@ -542,9 +541,9 @@ form button,
   cursor: pointer;
 }
 
-/* Edits not yet downloaded: each letter (a span, main.ts) cycles the rainbow at the grey text's lightness (oklch L
+/* Edits not yet downloaded: each letter (a span, ui/toolbar.tsx) cycles the rainbow at the grey text's lightness (oklch L
    0.78), a step behind the one before it so the colours run left to right; brighter pointed at. Too slow to redraw the
-   whole bitmap text canvas each frame, so main.ts marks it data-own-text and it shows its own WOFF text */
+   whole bitmap text canvas each frame, so it is marked data-own-text and it shows its own WOFF text */
 @property --hue {
   syntax: "<number>";
   inherits: false;
@@ -597,7 +596,7 @@ button.issue-entry {
   overflow-wrap: anywhere;
 }
 
-/* The VMU window (card.ts): the save takes the room, its buttons pack at the right */
+/* The VMU window (ui/card.tsx): the save takes the room, its buttons pack at the right */
 #card-list .change-value {
   flex: 1;
 }
@@ -657,7 +656,7 @@ button:not(:disabled):focus-visible {
   cursor: default;
 }
 
-/* What differs from the loaded save (main.ts showChanges): the row, and the window's title, which is all that shows
+/* What differs from the loaded save (ui/form.tsx): the row, and the window's title, which is all that shows
    for values set through a picker */
 fieldset label.changed,
 fieldset.changed > legend {
@@ -709,10 +708,12 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   accent-color: var(--gold);
 }
 
-/* A whole-number input with the game font's - and + (digits.ts) inside its box, at the right, instead of the browser's
+/* A whole-number input with the game font's - and + (ui/number.tsx) inside its box, at the right, instead of the browser's
    spin buttons. The pair is what the row lays out, so it takes the input's place: not shrunk, at most about half the
    row */
 .spin {
+  /* A - or + button's width; both sit inside the input's box. Wider on touch screens (below) */
+  --step: 0.75em;
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
@@ -724,7 +725,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   min-width: 0;
   flex-shrink: 1;
   /* Room for the two buttons and a gap before them, on top of fieldset input's width (inputs size their content box) */
-  padding-right: calc(1.5em + 4px + var(--unit, 0px));
+  padding-right: calc(2 * var(--step) + 4px + var(--unit, 0px));
   appearance: textfield;
   /* The row's 26px with its 2px border (fieldset label); its width is worked out as content, so the box stays that */
   height: 22px;
@@ -743,7 +744,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   top: 2px;
   bottom: 2px;
   right: 2px;
-  width: 0.75em;
+  width: var(--step);
   padding: 0;
   color: var(--gold);
   /* CSS content isn't a text node, so bitmapText.ts can't draw it: the WOFF shows instead */
@@ -754,7 +755,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
 }
 
 .spin-step.down {
-  right: calc(2px + 0.75em);
+  right: calc(2px + var(--step));
 }
 
 .spin-step.down::before {
@@ -783,7 +784,7 @@ input[hidden] ~ .spin-step {
   width: calc(var(--digits, 8) * 1ch + 0.75em - 1.5em - 2px);
 }
 
-/* Money: its SC, MC or G (main.ts) between the amount and the - +: --unit is its width, which the input makes room for
+/* Money: its SC, MC or G (ui/number.tsx) between the amount and the - +: --unit is its width, which the input makes room for
    and the digits move left by (.spin input, .digits) */
 .spin:has(> .money) {
   --unit: 24px;
@@ -810,14 +811,19 @@ fieldset label .row-open ~ .spin {
   margin-left: 0;
 }
 
-/* The Language and Look menus' buttons (look.ts): at the top of the page, scrolling away with it */
+/* Every page's bar of links and, in the editor, menu buttons: at the top of the page, scrolling away with it */
 #corner {
-  position: absolute;
-  top: 0.5em;
-  right: 0.75em;
-  z-index: 1;
   display: flex;
-  gap: 0.5em;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
+  padding: 0.5em 0.75em 0;
+}
+
+/* The editor's own windows, at the right, apart from the links, where they all fit on one line in every language */
+@media (min-width: 800px) {
+  #corner > a + button {
+    margin-left: auto;
+  }
 }
 
 /* The Look and Language menus' windows (look.ts): one row per choice (a look's note under its name), the one in use in
@@ -826,12 +832,13 @@ fieldset label .row-open ~ .spin {
   width: min(28rem, 92vw);
 }
 
-/* The Info window (main.ts): about the editor, and links in the game's yellow */
+/* The Info window (ui/menus.tsx): about the editor, and links in the game's yellow */
 #info-dialog {
   width: min(36rem, 92vw);
 }
 
 main > p a,
+#saves-dialog a,
 #info-dialog a {
   color: var(--gold);
 }
@@ -907,7 +914,7 @@ html.bitmap-text * {
   text-shadow: none;
 }
 
-/* Search locations and story, equipment (main.ts): a game window, centred by the browser as a modal dialog. The
+/* Search locations and story, equipment (ui/): a game window, centred by the browser as a modal dialog. The
    open modal sits above the bitmap text canvas, so it shows its own (WOFF) text and shadow */
 .picker {
   /* Over the viewport as a modal is: .window's position: relative would put it at the top of the page instead, and
@@ -967,7 +974,7 @@ dialog.picker * {
   scrollbar-width: none;
 }
 
-/* The game's "more above / more below" arrows (dom.ts scrollArrows), on the window's frame near its right corner as the
+/* The game's "more above / more below" arrows (ui/picker.tsx showArrows), on the window's frame near its right corner as the
    game puts them: the up arrow resting on the top tube, the down one hanging from the bottom (measured off the game's
    item menu). Offsets are from the padding box, inside the 12px frame. A modal dialog clips what overflows it, so
    this one doesn't. The dev server's SAVES list has them too */
@@ -1043,7 +1050,7 @@ dialog.picker * {
   background: var(--selection-bar);
 }
 
-/* Where picking a room puts you (main.ts): the game's VMU for a save point, its figure on a pad for an entrance.
+/* Where picking a room puts you (ui/places.tsx): the game's VMU for a save point, its figure on a pad for an entrance.
    Rows without either keep the space */
 .position-icon,
 #location-list button::before {
@@ -1134,7 +1141,7 @@ dialog.picker * {
   color: #b8c0e8;
 }
 
-/* The Pickups window (main.ts): each place with its count, then what lies there, what's missing brighter */
+/* The Pickups window (ui/pickups.tsx): each place with its count, then what lies there, what's missing brighter */
 #pickups-list {
   height: 50vh;
 }
@@ -1176,7 +1183,7 @@ dialog.picker * {
   font: inherit;
 }
 
-/* The Saves window (main.ts): a search picker whose rows line up under a header. More info (#saves-dialog.more) adds
+/* The Saves window (ui/saves.tsx), and /saves: rows (saves-list.tsx) that line up under a header. More info (#saves-dialog.more) adds
    a second line to each: the battle meter's heads (party-icons.png, 26px cells at their own size), the location and
    the money */
 #saves-dialog {
@@ -1236,7 +1243,7 @@ dialog.picker * {
 }
 
 /* An amount in the game's digits, its G, SC or MC against the last one and on the same bottom line, as the Power Up
-   menu draws money (main.ts money). Its text is for screen readers only */
+   menu draws money (saves-list.tsx Money). Its text is for screen readers only */
 .money-amount {
   display: inline-flex;
   align-items: flex-end;
@@ -1279,10 +1286,10 @@ dialog.picker * {
   background-image: url("/ui/money-mc.png");
 }
 
-/* A Currency amount's (main.ts), between its digits and the - + (.spin:has(> .money)) */
+/* A Currency amount's (ui/form.tsx), between its digits and the - + (.spin:has(> .money)) */
 .spin > .money {
   position: absolute;
-  right: calc(2px + 1.5em + 4px);
+  right: calc(2px + 2 * var(--step) + 4px);
   top: calc(50% - 12px);
   pointer-events: none;
 }
@@ -1326,7 +1333,7 @@ dialog.picker * {
   margin-top: 0;
 }
 
-/* A window's Reset, Recover and Max! (main.ts), at the right of its title bar and centred on it: a 30px line, or the 48px
+/* A window's Reset, Recover and Max! (ui/form.tsx), at the right of its title bar and centred on it: a 30px line, or the 48px
    portrait's */
 .window-actions {
   position: absolute;
@@ -1390,7 +1397,7 @@ fieldset:has(> legend[data-face]) > .window-actions > .window-recover {
   max-height: 60vh;
 }
 
-/* An egg's magic or a book's skills (main.ts showSlotsDialog): half the usual picker width */
+/* An egg's magic or a book's skills (ui/slots.tsx): half the usual picker width */
 #slots-dialog.narrow {
   width: min(22rem, 92vw);
 }
@@ -1450,7 +1457,7 @@ fieldset:has(> legend[data-face]) > .window-actions > .window-recover {
   width: calc(4 * 16px + 64px + 0.5em);
 }
 
-/* With game limits, a level is its stars and - +, not a box to type in (digits.ts blocks typing; reached with Tab, the
+/* With game limits, a level is its stars and - +, not a box to type in (ui/number.tsx blocks typing; reached with Tab, the
    arrow keys still step it) */
 html:has(#game-rules:checked) input[data-stars] {
   pointer-events: none;
@@ -1472,20 +1479,29 @@ html[data-keys] #slots-list .spin input:focus {
   border-color: #8890c0;
 }
 
-/* The Language and Look buttons (#corner), each with its icon (main.ts), and the selection bar when pointed at as on
-   every button: their fill rule is an id's, which outweighs the general one */
-#corner button {
+/* The bar's links and buttons (#corner), alike, each with its icon, and the selection bar when pointed at as on every
+   button: their fill rule is an id's, which outweighs the general one */
+#corner > * {
   display: flex;
   align-items: center;
   gap: 0.25em;
+}
+
+#corner a {
+  text-decoration: none;
+}
+
+/* The page this is */
+#corner [aria-current] {
+  color: var(--gold);
 }
 
 #corner .item-icon {
   margin: -0.25em 0;
 }
 
-#corner button:hover,
-#corner button:focus-visible {
+#corner > :hover,
+#corner > :focus-visible {
   background: var(--selection-bar);
 }
 
@@ -1529,7 +1545,7 @@ html[data-keys] #slots-list .spin input:focus {
   cursor: pointer;
 }
 
-/* A save still being read (main.ts): the game's confusion spiral, turning in eighths as a sprite would */
+/* A save still being read (ui/local-saves.tsx): the game's confusion spiral, turning in eighths as a sprite would */
 #local-saves .loading {
   width: 26px;
   height: 26px;
@@ -1552,4 +1568,221 @@ html[data-keys] #slots-list .spin input:focus {
 #local-saves button:hover,
 #local-saves button:focus-visible {
   background: var(--selection-bar);
+}
+
+/* The toolbar's Jump to (ui/toolbar.tsx), for narrow screens. A select's shown value is one the canvas can't draw */
+#jump {
+  display: none;
+  font: inherit;
+  color: var(--text);
+  -webkit-text-fill-color: currentcolor;
+  background: #202860;
+  border: 2px solid #8890c0;
+}
+
+/* Touch screens: what's tapped is finger-sized, and the options' tooltips, which need a mouse, show as notes */
+@media (pointer: coarse) {
+  .spin {
+    --step: 40px;
+  }
+
+  .spin input {
+    height: 36px;
+  }
+
+  /* HP's current value, read only within the game's rules: no room for buttons it hasn't got, or HP doesn't fit */
+  .pair > .spin:first-child {
+    --step: 0.75em;
+  }
+
+  fieldset label,
+  .slot-row,
+  .options .option {
+    min-height: 40px;
+  }
+
+  fieldset .row-open,
+  fieldset .equip-open,
+  fieldset .button-row .picker-open {
+    min-height: 40px;
+  }
+
+  .options .option input {
+    flex: none;
+  }
+
+  /* No alternative text: the title is already read out. CSS content, so the WOFF shows, as in .spin-step */
+  .options [data-note]::after {
+    content: attr(data-note) / "";
+    display: block;
+    color: #b8c0e8;
+    -webkit-text-fill-color: currentcolor;
+  }
+}
+
+/* Phones (files.ts narrow has the same width): slimmer margins, the toolbar on one line until there are edits, and a
+   save's name on a line of its own */
+@media (max-width: 600px) {
+  #corner {
+    gap: 4px;
+    padding: 8px 4px 0;
+  }
+
+  #corner > * {
+    min-height: 40px;
+  }
+
+  main {
+    padding: 0 12px 1em;
+  }
+
+  h1 {
+    margin-block: 16px;
+  }
+
+  /* A long file name */
+  #status {
+    overflow-wrap: anywhere;
+  }
+
+  main .window,
+  fieldset,
+  .toolbar {
+    margin-inline: 0;
+  }
+
+  fieldset label {
+    gap: 0.5em;
+    /* Names on two lines, clear of each other */
+    padding-block: 2px;
+    box-sizing: border-box;
+  }
+
+  /* Long words, and no spaces to break at. Not in English, where it breaks words that would fit */
+  :not(:lang(en)) > fieldset label {
+    overflow-wrap: anywhere;
+  }
+
+  /* "Story" keeps its width; the event beside it wraps */
+  fieldset label:has(> output) > :first-child {
+    flex: none;
+  }
+
+  .stat {
+    flex: none;
+  }
+
+  fieldset label > .item-icon {
+    margin-right: -0.5em;
+  }
+
+  .spin {
+    --slack: 4px;
+    max-width: 65%;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  #issues-list {
+    flex-basis: 100%;
+  }
+
+  #reset:disabled {
+    display: none;
+  }
+
+  #jump {
+    display: block;
+    /* As wide as "Jump to", not its longest window's name */
+    width: 4.5em;
+    height: 36px;
+    margin-left: auto;
+  }
+
+  .picker {
+    /* Its own 48px of frame and padding, and the 6px the frame overhangs by, off each side */
+    max-width: calc(100vw - 64px);
+  }
+
+  /* Rows that wrap keep their height, and the list scrolls, rather than shrinking into each other */
+  .picker-list button {
+    flex: none;
+  }
+
+  #equip-slots {
+    grid-template-columns: 1fr;
+  }
+
+  /* An item's effect under its name, past the icon */
+  #equip-list button {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 4px;
+  }
+
+  #equip-list small {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-left: 26px;
+  }
+
+  /* A move's level under its name */
+  .slot-row {
+    flex: none;
+    row-gap: 0;
+    flex-wrap: wrap;
+    padding-block: 4px;
+  }
+
+  #slots-list select {
+    flex-basis: 100%;
+  }
+
+  .saves-row,
+  #saves-list button.saves-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .saves-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .saves-row > :nth-child(2) {
+    text-align: left;
+  }
+
+  #saves-list .saves-row {
+    padding-block: 4px;
+    border-top: 2px solid #8890c0;
+  }
+
+  #saves-list .saves-row > :nth-child(-n + 3):not(:first-child) {
+    color: #b8c0e8;
+  }
+}
+
+/* The smallest phones (320px): the - and + give way, or HP's two numbers don't fit */
+@media (max-width: 359px) {
+  #corner .item-icon {
+    display: none;
+  }
+
+  .spin {
+    --step: 24px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .equip-open {
+    gap: 0;
+  }
+
+  .equip-open .item-icon {
+    margin-right: -3px;
+  }
 }

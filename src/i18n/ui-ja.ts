@@ -10,14 +10,17 @@ const ja: Record<string, string> = {
   Info: '情報',
   Saves: 'セーブデータ',
   'Example saves': 'セーブデータの例',
+  Maps: 'マップ',
+  'Fly through every area in 3D': 'すべてのエリアを3Dで見る',
+  'All of these to download, by area': 'エリア別にすべてダウンロード',
   "From the editor's author's own playthrough of the PC version, newest first.":
     'エディタの作者がPC版をプレイしたセーブデータです。新しい順に並んでいます。',
   'Save point': 'セーブポイント',
   'More info': 'くわしく',
   'Search saves': 'セーブデータを検索',
   'After: {event}': '後：{event}',
-  'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
-    'Claude Opus 5.5で作りました。ドリームキャストのセーブと、2015年にPCでプレイしたときのクラウドセーブでテストしています。今はアニバーサリーエディションをもう一度プレイして、セーブするたびにそのコピーを取っています。',
+  'Made with Claude Opus 5.5 and 5.6, tested with Dreamcast saves, cloud saves from a PC playthrough in 2015, and my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
+    'Claude Opus 5.5と5.6で作りました。ドリームキャストのセーブ、2015年にPCでプレイしたときのクラウドセーブ、今プレイしているアニバーサリーエディションのセーブでテストしています。今のプレイでは、セーブするたびにそのコピーを取っています。',
   'My Steam guide': '自分のSteamガイド',
   "Cofeiini's Steam guide": 'CofeiiniさんのSteamガイド',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
@@ -27,8 +30,9 @@ const ja: Record<string, string> = {
   "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>). The file never leaves your browser: it's edited here and Download hands back the edited copy.":
     'PC：ゲームの <code>data/saves</code> フォルダの <code>GRANDIA2_000.VMS</code> 以降。ドリームキャスト：<code>.VMS</code> か <code>.dci</code>、またはVMUイメージ全体（Flycastの <code>vmu_save_A1.bin</code>）。ファイルはブラウザの外に出ません。ここで変更し、ダウンロードで変更したコピーを返します。',
   'Saves in the SAVES folder': 'SAVESフォルダのセーブ',
-  'Show every item': '全ての道具',
-  'Show every item, not just the useful ones': '役に立つ物だけでなく、全ての道具を表示',
+  'Show everything': '全てを表示',
+  "Show every item, not just the useful ones, and characters who aren't in the party":
+    '役に立つ物だけでなく全ての道具と、パーティにいない仲間を表示',
   'Hide spoilers': 'ネタバレを隠す',
   "Hide characters you haven't met yet": 'まだ会っていない仲間を隠す',
   'Allow dangerous edits': '危険な変更を許す',
@@ -214,6 +218,7 @@ const ja: Record<string, string> = {
     '{file}の変更を捨てますか？まだダウンロードされていません。',
   'Save to the SAVES folder': 'SAVESにセーブ',
   'Download edited save': 'ダウンロード',
+  'Jump to': '移動',
   'Loaded {file}': '{file}をロードしました',
   '. Keep a copy of the original: the download has the same name':
     '。元のコピーを取っておきましょう：ダウンロードは同じ名前です',
@@ -268,7 +273,7 @@ const ja: Record<string, string> = {
   'FAT chain for {name} is shorter than its directory entry': '{name}のFATチェーンがディレクトリの記録より短いです',
   '{name} is {expected} bytes on the VMU, the new file is {size}':
     '{name}はVMU上で{expected}バイト、新しいファイルは{size}バイトです',
-  // The VMU window (main.ts)
+  // The VMU window (ui/card.tsx)
   'No save called {name} on this VMU': 'このVMUに{name}はありません',
   'Replaced {save} with {file}. Download to keep it':
     '{save}を{file}に置き換えました。ダウンロードして保存してください',

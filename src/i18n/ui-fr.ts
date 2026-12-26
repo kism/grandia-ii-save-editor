@@ -9,14 +9,17 @@ const fr: Record<string, string> = {
   Info: 'Infos',
   Saves: 'Sauvegardes',
   'Example saves': "Sauvegardes d'exemple",
+  Maps: 'Cartes',
+  'Fly through every area in 3D': 'Survoler chaque zone en 3D',
+  'All of these to download, by area': 'Toutes ces sauvegardes à télécharger, par zone',
   "From the editor's author's own playthrough of the PC version, newest first.":
     "Tirées de la partie sur PC de l'auteur de l'éditeur, de la plus récente à la plus ancienne.",
   'Save point': 'Point de sauvegarde',
   'More info': "Plus d'infos",
   'Search saves': 'Chercher une sauvegarde',
   'After: {event}': 'Après : {event}',
-  'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
-    "Fait avec Claude Opus 5.5, testé avec des sauvegardes Dreamcast et les sauvegardes cloud d'une partie sur PC en 2015. Je rejoue en ce moment à l'Anniversary Edition, en gardant une copie de chaque version de ma sauvegarde.",
+  'Made with Claude Opus 5.5 and 5.6, tested with Dreamcast saves, cloud saves from a PC playthrough in 2015, and my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
+    "Fait avec Claude Opus 5.5 et 5.6, testé avec des sauvegardes Dreamcast, les sauvegardes cloud d'une partie sur PC en 2015 et ma partie en cours sur l'Anniversary Edition, dont je garde une copie de chaque version de la sauvegarde.",
   'My Steam guide': 'Mon guide Steam',
   "Cofeiini's Steam guide": 'Le guide Steam de Cofeiini',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
@@ -26,8 +29,9 @@ const fr: Record<string, string> = {
   "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>). The file never leaves your browser: it's edited here and Download hands back the edited copy.":
     'PC : <code>GRANDIA2_000.VMS</code> et suivants, dans le dossier <code>data/saves</code> du jeu. Dreamcast : un <code>.VMS</code> ou <code>.dci</code>, ou une image VMU entière (<code>vmu_save_A1.bin</code> de Flycast). Le fichier ne quitte jamais votre navigateur : il est modifié ici, et Télécharger vous rend la copie modifiée.',
   'Saves in the SAVES folder': 'Sauvegardes du dossier SAVES',
-  'Show every item': 'Tous les objets',
-  'Show every item, not just the useful ones': 'Montrer tous les objets, pas seulement les utiles',
+  'Show everything': 'Tout afficher',
+  "Show every item, not just the useful ones, and characters who aren't in the party":
+    'Montrer tous les objets, pas seulement les utiles, et les personnages absents de votre groupe',
   'Hide spoilers': 'Masquer les spoilers',
   "Hide characters you haven't met yet": 'Masquer les personnages pas encore rencontrés',
   'Allow dangerous edits': 'Autoriser les modifications risquées',
@@ -215,6 +219,7 @@ const fr: Record<string, string> = {
     "Abandonner vos modifications de {file} ? Elles n'ont pas été téléchargées.",
   'Save to the SAVES folder': 'Enregistrer dans SAVES',
   'Download edited save': 'Télécharger la sauvegarde',
+  'Jump to': 'Aller à',
   'Loaded {file}': '{file} chargé',
   '. Keep a copy of the original: the download has the same name':
     ". Gardez une copie de l'original : le téléchargement porte le même nom",
@@ -269,7 +274,7 @@ const fr: Record<string, string> = {
     'La chaîne FAT de {name} est plus courte que ne le dit le répertoire',
   '{name} is {expected} bytes on the VMU, the new file is {size}':
     '{name} fait {expected} octets sur la VMU, le nouveau fichier {size}',
-  // The VMU window (main.ts)
+  // The VMU window (ui/card.tsx)
   'No save called {name} on this VMU': 'Aucune sauvegarde {name} sur cette VMU',
   'Replaced {save} with {file}. Download to keep it': '{save} remplacée par {file}. Téléchargez pour la garder',
   'Could not replace {save}: {reason}': 'Impossible de remplacer {save} : {reason}',

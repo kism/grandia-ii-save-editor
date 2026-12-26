@@ -5,6 +5,8 @@
     "moduleResolution": "bundler",
     "lib": ["ESNext", "DOM"],
     "types": ["vite/client", "node"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "strict": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,

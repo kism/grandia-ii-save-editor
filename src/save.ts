@@ -16,11 +16,11 @@ import { t } from './strings.ts'
 // cramped spellings like "BlackQuartz Mail" included. The two debug items keep descriptive names.
 
 // frames: a count of 1/30 s frames, shown as h:mm:ss beside the input.
-// gameMax: the most regular play gives you, enforced unless "Allow dangerous edits" (main.ts); max always holds
-// extra: an item past the hand-picked useful ones, shown only with "Show every item" (main.ts)
+// gameMax: the most regular play gives you, enforced unless "Allow dangerous edits" (editor.ts); max always holds
+// extra: an item past the hand-picked useful ones, shown only with "Show everything" (editor.ts rowShows)
 // slot: an equipment slot, holding an item's record number (0 empty); slot is the item type it takes (4 weapon to 9
 // Mana Egg, equipOptions)
-// picker: set through one of main.ts's pickers (moves, egg magic, skill books, equipped skills, story), so its number
+// picker: set through one of the pickers (ui/slots.tsx, ui/places.tsx) (moves, egg magic, skill books, equipped skills, story), so its number
 // row stays hidden
 // bigEndian: stored big endian (story progress); everything else is little endian
 // f32: a float, any value from min to max (integers have min 0)
@@ -87,7 +87,7 @@ const character = (group: string, i: number): Field[] => {
     f('Level', 0x12, 'u8', 99),
     f('EXP', 0x14, 'u32'),
     f('Remaining EXP', 0x18, 'u32'),
-    // Current before max: main.ts puts each "Max" input on the row before it, as "HP value / max". The max is before
+    // Current before max: ui/form.tsx puts each "Max" input on the row before it, as "HP value / max". The max is before
     // skills: the game adds equipped skills (Life Up +800 HP at level 5) when it loads, so current can be above it
     // (fullStat)
     f('HP', 0x1e, 'u16', 9999),
@@ -101,13 +101,13 @@ const character = (group: string, i: number): Field[] => {
     ),
     f('Skill Slots', 0x4c, 'u8', 6),
     // Equipped skills: six skill books (their item record numbers, 0 for none) from +0x4D, and which of each book's
-    // skills (0-5) from +0x53. Set through main.ts's Skills picker
+    // skills (0-5) from +0x53. Set through the Skills picker
     ...Array.from({ length: 6 }, (_, j): Field[] => [
       { group, name: `Skill ${j + 1} Book`, offset: at + 0x4d + j, type: 'u8', max: 0xff, picker: 'equipped' },
       { group, name: `Skill ${j + 1}`, offset: at + 0x53 + j, type: 'u8', max: 0xff, gameMax: 5, picker: 'equipped' },
     ]).flat(),
     ...moves(group, i),
-    // Equipment, set through main.ts's picker rather than a number box
+    // Equipment, set through ui/equipment.tsx rather than a number box
     ...SLOTS.map(
       (name, j): Field => ({ group, name, offset: at + 0x40 + 2 * j, type: 'u16', max: ITEM_RECORDS, slot: 4 + j }),
     ),
@@ -328,7 +328,7 @@ export const FIELDS: Field[] = [
   u32('Currency', 'Gold', 0x2c0, 9_999_999),
   { ...u32('Metadata', 'Play Time', 0x290), frames: true },
   { group: 'Metadata', name: 'Hard Mode', offset: 0x2b6, type: 'u8', max: 1 },
-  // Story progress (big endian), set through main.ts's list of the story points the scripts set
+  // Story progress (big endian), set through ui/places.tsx's list of the story points the scripts set
   { group: 'Location', name: 'Story', offset: 0xebc, type: 'u16', max: 0xffff, bigEndian: true, picker: 'story' },
   { group: 'Location', name: 'Area', offset: 0xeb9, type: 'u8', max: 0xff },
   { group: 'Location', name: 'Room', offset: 0xeb8, type: 'u8', max: 0xff },
@@ -670,6 +670,9 @@ export function replaceData(target: Uint8Array, source: Uint8Array): Uint8Array<
   updateCrc(view)
   return out
 }
+
+// An area or room as the guide and the disc's map files name them
+export const hex = (n: number) => (Number.isInteger(n) ? `0x${n.toString(16).toUpperCase().padStart(2, '0')}` : '?')
 
 // Play time counts 30 frames a second (a PC save the load screen shows as 18:52:05 holds 2037750)
 export const FPS = 30

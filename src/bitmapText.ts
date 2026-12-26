@@ -124,7 +124,7 @@ function drawTextNodes(): void {
       const isSelected = selected.some((s) => s.comparePoint(node, i) === 0 && s.comparePoint(node, i + 1) === 0)
       if (rect && !covered(parent, rect)) chars.push({ i, rect, selected: isSelected })
     }
-    // Inside a list that scrolls in the page (data-clips-text, main.ts's SAVES list), only what shows through it
+    // Inside a list that scrolls in the page (data-clips-text, ui/local-saves.tsx), only what shows through it
     const clip = parent.closest('[data-clips-text]')?.getBoundingClientRect()
     ctx.save()
     if (clip) {
@@ -149,7 +149,7 @@ function drawTextNodes(): void {
 // Input values aren't text nodes: lay them out from the content box, vertically centred like the browser does
 function drawInputs(): void {
   const n = (s: string) => parseFloat(s) || 0
-  // Not numbers showing the game's digits (digits.ts digitSprites), whose own text is see-through
+  // Not numbers showing the game's digits (ui/number.tsx Digits), whose own text is see-through
   for (const el of document.querySelectorAll<HTMLInputElement>(
     'input:not([type=file], [type=checkbox], [data-digits])',
   )) {

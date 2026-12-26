@@ -10,6 +10,8 @@
 export const LANGUAGES = { en: 'English', fr: 'Français', de: 'Deutsch', ja: '日本語' }
 export type Language = keyof typeof LANGUAGES
 
+// What loadLanguage picked; English until then, and in Node
+export let language: Language = 'en'
 let table: Record<string, string> = {}
 
 // Numbered fields (Holy Egg 3, Holy Egg 3 Level, Skill 2 Book) share one key per pattern ({name} {n} Level), with the
@@ -26,14 +28,14 @@ const isLanguage = (lang: string | null): lang is Language => !!lang && lang in 
 
 // The page's language: ?lang= (a link to one), else the one picked before (remembered), else the browser's first that
 // we have, else English. Loads its table (only that one, so English loads none) and sets <html lang>
-export async function loadLanguage(): Promise<Language> {
+export async function loadLanguage() {
   const asked = new URLSearchParams(location.search).get('lang')
   const lang =
     [asked, localStorage.getItem('lang'), ...navigator.languages.map((l) => l.slice(0, 2))].find(isLanguage) ?? 'en'
+  language = lang
   document.documentElement.lang = lang
   if (lang !== 'en') {
     const [game, ui] = await Promise.all([import(`./i18n/${lang}.json`), import(`./i18n/ui-${lang}.ts`)])
     table = { ...game.default, ...ui.default }
   }
-  return lang
 }

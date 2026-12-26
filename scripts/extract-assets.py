@@ -621,7 +621,7 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     # The slash touches the minus: a column in, as the others sit
     digits.paste(glyphs((233, 225, 244, 248)), (12 * 13 + 1, 0))
     digits.save(out / 'digits.png')
-    # The star the magic and skill menus count a level in, and their "★MAX" for the last (main.ts digitSprites)
+    # The star the magic and skill menus count a level in, and their "★MAX" for the last (ui/number.tsx Digits)
     glyphs((2, 207, 17, 222)).save(out / 'star.png')
     glyphs((2, 207, 66, 222)).save(out / 'star-max.png')
     # The characters' names as the menus draw them: 24px rows in CHARACTERS order (Ryudo to Mareg), beside the battle
@@ -629,13 +629,13 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     tex(8, palette(win[0])).crop((128, 0, 224, 144)).save(out / 'names.png')
     # The menu's VMU, marking the rooms in the location search whose save point gives a position
     tex(7, palette(win[0])).crop((4, 209, 22, 233)).save(out / 'save-point.png')
-    # The confusion status icon's spiral, spun while the dev server's SAVES list reads each save (main.ts)
+    # The confusion status icon's spiral, spun while the dev server's SAVES list reads each save (ui/local-saves.tsx)
     tex(7, palette(win[0])).crop((78, 156, 104, 182)).save(out / 'loading.png')
     # and its figure on a pad, marking those placed at an entrance instead
     tex(7, palette(win[0])).crop((206, 1, 234, 33)).save(out / 'entrance.png')
     # The battle action meter's chibi heads: /BTL/SYS.AFS entry 16 (the PC's sys/2d_icon.dat) carries its own palette,
     # and its fourth PVRT holds them at the top right, 3 by 2 on a 34px pitch (Ryudo, Elena, Millenia; Roan, Tio,
-    # Mareg), each within 26px. One strip in CHARACTERS order for the Saves window's More info (main.ts); King Roan has
+    # Mareg), each within 26px. One strip in CHARACTERS order for the Saves window's More info (saves-list.tsx); King Roan has
     # no head of his own, so he gets Roan's
     icons = afs(disc.file('/BTL/SYS.AFS'))[16]
     sheet = pvr(icons[chunks(icons, b'PVRT')[3] :], palette(icons[chunks(icons, b'PVPL')[0] :]))
@@ -655,7 +655,7 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     # text, style.css unicode-range) the PC's Japanese
     title = afs(disc.file('/WINDOW/TITLE_DATA.AFS'))
     # The feather quill (/WINDOW/TITLE_DATA.AFS entry 8, the title screen's), centred in a 26px item icon cell: the
-    # Saves button's icon (main.ts)
+    # Saves button's icon (index.html)
     quill = Image.new('RGBA', (26, 26))
     pal = palette(next(e for e in title if e[:4] == b'PVPL'))
     quill.paste(pvr(title[8][chunks(title[8], b'PVRT')[0] :], pal).crop((106, 132, 128, 154)), (2, 2))

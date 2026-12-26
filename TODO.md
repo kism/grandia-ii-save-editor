@@ -2,9 +2,17 @@
 
 ## Kieran
 
-- Screenshots in repo for comparison, get bit-perfect screenshots from retroarch
-- ~~HP, MP, SP, Coins using in-game graphics~~
-  - Compare with screenshots
+on /saves use the party icons like in the popup
+
+- maps, 3d map viewer
+  - rename 'Rooms' to a + or - symbol, from the game symbols/font, make it in the one box
+  - use something to prevent items from hiding each other, maybe lines connecting to the text box
+
+align the top links that navigate to the left
+
+are there any libraries that can help reduce line count for this repo?
+
+Only show party members that are in the party, the 'show all items' toggle will hide them. rename it
 
 ## Check in the game
 
@@ -58,8 +66,8 @@
 
 - [x] Chest tracker: Metadata's Pickups button lists the guide's 375 (`src/flags.json`, `src/pickups.ts`) by place,
       collected or missing, view only. Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path.
-- [ ] Chest tracker, more: what the guide's 23 plain "Treasure Chest"s hold (map script slot 19's placed objects?), and
-      putting a missed or one-time chest back by clearing its bit, untried in the game.
+- [ ] Chest tracker, more: show what the guide's 23 plain "Treasure Chest"s hold (known now: `pickups` in
+      `src/room-maps.json`, by bit) in the Pickups window, and putting a missed or one-time chest back by clearing its bit, untried in the game.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
 - [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.
@@ -98,13 +106,15 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       Demon's Law it gained four bits round the three pillars (#144) and two more fetching two chests (#146), none for the
       Naga Queens (#145). Switches, very likely: one toggle in Valmar's Body cleared 0x10C4 bit 2 (#155), when beaten
       enemies' bits only clear on leaving, and the five fights before it changed nothing there (#154). To settle it: flip
-      that switch back and save, and see bit 2 return.
+      that switch back and save, and see bit 2 return. On Valmar's Moon 0x10AC-0x10AD had 13 bits for 13 fights in room
+      48 (#169-#170) and 0x10A8 those of room 32, one row before 0x10A4 + room / 4.
 - [x] 0x2CC (u32?) is the battle count: +1 per fight, the two tutorial fights in Liligue's item shop included (#30).
 - [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28) and once per Liligue tutorial fight (#30), but not
       at the Minotaur, Valmar's Tongue (#36), the Eyeball Bats (#55), Valmar's Eye (#63), Crimson Tails (#117) or
       random fights (none in 19 at #39-#46). Fights that end by event rather than a win? Melfice's in Cyrum, which
-      does, raised it (#108). So did the Tio Clone's (#147), which pays EXP and coins; the Leck Guarder's (#142) and the
-      Naga Queens' (#145) didn't. Did Beast Man and the Tio Clone end in a cutscene?
+      does, raised it (#108). So did the Tio Clone's (#147), which pays EXP and coins; the Leck Guarder's (#142), the
+      Naga Queens' (#145) and the Valmar Fly's and Youngs' (#171) didn't. Did Beast Man and the Tio Clone end in a
+      cutscene?
 - [x] 0x2D8 is the load count: it rose at #3, #10, #17, #26 and #32, each after a save was loaded, at #38, #39, #40,
       #43 and #45, each after the game was restarted with no game over, never while it kept running (#41, #42, #44,
       #46), and at #62, a game over to Valmar's Eye and #61 loaded. The lost fight left nothing (0x2CC, EXP and items
@@ -131,24 +141,30 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
 - [x] A level up keeps what Seeds added, as the editor does (`followLevel`): Ryudo at 26 is still +10 max HP and +3
       Strength over the table (#71).
 - [ ] 0x302 (0 -> 0x11) and 0x58C (Mareg's block +0x68, 0 -> 6) changed for the first time at #71; 0x302 went
-      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104, 0x01 at #107, 0x11 at #132, 0x01 at #142 and
-      0x11 at #154. What are they?
+      to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104, 0x01 at #107, 0x11 at #132, 0x01 at #142,
+      0x11 at #154, 0x01 at #156 and 0x04, a new value, at #170. What are they?
 - [ ] Does a Seed of Life raise current HP when below full too? Both were full at #69.
 - [x] A character who leaves the party has accessory, Mana Egg and skill books unequipped into the inventory; weapon
-      and armor stay (Elena at #36 and #57, Millenia at #63).
+      and armor stay (Elena at #36 and #57, Millenia at #63). One who leaves for good keeps only the weapon: Roan (#110),
+      Mareg (#171), and Millenia by #165.
 - [ ] 0xFB9, 0xFCD, 0xFD7-0xFD8 and 0xFFE are set in Mirumu and cleared in Lumir Forest (#43, #45, #46), and 0xFC0
-      and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? 0x10F1 changes at
-      almost every save, no pattern yet. #111 (load #110, save at once) moved 0xFD8 and 0x10F1, so loading or time sets
-      them, not play. 0xFDC joins them in Garlan (2, then 1 with the story, 0 on leaving, #118-#123).
+      and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? #111 (load
+      #110, save at once) moved 0xFD8, so loading or time sets it, not play. 0xFDC joins them in Garlan (2,
+      then 1 with the story, 0 on leaving, #118-#123).
       0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63; 91.9, 26.2, 41.3 at #153-#155).
+- [ ] 0x10F1 is a party member's number, set by the game at each save: 1 Elena, 2 Millenia, 3 Roan, 4 Tio, 5 Mareg,
+      6 King Roan (first at #174, the save he joined), always someone in the party (124 of 124 in #1-175). 0
+      (Ryudo?), 7 (nobody?) and 8 (once, #97) are unexplained. Tried on the PC version with copies of #165: 0-8,
+      128 and 255 all load with nothing visibly different, and 7, 128 and 255 were replaced on saving again. Not the last to speak (after a scene Mareg ended, it said Tio). Six saves in a row
+      from one visit to the save menu gave 5, 7, 5, 7, 5, 7, so maybe not random either. What is it for?
 - [x] A Mana Egg's level is the sum of its spells' stars: Soul starts with 19 and the guides start it at level
       19 (#119), and Gravity at 40 had learned everything up to level 30 and nothing the guides put at 40 or 50 (#125).
       Check against the game's menu: Soul should show level 30 and Gravity 40.
       Confirmed over #1-128: a spell's slot holds the egg level it needs in bytes 2-3, no learned spell is in an
       egg with fewer stars than that, and those locked at 40 and 50 turn up learned with exactly 40 and 50. Skill books
       work the same way (15).
-- [ ] Tio and Mareg left 0xFB4 for scenes (#121, back at #122; #134-#135, back at #136) and kept their accessories, eggs and
-      books, so unequipping is separate from the party byte.
+- [ ] Tio and Mareg left 0xFB4 for scenes (#121, back at #122; #134-#135, back at #136; Tio at #173, back at
+      #174) and kept their accessories, eggs and books, so unequipping is separate from the party byte.
 - [ ] 0xEC7 counts minigame wins: in Cyrum 1 + arm wrestling wins (01 before any, 06 after all five prizes, #110-#114),
       in Nanan the walnut game's (1 after the first, #135, 5 after the fifth, #137), 0 on arriving there (#132). 0xEC6
       went 01 -> 02 along the way in Cyrum, held 0x14-0x46 in earlier areas, went to 0x14 on leaving Cyrum (#115), to 02
@@ -177,14 +193,21 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
       one column); wait for `grid-lanes`/masonry, or order the windows by hand.
 - [x] Problems list by Download: lists every invalid field and links to it, so the browser's first validation bubble
       needn't be off screen.
-- [ ] Section headings or jump links (Characters, Items, Abilities).
-- [ ] Tooltips carry real information (options, item descriptions) but don't show on touch screens: a visible note
-      under the options, and item descriptions on tap.
+- [x] Section jump links: the toolbar's Jump to, on narrow screens.
+- [x] The options' tooltips show as notes under them on touch screens.
+- [ ] Item descriptions on touch screens, where tooltips don't show: on tap?
 - [x] Per-row reset: the Changes dialog has a reset button for each edited field (Reset all remains available).
-- [ ] 320px wide screens still overflow by about 38px (360 and up fit), and at 390 a character's HP/MP/SP value and
-      max wrap onto two lines.
+- [x] 320px wide screens fit, and HP/MP/SP stay on one line.
 
 ## Known shortcuts (`ponytail:` comments)
 
 - [x] VMU images: the VMU window picks which save on the card to edit (`#card-dialog`).
 - [x] `?css=boring` no longer paints the game theme for a moment first (`index.html` hides the page until `main.ts` swaps sheets).
+
+- [x] Maps of every room at /maps, from the PC version's models (`scripts/extract-maps.py`).
+- [x] A 3D viewer of every room at /3d (`scripts/extract-models.py`, `src/viewer.ts`).
+- [ ] /3d: each room's own light and fog (map script slot 25, not worked out; one light for all now), moving parts (the
+      `.mnj`'s NMDM), flowing water, and what a room's script hides (all of it shows at once: Carbo's lightning).
+- [ ] Maps, more: 6C10's floor has a stand-in texture (its own isn't in the files), 7000 has black patches not looked
+      into, floors over one another are drawn as one, and there's no world map. Walk a town and a dungeon in the game with
+      the page open.

@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Browser-only Grandia II save editor (PC Anniversary Edition and Dreamcast): the user drops a save in, edits it, and
-downloads the patched file. No framework, no backend: Vite builds static assets and the Cloudflare Vite plugin turns
+downloads the patched file. No backend, and the editor is Preact with signals: Vite builds static assets and the Cloudflare Vite plugin turns
 them into an assets-only Worker, configured in `cloudflare.config.ts` (the `cf` CLI's; no Wrangler).
 
 ## Commands
@@ -50,12 +50,14 @@ each language (`src/i18n/<lang>.json`: item, magic and skill names and descripti
 English; the game keys most lines by FNV-1a of the English). `--all OUT_DIR` dumps every `/WINDOW` texture when
 hunting for new art.
 
+`uv run scripts/extract-models.py "<PC install>"` (two minutes; also by hand) makes the /maps page's models (below).
+
 ## Architecture
 
 ### `src/save.ts`: the save format (no DOM, so Vitest covers it)
 
 - `FIELDS` is the one table of every editable value: `{ group, name, offset, type: 'u8'|'u16'|'u32'|'f32', min?,
-  max, gameMax?, frames?, extra?, slot?, picker?, bigEndian? }` (each flag is documented above `Field`). `main.ts`
+  max, gameMax?, frames?, extra?, slot?, picker?, bigEndian? }` (each flag is documented above `Field`). `ui/form.tsx`
   builds the whole form from it: one `<fieldset>` per `group`, one number input per field. Adding a field is adding a
   row here. Offsets are file offsets; everything is little endian except story progress.
 - `load()` validates and throws messages meant for the user: "GRANDIA2" at 0x00 (else another game's save, named by
@@ -87,34 +89,50 @@ game saved to (`tests/vmu.test.ts`, with the gitignored `dump/` cards). A `.VMI`
 `scripts/vmu.ts` is a CLI over `vmu.ts`. `replaceData` (`save.ts`) puts another save's game data, PC or Dreamcast, under
 a Dreamcast save's header and icon.
 
-### `src/main.ts`: the UI
+### `src/editor.ts`: the open save's state (no DOM, so Vitest covers it: `tests/editor.test.ts`)
 
-Split from it, none importing it back: `dom.ts` (`make`, `byId`, `setInput`, `download`, `scrollArrows`), `look.ts` (loads
-the language, translates `index.html`, the Language and Look menus), `digits.ts` (the game's digits, stars and - +) and
-`card.ts` (the VMU window; `main.ts` hands it what it needs through `connectCard`). Imports run before `main.ts`'s own
-code, so a module calling `t()` at top level must import `look.ts` first, or it gets English.
+- A signal per field, by its index in `FIELDS`: `values[i]` holds the text as typed (a half-typed number reads as empty),
+  `loaded[i]` the text it was loaded with. Beside them the name, the file (`original`), the four options, and what follows
+  from them all: `changed`, `pending` (Download lit), `unsaved` (leaving asks first), `met`, `invalid`.
+- Everything that changes a save is a function here: `edit(i, value)` is a value as if typed, with what follows it (level,
+  EXP, slots and stats together; equipped eggs in and out of the count; the room moving the player and the name), and
+  `equip`, `moveTo`, `max`, `recover`, `reset`, `setGameRules`, `setDangerous`, `openBytes` and `pack`. Components only read
+  signals and call these.
+- `rowShows` and `windowShows` say what isn't always there. A value that doesn't fit shows its row anyway; that is only
+  looked at on loading and as the options change (`misfits`), so nothing vanishes mid-edit.
 
-- `refresh` is the list of per-field UI updates. Setting `.value` from code fires no event, so loading a save and the
-  option checkboxes call `refreshAll()`; anything that changes a value as if typed uses `setInput()` (dispatches
-  `input`), so follow-on logic and change tracking see it.
-- Every input's `defaultValue` is the loaded value. `showChanges` marks differing rows `label.changed` and their
-  fieldset `.changed`, lights Download and enables Reset all. Edits not yet downloaded make leaving the page or opening
-  another file ask first. Download and Reset sit in a sticky `.toolbar`, with Changes (n), a dialog listing each
-  edited field as loaded -> now with a per-row Reset, and Issues (n), a list of every `:invalid` field that focuses
-  it on click (the browser's own bubble shows only the first, maybe off screen). Both are rebuilt by `showChanges`.
-- Values set through a picker (`slot`, `picker`) have hidden number rows that are still what's read and written; a row
-  reappears only if its value is invalid, so the browser's validation can point at it.
-- Pickers are modal `<dialog class="picker">`s sharing styles, close handling and `scrollArrows` (the game shows
-  yellow arrows instead of scrollbars): Search locations and Search story (`searchPicker`, its rows built on first open), `#equip-dialog`
+`src/files.ts` is what's between it and the page: `open` (asks first), `replaceSave`, `saveEdited`, `status`, `cardOpen`, `narrow`.
+
+### `src/ui/`: the page, in Preact
+
+`main.tsx` only starts it: the bar's buttons, the drop area, the tab's icon, `?save=`. The title, intro and bar are HTML
+in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, `toolbar.tsx`) goes in `#app` and `<Windows>`
+(every `Picker`) in `#windows`, outside `main`, whose rules would reach into them. `look.ts` loads the language, translates
+`index.html` and applies the look (`ui/menus.tsx` picks them). Imports run before `main.tsx`'s own code, so a module calling
+`t()` at top level must import `look.ts` first, or it gets English.
+
+- Signals redraw only the components that read them, so typing in one of 1,215 fields redraws its row. Drawing happens a microtask after an
+  edit: code that needs the new page (focus after Reset, Issues) waits for it.
+- `NumberBox` (`ui/number.tsx`) is every number: the browser's own limits and `setCustomValidity` (`problem(i)`), which block a
+  download and word the reason in the user's language; the digits or stars; - and +. `tooltip.ts` moves a `title` off its
+  element while it shows, which Preact doesn't mind, as it only writes what changed.
+- Edits not yet downloaded make leaving the page or opening another file ask first. Download and Reset sit in a sticky
+  `.toolbar`, with Changes (n), a window listing each edited field as loaded -> now with a per-row Reset, and Issues (n), a
+  list of every `:invalid` field, asked of the page once drawn, that focuses it on click (the browser's own bubble shows
+  only the first, maybe off screen).
+- Values set through a picker (`slot`, `picker`) have no row, unless the value is invalid, so the browser's validation can
+  point at it.
+- Pickers are modal `<dialog class="picker">`s sharing `Picker` (`ui/picker.tsx`: styles, closing and `showArrows`; `SearchList` for the searchable ones) (the game shows
+  yellow arrows instead of scrollbars): Search locations and Search story (`ui/places.tsx`), `#equip-dialog`
   (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills), `#card-dialog` (VMU, in the
   toolbar for a Dreamcast save, and opening by itself for a VMU image, which shows nothing until a save is picked there
   (`picking`; `#card-pick` reopens it): each of the game's 10 slots on the card, to edit, download as a `.VMS`, or
   (behind its Replace, or Set when empty, on a line under it after the game's hand pointing up, `.card-into`, one slot's at a time) to replace or fill from the Saves window or a file (an empty slot gets a new file, under the source's header if it's a
-  Dreamcast save, else under the card's first Grandia save's, for the icon); the card then reopens at it (after File or Example save, whose Saves window opens over it, the window stays open, its list redrawn; a failure closes it so the reason shows), `original.replaced` keeping Download lit). Egg magic and book skills have no window: `WINDOW` in `main.ts` puts their
+  Dreamcast save, else under the card's first Grandia save's, for the icon); the card then reopens at it (after File or Example save, whose Saves window opens over it, the window stays open, its list redrawn; a failure closes it so the reason shows), `original.replaced` keeping Download lit). Egg magic and book skills have no window: `WINDOW` in `editor.ts` puts their
   hidden rows in Eggs and Books, where each row has its picker button.
 - Each window's title bar has, at the right, "Reset" (only while the window has changes; puts it back as loaded)
   and "Max!", which sets everything there to the game's limit (always `gameMax`, even with Game rules off) through
-  `setInput`, so the level/EXP link and change marks follow. Only fields with a `gameMax` count, so the item windows
+  `edit`, so the level/EXP link and change marks follow. Only fields with a `gameMax` count, so the item windows
   have none; it skips equipment, equipped skills and empty ability slots. A character's window also has "Recover" (only
   while HP, MP or SP is below full): each to its stored max plus equipped Life Up, Magic Power or Special Power
   (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
@@ -125,11 +143,12 @@ code, so a module calling `t()` at top level must import `look.ts` first, or it 
   and eggs 1, level 99, HP 9999, stats 999, skill slots 6, gold 9,999,999, coins 99,999, item counts 99 always (more crashes the game when selling).
   A field whose limit is 1 becomes a checkbox over its hidden number input; an egg a met character has equipped (`eggHeld`; not
   in the item count) shows ticked and disabled, and the Equipment picker moves eggs in and out of the count. Level, EXP, Remaining EXP and Skill Slots
-  move together (`LEVEL_EXP`, the disc's table; `skillSlotsFor`, one slot every 10 levels), the stats follow the level by the game's fixed gains (`followLevel`, `levelStats`), keeping whatever
+  move together (`LEVEL_EXP`, the disc's table; `skillSlotsFor`, one slot every 10 levels), the stats follow the level by the game's fixed gains (`levelStats`), keeping whatever
   a save has beyond them (Seeds, edits), current HP, MP and SP are read only (the window's Recover fills them), and pickers offer only what the game allows,
   their fixed slots as plain names, levels as stars stepped with - + only (no typing, `beforeinput`).
-- "Hide spoilers" hides characters not met yet, from the story as loaded (`metCharacters`, `JOINS`); only one Roan
-  shows (neither between his goodbye and King Roan's return). "Show every item" shows the `extra` (non hand-picked) items. Both
+- Only the party's characters show (`partyOf`, as loaded). "Show everything" (`#show-everything`) adds the rest, and the `extra`
+  (non hand-picked) items. "Hide spoilers" keeps out of those the characters not met yet, from the story as loaded (`met`;
+  `save.ts` `metCharacters`, `JOINS`); only one Roan shows (neither between his goodbye and King Roan's return). Both
   re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.
 
 ### Bundled saves
@@ -137,15 +156,37 @@ code, so a module calling `t()` at top level must import `look.ts` first, or it 
 `save-history/` (committed) ships with the site: `scripts/bundled-saves.ts` is a Vite plugin serving
 `virtual:bundled-saves`, each save as a hashed `?url` asset plus what the Saves window (top right, `#saves-dialog`)
 shows about it, read at build time with `save.ts` as plain numbers so the page words them in its language. A save
-that won't load fails the build. The window is a `searchPicker`; "More info" (remembered) adds each save's party
+that won't load fails the build. The window (`ui/saves.tsx`) is a `SearchList`; "More info" (remembered) adds each save's party
 (`partyOf`, as `party-icons.png` heads), location and money (the game's digits with G, SC or MC against them,
 as its Power Up menu draws money; the number as hidden text for screen readers, shown in `boring`).
 
+What a row says is `src/saves-list.tsx` (`SaveCells`), shared by the window and `/saves`. `vite.config.ts` loads it in Node, by a
+bundler that doesn't read `tsconfig.json`, hence its `@jsxImportSource` line; scripts Node runs directly can't import a `.tsx`.
+
 `/saves` lists the same saves as plain HTML, for search engines: `saves.html` (the prose, a second Vite entry,
-English only, no script) filled in by `scripts/saves-page.ts`, whose `IMPORTANT` names the saves worth finding by number.
+English only, no script) filled in by `scripts/saves-page.tsx`, whose `IMPORTANT` names the saves worth finding by number.
 Its Show choice (all, the first of each area, the important ones) is radios and `:has()` in `saves-page.css`.
-Its "Open in editor" links are `/?save=<file name>` (end of `main.ts`). `public/` has `robots.txt`, `sitemap.xml` and
+Its "Open in editor" links are `/?save=<file name>` (end of `main.tsx`). `public/` has `robots.txt`, `sitemap.xml` and
 `_headers`, which keeps Previews out of search results and lets browsers keep the hashed `/assets/` for good.
+
+The bar at the top (`#corner`) is on every page but `/maps`, which has its links in its side panel: links to the other pages at the left, and in
+the editor the Info, Language and Look buttons at the right, its Saves link opening the Saves window instead (unless asked for a new tab).
+It is written out in each `.html`, so a new page goes in all of them.
+
+### `/maps`: every room in 3D
+
+`maps.html`, its list of rooms filled in by `scripts/viewer-page.ts`; English only, like `/saves`. `src/viewer.ts` is the
+page (fly camera, marks, list, loading), `src/room-view.ts` the WebGL 2 drawing, `src/glb.ts` reads the models and
+`src/camera.ts` the camera, both with no DOM so Vitest covers them. No library. The address is the room and the view,
+`#2000;x,y,z,turn,tilt`. It draws only when something changes. `src/labels.ts` places the names each frame (no
+DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere
+much nearer is free, and left out if there's no room. `boring` doesn't apply to it.
+
+`scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`: `public/room-models/*.glb.gz`
+(LFS, unzipped in the browser; plain glTF, so Blender opens them) and `src/room-models.json` (exits, save point, pickups
+and `view`, where to start, in the game's units). A surface has either a normal (lit) or a baked colour
+(`KHR_materials_unlit`; the viewer brightens it, by eye against a screenshot). Textures are matched to the models by
+`texture_files`; `RENUMBERED` and `BY_HAND` in `room_files.py` are for the rooms whose archive disagrees.
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 
@@ -168,6 +209,9 @@ outside the game go in an `edited/` folder, which it skips):
 - `level-gains.json` (XLS_DATA entry 1, `TB_LVUP.BIN`): what each level adds to each character's max HP, MP, SP and six
   stats, the same every time; level 1's row is the starting stats (`levelStats` sums them).
 - `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
+- `room-models.json`: from the map scripts' header slots 1 (where you come in from each room, taken as the way back to it),
+  3 (which models stand where) and 19 (placed objects: item or gold, and the pickup's bit, which is `flags.json`'s; all
+  375 match, but the guide puts four of The Great Rift 3's in 2). Slot 23 is the compass's targets, at times the wrong room.
 - `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
   fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is
@@ -204,11 +248,10 @@ questions about the data, and things to try in game, are in TODO.md.
     hidden rows outside it;
   - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
     canvas draws the text underneath over it.
-  - whole numbers aren't font text at all: `digitSprites` (`digits.ts`) puts the game's tall grey digits
-    (`public/ui/digits.png`, cells in `DIGIT_CELLS` order) over each spin input's see-through text, item counts as
+  - whole numbers aren't font text at all: `Digits` (`ui/number.tsx`) puts the game's tall grey digits
+    (`public/ui/digits.png`, cells in `ui/digit.tsx` `CELLS` order) over each spin input's see-through text, item counts as
     "x99", and move, magic and skill levels (`data-stars`) as the game's stars (`star.png`, the fifth `star-max.png`;
-    0 a white -); it hooks the input's `value` setter, so values set from code redraw too. `bitmapText.ts` skips
-    `[data-digits]` inputs.
+    0 a white -). `bitmapText.ts` skips `[data-digits]` inputs.
   - tooltips (`tooltip.ts`): any `title` shows in `#tooltip`, a game window that is a popover (top layer, so over
     the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
     title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.
@@ -220,13 +263,17 @@ questions about the data, and things to try in game, are in TODO.md.
   gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background (`body::before`, a layer of its own so its drift repaints nothing) and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
 - Under the looks, "Pixel-perfect text" (`#pixel-text`, remembered; off by default) turns `bitmapText.ts` on or off; the WOFF text shows without it.
+- Phones and touch screens are the last blocks of `style.css` (and `boring.css`), so the PC layout stays as it is:
+  `(max-width: 600px)`, which `files.ts` `narrow` must match, has the slim margins, the short Download, Jump to (`#jump`,
+  a `<select>` of the windows showing) and rows that wrap; `(pointer: coarse)` has the finger-sized - and + (`--step`)
+  and the options' tooltips as notes. Loading a save there scrolls to `#status`.
 - `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text; an inline script in `index.html` keeps a boring load hidden until then, so the theme never flashes. Any new layout
   needs a rule in both sheets.
 
 ### Tests
 
 `tests/fixture.ts` builds saves from scratch (`vms()`, `dci()`, `emptyVmu()`) for Vitest and Playwright: late in the
-story (every character shows), in Carbo Village room 0x10, characters at level 1 with 12 exp remaining (so the exp
+story (every character but the first Roan in the party), in Carbo Village room 0x10, characters at level 1 with 12 exp remaining (so the exp
 check passes) and one skill slot, ability slots as a new game. Playwright loads it outside Vite, which is why `save.ts` imports JSON
 `with { type: 'json' }`.
 

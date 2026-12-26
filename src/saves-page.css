@@ -22,14 +22,14 @@
 }
 
 .saves-page h3 {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 24px;
   font-weight: normal;
 }
 
 /* The Show choice: only the rows it names, and the areas that have one */
-.saves-page:has(#show-first:checked) li[class]:not(.first),
-.saves-page:has(#show-important:checked) li[class]:not(.important),
+.saves-page:has(#show-first:checked) section li:not(.first),
+.saves-page:has(#show-important:checked) section li:not(.important),
 .saves-page:has(#show-important:checked) section:not(:has(.important)) {
   display: none;
 }
@@ -65,14 +65,31 @@
   border-top: 2px solid #8890c0;
 }
 
+/* The Saves window's rows (style.css), with what its More info adds always there, and the links */
+.saves-page .saves-head {
+  padding: 0;
+}
+
+.saves-page .saves-more {
+  display: flex;
+}
+
 .save-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.5em;
+  margin-left: auto;
 }
 
 /* The pixel font has no bold: the browser's is a smudge */
 .saves-page strong {
   font-weight: normal;
   color: var(--gold);
+}
+
+/* Phones: under the money, from the left */
+@media (max-width: 600px) {
+  .save-links {
+    margin-left: 0;
+  }
 }

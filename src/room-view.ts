@@ -1,0 +1,188 @@
+// Draws a room's model (glb.ts) with WebGL 2, for the /maps page
+import type { Vec } from './camera.ts'
+import type { Material, Model } from './glb.ts'
+
+const VERTEX = `#version 300 es
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec4 shade; // a normal, or a colour with the light baked in
+layout(location = 2) in vec2 uv;
+uniform mat4 camera;
+uniform vec3 middle, right, up;
+uniform float unit, uvUnit;
+uniform bool baked, mirror;
+uniform vec4 factor;
+out vec4 colour;
+out vec2 at;
+// ponytail: one soft light for every room; the game sets its own for each, in its map scripts' slot 25
+const vec3 sun = vec3(0.33, 0.85, 0.41);
+// The game brightens the baked colours too: by eye, against its own screenshot of Carbo's church
+const float bright = 1.5;
+void main() {
+  gl_Position = camera * vec4(middle + unit * position, 1);
+  vec3 normal = normalize(shade.xyz + vec3(0, 1e-6, 0));
+  colour = factor * (baked ? vec4(min(shade.rgb * bright, 1.0), shade.a) : vec4(vec3(0.62 + 0.38 * dot(normal, sun)), 1));
+  at = mirror ? vec2(dot(normal, right), -dot(normal, up)) * 0.5 + 0.5 : uv * uvUnit;
+}`
+const FRAGMENT = `#version 300 es
+precision highp float;
+in vec4 colour;
+in vec2 at;
+uniform sampler2D image;
+uniform bool cutout, solid;
+out vec4 result;
+void main() {
+  result = texture(image, at) * colour;
+  if (cutout && result.a < 0.5) discard;
+  if (solid) result.a = 1.0;
+}`
+
+type Part = { vao: WebGLVertexArrayObject; count: number; type: number; material: Material; middle: Vec }
+export type View = { camera: number[]; at: Vec; right: Vec; up: Vec }
+
+export const roomView = (canvas: HTMLCanvasElement) => {
+  const gl = canvas.getContext('webgl2', { alpha: false })
+  if (!gl) return undefined
+  const program = gl.createProgram()
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, VERTEX],
+    [gl.FRAGMENT_SHADER, FRAGMENT],
+  ] as const) {
+    const shader = gl.createShader(type) as WebGLShader
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+  }
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
+    throw new Error(gl.getProgramInfoLog(program) ?? 'WebGL')
+  gl.useProgram(program)
+  const u = (name: string) => gl.getUniformLocation(program, name)
+  const where = {
+    ...{ camera: u('camera'), middle: u('middle'), unit: u('unit'), uvUnit: u('uvUnit'), factor: u('factor') },
+    ...{
+      right: u('right'),
+      up: u('up'),
+      baked: u('baked'),
+      mirror: u('mirror'),
+      cutout: u('cutout'),
+      solid: u('solid'),
+    },
+  }
+  const sharp = gl.getExtension('EXT_texture_filter_anisotropic')
+  gl.enable(gl.DEPTH_TEST)
+
+  let parts: Part[] = []
+  let textures: WebGLTexture[] = []
+  let buffers: WebGLBuffer[] = []
+
+  const texture = (image: ImageBitmap | undefined, wrap: number) => {
+    const t = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, t)
+    if (image) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+    else
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]))
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap)
+    if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8)
+    return t
+  }
+  const plain = texture(undefined, gl.REPEAT)
+
+  const clear = () => {
+    for (const p of parts) gl.deleteVertexArray(p.vao)
+    for (const b of buffers) gl.deleteBuffer(b)
+    for (const t of textures) gl.deleteTexture(t)
+    parts = []
+    buffers = []
+    textures = []
+  }
+
+  // The pictures first, as they take a while to decode; `wanted` says if this room still is by then
+  const load = async ({ gltf, view }: Model, wanted: () => boolean) => {
+    const images = await Promise.all(
+      gltf.images.map(({ bufferView, mimeType }) =>
+        createImageBitmap(new Blob([view(bufferView)], { type: mimeType }), {
+          premultiplyAlpha: 'none',
+          colorSpaceConversion: 'none',
+        }),
+      ),
+    )
+    if (!wanted()) return false
+    clear()
+    textures = gltf.textures.map((t) =>
+      texture(images[t.extensions.EXT_texture_webp.source], gltf.samplers[t.sampler].wrapS),
+    )
+    for (const image of images) image.close()
+    const buffer = (n: number, target: number) => {
+      const b = gl.createBuffer()
+      gl.bindBuffer(target, b)
+      gl.bufferData(target, view(n), gl.STATIC_DRAW)
+      buffers.push(b)
+    }
+    const [{ translation, scale }] = gltf.nodes
+    gl.uniform3fv(where.middle, translation)
+    gl.uniform1f(where.unit, scale[0])
+    parts = gltf.meshes[0].primitives.map(({ attributes, indices, material }) => {
+      const vao = gl.createVertexArray()
+      gl.bindVertexArray(vao)
+      const position = gltf.accessors[attributes.POSITION]
+      buffer(position.bufferView, gl.ARRAY_BUFFER)
+      for (const [slot, n] of [
+        attributes.POSITION,
+        attributes.COLOR_0 ?? attributes.NORMAL,
+        attributes.TEXCOORD_0,
+      ].entries()) {
+        const a = gltf.accessors[n]
+        const stride = gltf.bufferViews[a.bufferView].byteStride ?? 0
+        gl.enableVertexAttribArray(slot)
+        gl.vertexAttribPointer(
+          slot,
+          Number(a.type.slice(3)),
+          a.componentType,
+          !!a.normalized,
+          stride,
+          a.byteOffset ?? 0,
+        )
+      }
+      const index = gltf.accessors[indices]
+      buffer(index.bufferView, gl.ELEMENT_ARRAY_BUFFER)
+      const { min = [], max = [] } = position
+      const middle = [0, 1, 2].map((i) => translation[i] + (scale[0] * (min[i] + max[i])) / 2) as Vec
+      return { vao, count: index.count, type: index.componentType, material: gltf.materials[material], middle }
+    })
+    gl.bindVertexArray(null)
+    return true
+  }
+
+  const draw = ({ camera, at, right, up }: View) => {
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.depthMask(true)
+    gl.clearColor(0, 0, 0, 1)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.uniformMatrix4fv(where.camera, false, camera)
+    gl.uniform3fv(where.right, right)
+    gl.uniform3fv(where.up, up)
+    const far = (p: Part) => Math.hypot(p.middle[0] - at[0], p.middle[1] - at[1], p.middle[2] - at[2])
+    const see = parts.filter((p) => p.material.alphaMode === 'BLEND').sort((a, b) => far(b) - far(a))
+    for (const { vao, count, type, material } of [...parts.filter((p) => p.material.alphaMode !== 'BLEND'), ...see]) {
+      const { baseColorTexture: t, baseColorFactor = [1, 1, 1, 1] } = material.pbrMetallicRoughness
+      const blend = material.alphaMode === 'BLEND'
+      blend ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, material.extras?.add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA)
+      gl.depthMask(!blend)
+      material.doubleSided ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE)
+      gl.bindTexture(gl.TEXTURE_2D, t ? textures[t.index] : plain)
+      gl.uniform1f(where.uvUnit, t?.extensions.KHR_texture_transform.scale[0] ?? 1)
+      gl.uniform4fv(where.factor, baseColorFactor)
+      gl.uniform1i(where.baked, Number(!!material.extensions?.KHR_materials_unlit))
+      gl.uniform1i(where.mirror, Number(!!material.extras?.env))
+      gl.uniform1i(where.cutout, Number(material.alphaMode === 'MASK'))
+      gl.uniform1i(where.solid, Number(!blend))
+      gl.bindVertexArray(vao)
+      gl.drawElements(gl.TRIANGLES, count, type, 0)
+    }
+  }
+
+  return { load, clear, draw }
+}

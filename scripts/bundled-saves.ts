@@ -1,5 +1,5 @@
 // `virtual:bundled-saves`: the playthrough saves in save-history/ shipped with the site, newest first, for the Saves
-// window (main.ts). Each file becomes a hashed asset through Vite's ?url, and what the window shows about it is read
+// window (ui/saves.tsx). Each file becomes a hashed asset through Vite's ?url, and what the window shows about it is read
 // here, at build time, as plain numbers so the page can word them in its own language
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'

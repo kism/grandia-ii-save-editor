@@ -1,0 +1,123 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { fillViewer, MODELS, roomList } from '../scripts/viewer-page'
+import { axes, type Camera, fromHash, look, matrix, move, overview, project, toHash } from '../src/camera'
+import flags from '../src/flags.json' with { type: 'json' }
+import { parseGlb, unzip } from '../src/glb'
+import roomNames from '../src/room-names.json' with { type: 'json' }
+
+const rooms = Object.entries(MODELS)
+const read = async (key: string) => unzip(new Uint8Array(readFileSync(`public/room-models/${key}.glb.gz`)))
+
+it('has a model for every room, and none to spare', () => {
+  for (const [, { model }] of rooms) expect(existsSync(`public/room-models/${model}.glb.gz`), model).toBe(true)
+  expect(readdirSync('public/room-models')).toHaveLength(new Set(rooms.map(([, m]) => m.model)).size)
+})
+
+it('lists every room, each name once, a twin as the one it is the same as', () => {
+  const listed = roomList().flatMap((a) => a.rooms)
+  expect(new Set(listed.map((r) => r.key)).size).toBe(listed.length)
+  for (const { area, rooms } of roomList()) expect(new Set(rooms.map((r) => r.name)).size, area).toBe(rooms.length)
+  const models = new Set(listed.map((r) => MODELS[r.key].model))
+  for (const [key, { model }] of rooms) expect(models.has(model), key).toBe(true)
+  // A town's copy for later scenes is under the town, though its first room is a cutscene's
+  expect(roomList().find((a) => a.rooms.some((r) => r.key === 'D802'))?.area).toBe('Mirumu Village')
+  expect(fillViewer('<!--maps:rooms-->')).toContain('<a href="#2000">CARBO VILLAGE</a>')
+})
+
+const names = roomNames as Record<string, string>
+const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+it('leads only to named rooms', () => {
+  for (const [key, { exits }] of rooms) for (const { to } of exits) expect(names[to], `${key} to ${to}`).toBeDefined()
+})
+
+it("marks all the guide's pickups, in the rooms it says", () => {
+  const found = new Map(
+    rooms.flatMap(([key, m]) => m.pickups.map(({ bit }) => [`${0x1004 + (bit >> 3)} ${0x80 >> (bit & 7)}`, key])),
+  )
+  const elsewhere = flags
+    .filter((f) => f.kind === 'pickup')
+    .filter(({ offset, mask, name }) => {
+      const place = /\((.*?)(?: - .*)?\)$/.exec(name)?.[1] ?? ''
+      return plain(names[found.get(`${offset} ${mask}`) ?? ''] ?? '') !== plain(place)
+    })
+  // The guide has these in the second part of the Rift; the game's script, in the third
+  expect(elsewhere.map((f) => f.name)).toEqual([
+    'Energy Ring (The Great Rift, 2)',
+    'Serpentine (The Great Rift, 2)',
+    '1 200 Gold (The Great Rift, 2)',
+    '1 200 Gold (The Great Rift, 2)',
+  ])
+})
+
+it('reads the models: whole triangles, of corners and pictures that are there', async () => {
+  for (const key of ['2000', '2030', '5C01', '6400', '6C10']) {
+    const { gltf, view } = parseGlb(await read(key))
+    expect(gltf.images.length, key).toBeGreaterThan(0)
+    for (const { bufferView } of gltf.images)
+      expect(new TextDecoder().decode(view(bufferView).subarray(8, 12)), key).toBe('WEBP')
+    for (const { attributes, indices, material } of gltf.meshes[0].primitives) {
+      const { count, bufferView, componentType } = gltf.accessors[indices]
+      const corners = gltf.accessors[attributes.POSITION].count
+      const bytes = view(bufferView).slice()
+      const index = componentType === 5123 ? new Uint16Array(bytes.buffer) : new Uint32Array(bytes.buffer)
+      expect(count % 3, key).toBe(0)
+      expect(Math.max(...index.subarray(0, 50_000)), key).toBeLessThan(corners)
+      const texture = gltf.materials[material].pbrMetallicRoughness.baseColorTexture?.index ?? 0
+      expect(gltf.textures[texture], key).toBeDefined()
+    }
+  }
+})
+
+it('refuses half a model', async () => {
+  const file = await read('2030')
+  expect(() => parseGlb(file.slice(0, -10))).toThrow('Not a whole .glb file')
+  expect(() => parseGlb(new TextEncoder().encode('version https://git-lfs.github.com/spec/v1'))).toThrow()
+})
+
+it('puts what the camera looks at in the middle, right to the right and up at the top', () => {
+  const camera: Camera = { at: [10, 20, 30], turn: 0.7, tilt: -0.4 }
+  const { right, up, ahead } = axes(camera)
+  const at = (r: number, u: number) =>
+    project(
+      matrix(camera, 1.5),
+      [0, 1, 2].map((i) => camera.at[i] + 100 * ahead[i] + r * right[i] + u * up[i]) as never,
+    )
+  expect(at(0, 0)).toMatchObject({ x: expect.closeTo(0.5), y: expect.closeTo(0.5), far: expect.closeTo(100) })
+  expect(at(10, 0)?.x).toBeGreaterThan(0.5)
+  expect(at(0, 10)?.y).toBeLessThan(0.5)
+  expect(project(matrix(camera, 1.5), [10, 20, 30].map((v, i) => v - 100 * ahead[i]) as never)).toBeUndefined()
+})
+
+it('starts a room with all of what matters in it on the screen, wide or tall', () => {
+  for (const [key, room] of rooms) {
+    const [x, y, z, reach] = (room as unknown as { view: number[] }).view
+    for (const aspect of [0.5, 2]) {
+      const m = matrix(overview([x, y, z], reach), aspect)
+      for (const [dx, dz] of [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ]) {
+        const on = project(m, [x + dx * reach, y, z + dz * reach])
+        expect(on && Math.min(on.x, on.y, 1 - on.x, 1 - on.y), key).toBeGreaterThan(0)
+      }
+    }
+  }
+})
+
+it('keeps the view in the address', () => {
+  const camera: Camera = { at: [1, 2, 3], turn: 0, tilt: 0 }
+  look(camera, 1, -9)
+  expect(camera.tilt).toBe(-Math.PI / 2) // no further than straight down
+  look(camera, 0, 1)
+  move(camera, 5, 6, 7)
+  const { room, camera: back } = fromHash(toHash('2000', camera))
+  expect(room).toBe('2000')
+  expect(toHash('2000', back as Camera)).toBe(toHash('2000', camera))
+  expect(fromHash('#2c00')).toEqual({ room: '2C00' })
+  expect(fromHash('#2C00;1,2')).toEqual({ room: '2C00' })
+  expect(fromHash('')).toEqual({ room: '' })
+})

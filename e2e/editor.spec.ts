@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { crc } from '../src/save.ts'
+import { CHARACTERS, crc } from '../src/save.ts'
 import { importDci } from '../src/vmu.ts'
 import { dci, emptyVmu, vms } from '../tests/fixture.ts'
 
@@ -34,6 +34,12 @@ const upload = (name: string, buffer: Uint8Array) => ({
   buffer: Buffer.from(buffer),
 })
 
+// Opens a save, given whole or as an edit to the fixture's, going to the editor first in a test that hasn't been anywhere
+const openSave = async (page: Page, save: Uint8Array | ((v: DataView) => void) = vms(), name = 'G.VMS') => {
+  if (page.url() === 'about:blank') await page.goto('/')
+  await page.locator('#file').setInputFiles(upload(name, typeof save === 'function' ? vms(save) : save))
+}
+
 test('a file chosen before the script has loaded still opens', async ({ page }) => {
   let release = () => {}
   const chosen = new Promise<void>((resolve) => {
@@ -50,13 +56,12 @@ test('a file chosen before the script has loaded still opens', async ({ page }) 
 })
 
 test('loads a save, edits gold, downloads the patched file', async ({ page }) => {
-  await page.goto('/')
   const save = vms((v) => {
     v.setUint32(0x2c0, 68, true)
     v.setUint32(0x290, 2901870, true)
     new Uint8Array(v.buffer).set(new TextEncoder().encode('Garlyle Base\0'), 0x294)
   })
-  await page.locator('#file').setInputFiles(upload('GRANDIA2_000.VMS', save))
+  await openSave(page, save, 'GRANDIA2_000.VMS')
   await expect(page.locator('#status')).toHaveText(
     'Loaded GRANDIA2_000.VMS. Keep a copy of the original: the download has the same name',
   )
@@ -109,8 +114,7 @@ test('loads a save, edits gold, downloads the patched file', async ({ page }) =>
 })
 
 test('within game rules, eggs are have-it-or-not checkboxes; without, numbers again', async ({ page }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   const rules = page.getByLabel('Game rules')
   // Locked on until dangerous edits are allowed
   await expect(rules).toBeChecked()
@@ -169,13 +173,12 @@ test('within game rules, eggs are have-it-or-not checkboxes; without, numbers ag
 })
 
 test('an equipped egg shows ticked and greyed out, and moves back to the items when taken off', async ({ page }) => {
-  await page.goto('/')
   // Ryudo has the Holy Egg on; the items hold the Chaos Egg
   const save = vms((v) => {
     v.setUint16(0x352, 0xd71 - 0xab4, true)
     v.setUint8(0xd72, 1)
   })
-  await page.locator('#file').setInputFiles(upload('G.VMS', save))
+  await openSave(page, save)
   const eggs = page.locator('fieldset[data-group="Eggs"]')
   const holy = eggs.getByRole('checkbox', { name: 'Holy Egg', exact: true })
   const chaos = eggs.getByRole('checkbox', { name: 'Chaos Egg', exact: true })
@@ -212,7 +215,7 @@ test('an equipped egg shows ticked and greyed out, and moves back to the items w
     v.setUint16(0xebc, 0)
     v.setUint16(0x308 + 2 * 0x6c + 0x4a, 0xd72 - 0xab4, true)
   })
-  await page.locator('#file').setInputFiles(upload('G.VMS', early))
+  await openSave(page, early)
   await expect(chaos).toBeEnabled()
   await expect(chaos).not.toBeChecked()
 })
@@ -220,8 +223,7 @@ test('an equipped egg shows ticked and greyed out, and moves back to the items w
 test('changes show on their row and window, Reset puts them back, and unsaved ones are asked about', async ({
   page,
 }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   await expect(page.locator('#status')).toContainText('Loaded G.VMS')
   const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
   const originalGold = await gold.inputValue()
@@ -252,7 +254,7 @@ test('changes show on their row and window, Reset puts them back, and unsaved on
     asked = dialog.message()
     dialog.dismiss()
   })
-  await page.locator('#file').setInputFiles(upload('H.VMS', vms()))
+  await openSave(page, vms(), 'H.VMS')
   expect(asked).toMatch(/Discard your changes to G.VMS/)
   await expect(gold).toHaveValue('500')
   const changes = page.getByRole('button', { name: 'Changes (3)' })
@@ -289,7 +291,7 @@ test('changes show on their row and window, Reset puts them back, and unsaved on
   await page.getByRole('button', { name: 'Changes (1)' }).click()
   await expect(goldChange).toContainText(`${originalGold} -> 500`)
   await changesDialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('#file').setInputFiles(upload('H.VMS', vms()))
+  await openSave(page, vms(), 'H.VMS')
   await expect(page.locator('#status')).toContainText('Loaded H.VMS')
 })
 
@@ -301,8 +303,7 @@ const pickLook = async (page: Page, name: string) => {
 }
 
 test('the Look menu: bare words by default, then borders, or still, remembered', async ({ page }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   const html = page.locator('html')
   const download = page.getByRole('button', { name: 'Download edited save' })
   const look = () =>
@@ -333,7 +334,7 @@ test('the Look menu: bare words by default, then borders, or still, remembered',
 test("the Language menu: the game's own names in French and Japanese, remembered, and linkable", async ({ page }) => {
   await page.goto('/?lang=fr')
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   await expect(page.locator('#status')).toHaveText(/^G\.VMS chargé\. /)
   await expect(page.getByRole('spinbutton', { name: 'Or', exact: true })).toBeVisible()
   // Item, area and room names from the PC version's French text
@@ -351,7 +352,7 @@ test("the Language menu: the game's own names in French and Japanese, remembered
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
   await expect(page.getByRole('button', { name: '言語' })).toBeVisible()
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   await expect(page.getByRole('spinbutton', { name: 'ゴールド', exact: true })).toBeVisible()
   // Japanese names show as text, not the drawn English ones
   await expect(page.locator('legend[data-face="ryudo"]')).toHaveText(/リュード/)
@@ -368,31 +369,30 @@ test("the tab shows the loaded save's icon, and the site's again after a bad fil
   await page.goto('/')
   const favicon = page.locator('link[rel=icon]')
   const site = await favicon.getAttribute('href')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   await expect(favicon).toHaveAttribute('href', /^data:image\/png;base64,/)
-  await page.locator('#file').setInputFiles(upload('x.bin', new Uint8Array(10)))
+  await openSave(page, new Uint8Array(10), 'x.bin')
   await expect(favicon).toHaveAttribute('href', new RegExp(`${site}$`))
 })
 
 test('says what is wrong with a file that is not a Grandia II save', async ({ page }) => {
   await page.goto('/')
   const status = page.locator('#status')
-  await page.locator('#file').setInputFiles(upload('x.bin', new Uint8Array(10)))
+  await openSave(page, new Uint8Array(10), 'x.bin')
   await expect(status).toContainText('Not a Dreamcast save file')
   await expect(page.locator('#editor')).toBeHidden()
-  await page.locator('#file').setInputFiles(upload('GRANDIA2.VMI', new Uint8Array(108)))
+  await openSave(page, new Uint8Array(108), 'GRANDIA2.VMI')
   await expect(status).toContainText('.VMI file, which only describes a save. Drop the .VMS file next to it instead')
   const other = vms((v) => new Uint8Array(v.buffer).set(new TextEncoder().encode('SOULCALIBUR     '), 0))
-  await page.locator('#file').setInputFiles(upload('SOUL.VMS', other))
+  await openSave(page, other, 'SOUL.VMS')
   await expect(status).toHaveText('This is a save for "SOULCALIBUR", not Grandia II')
   await expect(page.locator('#editor')).toBeHidden()
 })
 
 test('warns when the checksum is off, and the download fixes it', async ({ page }) => {
-  await page.goto('/')
   const save = vms((v) => v.setUint32(0x2c0, 5, true))
   save[0x46] ^= 0xff
-  await page.locator('#file').setInputFiles(upload('G.VMS', save))
+  await openSave(page, save)
   await expect(page.locator('#status')).toContainText("checksum doesn't match")
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
@@ -401,10 +401,9 @@ test('warns when the checksum is off, and the download fixes it', async ({ page 
 })
 
 test('opens the Grandia save in a whole VMU image and downloads the whole image', async ({ page }) => {
-  await page.goto('/')
   const card = emptyVmu()
   importDci(card, dci(vms((v) => v.setUint32(0x2c0, 77, true))))
-  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', card))
+  await openSave(page, card, 'vmu_save_A1.bin')
   // A VMU image opens its VMU window, and nothing shows until a save is picked there
   await expect(page.locator('#status')).toHaveText('Pick a save on vmu_save_A1.bin')
   const vmu = page.getByRole('dialog', { name: 'Dreamcast saves' })
@@ -443,7 +442,7 @@ test('opens the Grandia save in a whole VMU image and downloads the whole image'
   const out = new Uint8Array(await readFile(await file.path()))
   expect(out.length).toBe(card.length)
   // Reopen the downloaded card and check the edit landed in its GRANDIA2_000
-  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
+  await openSave(page, out, 'vmu_save_A1.bin')
   await vmu.getByRole('button', { name: 'Edit GRANDIA2_000' }).click()
   await expect(gold).toHaveValue('1234')
   await expect(page.locator('#status')).not.toContainText('checksum')
@@ -452,7 +451,6 @@ test('opens the Grandia save in a whole VMU image and downloads the whole image'
 test('the VMU window edits another save on the card and replaces one with a PC save or an example save', async ({
   page,
 }) => {
-  await page.goto('/')
   const card = emptyVmu()
   importDci(
     card,
@@ -468,7 +466,7 @@ test('the VMU window edits another save on the card and replaces one with a PC s
       'GRANDIA2_001',
     ),
   )
-  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', card))
+  await openSave(page, card, 'vmu_save_A1.bin')
   const vmu = page.getByRole('dialog', { name: 'Dreamcast saves' })
   const download = page.getByRole('button', { name: 'Download edited save' })
   const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
@@ -517,7 +515,7 @@ test('the VMU window edits another save on the card and replaces one with a PC s
   const file = page.waitForEvent('download')
   await download.click()
   const out = new Uint8Array(await readFile(await (await file).path()))
-  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
+  await openSave(page, out, 'vmu_save_A1.bin')
   await vmu.getByRole('button', { name: 'Edit GRANDIA2_000' }).click()
   await expect(gold).toHaveValue('4321')
   await expect(page.locator('#status')).not.toContainText('checksum')
@@ -526,7 +524,6 @@ test('the VMU window edits another save on the card and replaces one with a PC s
 test('the VMU window puts a PC save into an empty slot as a new file, under a header from the card', async ({
   page,
 }) => {
-  await page.goto('/')
   const card = emptyVmu()
   importDci(
     card,
@@ -535,7 +532,7 @@ test('the VMU window puts a PC save into an empty slot as a new file, under a he
       'GRANDIA2_000',
     ),
   )
-  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', card))
+  await openSave(page, card, 'vmu_save_A1.bin')
   const vmu = page.getByRole('dialog', { name: 'Dreamcast saves' })
   const pc = vms((v) => {
     v.setUint16(0x40, 0, true)
@@ -558,7 +555,7 @@ test('the VMU window puts a PC save into an empty slot as a new file, under a he
   await page.getByRole('button', { name: 'Download edited save' }).click()
   const out = new Uint8Array(await readFile(await (await download).path()))
   // The new file is a Dreamcast save: the card's save's header (one icon) and a good CRC
-  await page.locator('#file').setInputFiles(upload('vmu_save_A1.bin', out))
+  await openSave(page, out, 'vmu_save_A1.bin')
   await vmu.getByRole('button', { name: 'Edit GRANDIA2_009' }).click()
   await expect(page.getByRole('spinbutton', { name: 'Gold', exact: true })).toHaveValue('4321')
   await expect(page.locator('#status')).toHaveText(/^Loaded GRANDIA2_009 from the VMU image/)
@@ -566,10 +563,9 @@ test('the VMU window puts a PC save into an empty slot as a new file, under a he
 })
 
 test('opens a .dci and downloads it as a .dci', async ({ page }) => {
-  await page.goto('/')
   const file = dci(vms((v) => v.setUint32(0x2c0, 331, true)))
   const header = Buffer.from(file.subarray(0, 32))
-  await page.locator('#file').setInputFiles(upload('grandia-ii.606.dci', file))
+  await openSave(page, file, 'grandia-ii.606.dci')
 
   const gold = page.getByRole('spinbutton', { name: 'Gold', exact: true })
   await expect(gold).toHaveValue('331')
@@ -601,13 +597,7 @@ test('bitmap text is off by default; ticked, text is drawn on a canvas over see-
 test('numbers show in the game\'s digit sprites, item counts as "x99", each cut cleanly from its 12px cell', async ({
   page,
 }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(
-    upload(
-      'G.VMS',
-      vms((v) => v.setUint32(0x2c0, 305, true)),
-    ),
-  )
+  await openSave(page, (v) => v.setUint32(0x2c0, 305, true))
   // Each sprite's cell in /ui/digits.png: x, then each digit's (digit + 1); -1 for an item count's blank tens
   const cells = (input: ReturnType<Page['getByLabel']>) =>
     input
@@ -660,8 +650,7 @@ test('numbers show in the game\'s digit sprites, item counts as "x99", each cut 
 test("a row pointed at by its name gets the game's selection bar, but not while pointing at its number", async ({
   page,
 }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   const row = page.locator('fieldset[data-group="Currency"] label').first()
   const box = await row.boundingBox()
   await page.mouse.move((box?.x ?? 0) + 3, (box?.y ?? 0) + 10)
@@ -692,8 +681,7 @@ test('Boring CSS in the Look menu swaps to the boring stylesheet and back, kept 
 })
 
 test("each character's Equipment picker offers what they can equip and sets the slot", async ({ page }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   const ryudo = page.locator('fieldset[data-group="Ryudo"]')
   await ryudo.getByRole('button', { name: 'Equipment' }).click()
   const dialog = page.getByRole('dialog', { name: "Ryudo's equipment" })
@@ -720,8 +708,7 @@ test("each character's Equipment picker offers what they can equip and sets the 
 })
 
 test('the Moves and Mana Egg pickers set a slot and its level', async ({ page }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   // Opened from far down the page, the page stays where it is: the picker is over the viewport, not at the page's top
   await page.locator('fieldset[data-group="Eggs"]').scrollIntoViewIfNeeded()
   const scrolled = await page.evaluate(() => scrollY)
@@ -765,8 +752,7 @@ test('the Moves and Mana Egg pickers set a slot and its level', async ({ page })
 })
 
 test("a skill book's skills, and a character's equipped skills from them", async ({ page }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   await page.getByRole('button', { name: 'Book of Wizards skills' }).click()
   const book = page.getByRole('dialog', { name: 'Book of Wizards' })
   await expect(book.getByLabel('Book of Wizards 2', { exact: true })).toBeDisabled()
@@ -804,15 +790,9 @@ test("a skill book's skills, and a character's equipped skills from them", async
   expect([out[0x308 + 0x4d], out[0x308 + 0x53]]).toEqual([0x34, 1])
 })
 
-test('character stats, Hard Mode and the items behind "Show every item"', async ({ page }) => {
-  await page.goto('/')
+test('character stats, Hard Mode and the items behind "Show everything"', async ({ page }) => {
   // Thor Sword (an extra item) already over the cap: shown regardless, so the blocked download has somewhere to point
-  await page.locator('#file').setInputFiles(
-    upload(
-      'G.VMS',
-      vms((v) => v.setUint8(0xbe2, 100)),
-    ),
-  )
+  await openSave(page, (v) => v.setUint8(0xbe2, 100))
   await expect(page.getByLabel('Granasaber')).toBeVisible()
   // The game's own description as the tooltip
   await expect(page.locator('label', { hasText: 'Granasaber' })).toHaveAttribute(
@@ -830,16 +810,16 @@ test('character stats, Hard Mode and the items behind "Show every item"', async 
   await expect(tooltip).toBeHidden()
   await expect(granasaber).toHaveAttribute('title', '+150 ATK  Cuts SP consumption by 15%')
   // and on keyboard focus, at once
-  await page.getByLabel(/Show every item/).focus()
+  await page.getByLabel(/Show everything/).focus()
   await page.keyboard.press('Tab')
   await expect(tooltip).toHaveText("Hide characters you haven't met yet")
   await page.keyboard.press('Escape')
   await expect(tooltip).toBeHidden()
   await expect(page.getByLabel('Icefang Sword')).toBeHidden()
   await expect(page.getByLabel('Thor Sword')).toBeVisible()
-  await page.getByLabel(/Show every item/).check()
+  await page.getByLabel(/Show everything/).check()
   await expect(page.getByLabel('Icefang Sword')).toBeVisible()
-  await page.getByLabel(/Show every item/).uncheck()
+  await page.getByLabel(/Show everything/).uncheck()
   await expect(page.getByLabel('Icefang Sword')).toBeHidden()
   // Fixed, it stays put until the next load or toggle
   await page.getByLabel('Thor Sword').fill('5')
@@ -859,8 +839,7 @@ test('character stats, Hard Mode and the items behind "Show every item"', async 
 })
 
 test('with game limits on, level, exp and remaining exp move together; HP shows as value / max', async ({ page }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   const ryudo = page.locator('fieldset[data-group="Ryudo"]')
   const level = ryudo.getByLabel('Level', { exact: true })
   const exp = ryudo.getByLabel('EXP', { exact: true })
@@ -923,34 +902,39 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   await expect(recover).toBeHidden()
 })
 
-test('hides characters the story has not reached, unless spoilers are allowed', async ({ page }) => {
+test('shows only the party, the others with Show everything, and not those the story has not reached', async ({
+  page,
+}) => {
   await page.goto('/')
-  // Story progress 0x3200: Elena just joined (the real Carbo Inn save)
-  await page.locator('#file').setInputFiles(
-    upload(
-      'G.VMS',
-      vms((v) => v.setUint16(0xebc, 0x3200, false)),
-    ),
-  )
-  const window = (name: string) => page.locator(`fieldset[data-group="${name}"]`)
-  await expect(window('Ryudo')).toBeVisible()
-  await expect(window('Elena')).toBeVisible()
-  for (const name of ['Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']) await expect(window(name)).toBeHidden()
+  const shown = () =>
+    page
+      .locator('fieldset[data-group]:visible')
+      .evaluateAll(
+        (all, who) => all.map((e) => (e as HTMLElement).dataset.group ?? '').filter((g) => who.includes(g)),
+        CHARACTERS,
+      )
+  // Ryudo and Millenia, with Elena and Roan met and away
+  await openSave(page, (v) => {
+    v.setUint16(0xebc, 0x3600, false)
+    v.setUint8(0xfb4, 0xa0)
+  })
+  await expect.poll(shown).toEqual(['Ryudo', 'Millenia'])
   await page.getByLabel(/Hide spoilers/).uncheck()
-  for (const name of ['Millenia', 'Roan', 'Tio', 'Mareg', 'King Roan']) await expect(window(name)).toBeVisible()
+  await expect.poll(shown).toEqual(['Ryudo', 'Millenia'])
+  await page.getByLabel(/Show everything/).check()
+  await expect.poll(shown).toEqual(CHARACTERS)
+  await page.getByLabel(/Hide spoilers/).check()
+  await expect.poll(shown).toEqual(['Ryudo', 'Elena', 'Millenia', 'Roan'])
 
   // Late in the story, Roan's window gives way to King Roan's
-  await page.getByLabel(/Hide spoilers/).check()
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
-  await expect(window('King Roan')).toBeVisible()
-  await expect(window('Roan')).toBeHidden()
+  await openSave(page)
+  await expect.poll(shown).toEqual(CHARACTERS.filter((c) => c !== 'Roan'))
 })
 
 test('story progress: named in Metadata, editable with dangerous edits, and put back when they are off', async ({
   page,
 }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   const story = page.locator('#story')
   await expect(story).toHaveText(/^A scene at .+ \(9A4C\)$/)
   await allowDangerous(page)
@@ -993,8 +977,7 @@ test('story progress: named in Metadata, editable with dangerous edits, and put 
 })
 
 test('location is hidden behind a warning, named, and checked against the rooms on the disc', async ({ page }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   const location = page.locator('fieldset[data-group="Location"]')
   await expect(location).toBeHidden()
   await allowDangerous(page)
@@ -1076,7 +1059,6 @@ test('location is hidden behind a warning, named, and checked against the rooms 
 })
 
 test('with game limits on, stats follow the level, keeping what Seeds added', async ({ page }) => {
-  await page.goto('/')
   // Ryudo as the game has him at 24, but for a Seed of Life (+10 max HP) and a Seed of Power (+3 Strength), at full HP
   const save = vms((v) => {
     const at = 0x308
@@ -1090,7 +1072,7 @@ test('with game limits on, stats follow the level, keeping what Seeds added', as
       v.setUint16(at + 0x28 + 2 * j, n, true)
     })
   })
-  await page.locator('#file').setInputFiles(upload('G.VMS', save))
+  await openSave(page, save)
   const ryudo = page.locator('fieldset[data-group="Ryudo"]')
   const level = ryudo.getByLabel('Level', { exact: true })
   const hp = ryudo.getByLabel('HP', { exact: true })
@@ -1123,8 +1105,7 @@ test('with game limits on, stats follow the level, keeping what Seeds added', as
 })
 
 test('Max puts a window at the game limits, through the same checks as typing', async ({ page }) => {
-  await page.goto('/')
-  await page.locator('#file').setInputFiles(upload('G.VMS', vms()))
+  await openSave(page)
   const ryudo = page.locator('fieldset[data-group="Ryudo"]')
   await ryudo.getByRole('button', { name: 'Max Ryudo' }).click()
   await expect(ryudo.getByLabel('Level', { exact: true })).toHaveValue('99')
@@ -1156,7 +1137,7 @@ test('Max puts a window at the game limits, through the same checks as typing', 
 
 test('Saves opens a save shipped with the site', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Saves' }).click()
+  await page.getByRole('link', { name: 'Saves', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Example saves' })
   const rows = dialog.locator('#saves-list button:visible')
   await dialog.getByPlaceholder('Search saves').fill('garmia')
@@ -1165,18 +1146,24 @@ test('Saves opens a save shipped with the site', async ({ page }) => {
   await expect(dialog).toBeHidden()
   await expect(page.locator('#name')).toHaveValue('GARMIA TOWER, 3RD FLOOR')
   // More info: the location and money of each save
-  await page.getByRole('button', { name: 'Saves' }).click()
+  await page.getByRole('link', { name: 'Saves', exact: true }).click()
   await expect(dialog.getByText('(40:49, 0x28:0x31)').first()).toBeHidden()
   await dialog.getByLabel('More info').check()
   await expect(dialog.getByText('(40:49, 0x28:0x31)').first()).toBeVisible()
   await expect(dialog.getByText('593').first()).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  // Asked for a new tab, it's the page
+  const tab = page.context().waitForEvent('page')
+  await page.getByRole('link', { name: 'Saves', exact: true }).click({ modifiers: ['ControlOrMeta'] })
+  await expect(await tab).toHaveURL(/\/saves$/)
+  await expect(dialog).toBeHidden()
 })
 
 test('/saves works without script: a save downloads as the game wrote it', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL })
   const page = await context.newPage()
   await page.goto('/')
-  await page.getByRole('link', { name: 'Grandia II save files to download' }).click()
+  await page.getByRole('link', { name: 'Saves', exact: true }).click()
   await expect(page).toHaveTitle(/^Grandia II Save Files/)
   await expect(page.getByText('Spoilers:')).toBeVisible()
   const rows = page.locator('section li:visible')
@@ -1217,19 +1204,15 @@ test('a damaged save opens with its problems listed, every window works, and it 
   // All the game data after the marker and name, as the worst a file can hold
   for (const byte of [0x00, 0x7f, 0xff]) {
     const name = `ALL-${byte}.VMS`
-    await page.locator('#file').setInputFiles(
-      upload(
-        name,
-        vms((v) => new Uint8Array(v.buffer).fill(byte, 0x2b4, 0x1104)),
-      ),
-    )
+    await openSave(page, (v) => new Uint8Array(v.buffer).fill(byte, 0x2b4, 0x1104), name)
     await expect(status).toContainText(`Loaded ${name}`)
     await expect(changes).toBeHidden()
     await expect(issues).toBeVisible()
     // Every window's pickers and buttons, opened and closed
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       for (const button of document.querySelectorAll<HTMLButtonElement>('#editor fieldset button:not(.spin-step)')) {
         button.click()
+        await new Promise((drawn) => setTimeout(drawn))
         for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close()
       }
     })
@@ -1239,12 +1222,7 @@ test('a damaged save opens with its problems listed, every window works, and it 
   expect(errors).toEqual([])
 
   // A position that isn't a number: an empty box, which is a problem but not a change, and blocks the download
-  await page.locator('#file').setInputFiles(
-    upload(
-      'NAN.VMS',
-      vms((v) => v.setFloat32(0x2e0, Number.NaN, true)),
-    ),
-  )
+  await openSave(page, (v) => v.setFloat32(0x2e0, Number.NaN, true), 'NAN.VMS')
   await expect(status).toContainText('Loaded NAN.VMS')
   await expect(changes).toBeHidden()
   await expect(issues).toHaveText('Issues (1)')
@@ -1273,10 +1251,10 @@ test('a file it refuses says why, and a good one still opens after it', async ({
     ['HALF.DCI', dci(vms()).slice(0, 2000), /cut short/],
     ['CARD.BIN', emptyVmu(), /no Grandia II save on it/],
   ] as const) {
-    await page.locator('#file').setInputFiles(upload(name, bytes))
+    await openSave(page, bytes, name)
     await expect(status).toContainText(reason)
     await expect(page.locator('#editor')).toBeHidden()
-    await page.locator('#file').setInputFiles(upload('GOOD.VMS', vms()))
+    await openSave(page, vms(), 'GOOD.VMS')
     await expect(status).toContainText('Loaded GOOD.VMS')
     await expect(page.locator('#editor')).toBeVisible()
   }
@@ -1292,7 +1270,7 @@ test('notes signs of an edited save, sparing spoilers, and still downloads it', 
     v.setUint32(0x31c, 5000, true)
     v.setUint32(0x4cc, 5000, true)
   })
-  await page.locator('#file').setInputFiles(upload('EDITED.VMS', save))
+  await openSave(page, save, 'EDITED.VMS')
   await expect(note.locator('summary')).toHaveText(/^This save looks edited \(\d+\)$/)
   await expect(note.locator('ul')).toBeHidden()
   // Its own text shows with the bitmap text on, whose canvas would draw the closed list
@@ -1307,22 +1285,17 @@ test('notes signs of an edited save, sparing spoilers, and still downloads it', 
 
   // A genuine one, from the site's own, takes the note away; so does a file that's refused
   const real = readdirSync('save-history').filter((f) => f.endsWith('.VMS'))[0]
-  await page.locator('#file').setInputFiles(upload('REAL.VMS', await readFile(`save-history/${real}`)))
+  await openSave(page, await readFile(`save-history/${real}`), 'REAL.VMS')
   await expect(page.locator('#status')).toContainText('Loaded REAL.VMS')
   await expect(note).toBeHidden()
-  await page.locator('#file').setInputFiles(upload('EDITED.VMS', save))
+  await openSave(page, save, 'EDITED.VMS')
   await expect(note).toBeVisible()
-  await page.locator('#file').setInputFiles(upload('EMPTY.VMS', new Uint8Array()))
+  await openSave(page, new Uint8Array(), 'EMPTY.VMS')
   await expect(page.locator('#status')).toContainText('Not a Dreamcast save file')
   await expect(note).toBeHidden()
 
   // Only a note: with nothing under Issues, it downloads. Here an equipped skill nobody learned
-  await page.locator('#file').setInputFiles(
-    upload(
-      'SKILL.VMS',
-      vms((v) => v.setUint8(0x355, 0xae7 - 0xab4)),
-    ),
-  )
+  await openSave(page, (v) => v.setUint8(0x355, 0xae7 - 0xab4), 'SKILL.VMS')
   await expect(note).toBeVisible()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
@@ -1330,13 +1303,12 @@ test('notes signs of an edited save, sparing spoilers, and still downloads it', 
 })
 
 test('Pickups lists what the save has collected and missed, sparing places not reached', async ({ page }) => {
-  await page.goto('/')
   // Two of Witt Forest Path's four, and one of the Black Forest 1's one
   const save = vms((v) => {
     v.setUint8(0x1004, 0x60)
     v.setUint8(0x1005, 0x10)
   })
-  await page.locator('#file').setInputFiles(upload('PICKUPS.VMS', save))
+  await openSave(page, save, 'PICKUPS.VMS')
   await page.getByRole('button', { name: 'Pickups (3 of 375)' }).click()
   const list = page.locator('#pickups-list')
   await expect(list.locator('h3')).toHaveText(['WITT FOREST PATH2 of 4', 'THE BLACK FOREST 11 of 1'])
@@ -1354,7 +1326,7 @@ test('Pickups lists what the save has collected and missed, sparing places not r
   await expect(list.locator('h3')).toHaveCount(60)
   await expect(list).not.toContainText('hidden as spoilers')
   await page.locator('#pickups-dialog .picker-close').click()
-  await page.locator('#file').setInputFiles(upload('NONE.VMS', vms()))
+  await openSave(page, vms(), 'NONE.VMS')
   await expect(page.getByRole('button', { name: 'Pickups (0 of 375)' })).toBeVisible()
 })
 
@@ -1371,4 +1343,151 @@ test("Saves shows each save's own party", async ({ page }) => {
       .evaluateAll((l) => l.map((h) => h.getAttribute('title')))
   expect(await heads(-1)).toEqual(['Ryudo'])
   expect(await heads(-5)).toEqual(['Ryudo', 'Elena'])
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true })
+
+  // Rows whose contents stick out of them, and how far the page scrolls sideways
+  const tooWide = (page: Page) =>
+    page.evaluate(() => [
+      ...[...document.querySelectorAll<HTMLElement>('fieldset label')]
+        .filter((l) => l.offsetWidth && l.scrollWidth > l.clientWidth + 1)
+        .map((l) => l.textContent),
+      ...(document.documentElement.scrollWidth > 360 ? [`page ${document.documentElement.scrollWidth}`] : []),
+    ])
+
+  test('the editor fits, its buttons are big enough to tap, and Jump to goes to a window', async ({ page }) => {
+    for (const path of ['/saves', '/']) {
+      await page.goto(path)
+      await expect(page.locator('#corner > *')).toHaveCount(path === '/' ? 5 : 3)
+      for (const item of await page.locator('#corner > *').all()) await expect(item).toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360)
+    }
+    await openSave(page)
+    // The bar is on one line, and the options say what they do
+    await expect(page.locator('#download')).toHaveText('Download')
+    await expect(page.locator('#status')).toBeInViewport()
+    expect((await page.locator('.toolbar').boundingBox())?.height).toBeLessThan(100)
+    expect(
+      await page
+        .locator('#hide-spoilers ~ span')
+        .evaluate((name) => getComputedStyle(name, '::after').content.includes("Hide characters you haven't met yet")),
+    ).toBe(true)
+    expect(await tooWide(page)).toEqual([])
+    const plus = await page.locator('fieldset[data-group="Ryudo"] .spin-step.up').first().boundingBox()
+    expect(plus?.width).toBeGreaterThanOrEqual(40)
+    expect(plus?.height).toBeGreaterThanOrEqual(36)
+    await page.getByLabel('Jump to').selectOption('Eggs')
+    await expect(page.locator('fieldset[data-group="Eggs"] legend')).toBeInViewport()
+    // A window hidden as a spoiler isn't listed
+    await expect(page.getByLabel('Jump to').locator('option[value="Location"]')).toHaveCount(0)
+  })
+
+  test('rows in the windows keep apart', async ({ page }) => {
+    await page.goto('/')
+    await openSave(page)
+    // Each row starts where the one before ends, or below
+    const overlapping = (list: string) =>
+      page
+        .locator(list)
+        .evaluate((el) =>
+          [...el.children].filter((row) => row.scrollHeight > row.clientHeight + 1).map((row) => row.textContent),
+        )
+    await page.locator('fieldset[data-group="Ryudo"] .equip-open').tap()
+    expect(await overlapping('#equip-list')).toEqual([])
+    await page.locator('#equip-dialog .picker-close').tap()
+    await page.locator('fieldset[data-group="Eggs"] .row-open').first().tap()
+    expect(await overlapping('#slots-list')).toEqual([])
+    await page.locator('#slots-dialog .picker-close').tap()
+    await page.locator('#saves').tap()
+    expect(await overlapping('#saves-list')).toEqual([])
+    expect(await page.locator('#saves-dialog').evaluate((d) => d.getBoundingClientRect().right)).toBeLessThanOrEqual(
+      360,
+    )
+  })
+})
+
+test('/maps flies through a room, and its exits lead to the next', async ({ page }) => {
+  await page.goto('/maps#2010')
+  await expect(page.locator('#name')).toHaveText('CARBO INN')
+  await expect(page.locator('#status')).toBeEmpty()
+  const canvas = page.locator('#view')
+  // Something is drawn: the picture isn't all one colour
+  const colours = () =>
+    canvas.evaluate((c: HTMLCanvasElement) => {
+      // In the frame it's drawn in, as WebGL's picture is gone after it
+      return new Promise<number>((done) => {
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+        requestAnimationFrame(() => {
+          const copy = new OffscreenCanvas(64, 64).getContext('2d') as OffscreenCanvasRenderingContext2D
+          copy.drawImage(c, 0, 0, 64, 64)
+          done(new Set(new Uint32Array(copy.getImageData(0, 0, 64, 64).data.buffer)).size)
+        })
+      })
+    })
+  expect(await colours()).toBeGreaterThan(100)
+
+  // Moving is in the address, so the view can be linked to
+  await expect.poll(() => page.evaluate(() => location.hash)).toContain(';')
+  const before = await page.evaluate(() => location.hash)
+  await canvas.focus()
+  await page.keyboard.down('KeyW')
+  await page.waitForTimeout(300)
+  await page.keyboard.up('KeyW')
+  await expect.poll(() => page.evaluate(() => location.hash)).not.toBe(before)
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe(before)
+
+  // No name hides another or goes under a window, in a place with many
+  await page.goto('/maps#2000')
+  await expect(page.locator('#name')).toHaveText('CARBO VILLAGE')
+  await expect(page.locator('#marks .label:visible')).toHaveCount(5)
+  expect(
+    await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('#marks .label:not([hidden]), #rooms, #here')].map((l) => ({
+        name: l.id || l.textContent,
+        b: l.getBoundingClientRect(),
+      }))
+      return boxes.flatMap(({ name, b }, i) =>
+        boxes
+          .slice(0, i)
+          // A pixel's grace: positions are rounded
+          .filter(({ b: o }) => Math.min(b.right, o.right) - Math.max(b.left, o.left) > 1)
+          .filter(({ b: o }) => Math.min(b.bottom, o.bottom) - Math.max(b.top, o.top) > 1)
+          .map((o) => `${name} / ${o.name}`),
+      )
+    }),
+  ).toEqual([])
+  await page.goto('/maps#2010')
+  await expect(page.locator('#name')).toHaveText('CARBO INN')
+
+  // A drag turns the view wherever it starts, on a name too, which only a click follows
+  const exit = page.locator('#marks').getByRole('link', { name: 'To CARBO VILLAGE' })
+  const box = (await exit.boundingBox()) as { x: number; y: number }
+  await page.mouse.move(box.x + 10, box.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 60, box.y + 10, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(() => page.evaluate(() => location.hash)).not.toBe(before)
+  await expect(page.locator('#name')).toHaveText('CARBO INN')
+  await exit.click()
+  await expect(page.locator('#name')).toHaveText('CARBO VILLAGE')
+  await expect(page.locator('#rooms a[aria-current]')).toHaveText('CARBO VILLAGE')
+
+  await page.getByRole('searchbox').fill('durham depths')
+  await expect(page.locator('#rooms-list a:visible')).toHaveText(['DURHAM CAVE DEPTHS'])
+  await page.getByRole('searchbox').fill('nowhere')
+  await expect(page.locator('#none')).toBeVisible()
+
+  // The list folds away to its title, by a - that turns into a +
+  const fold = page.getByRole('button', { name: 'Rooms' })
+  const sign = () => fold.evaluate((b) => getComputedStyle(b, '::before').content)
+  expect(await sign()).toBe('"-"')
+  await fold.click()
+  await expect(page.getByRole('searchbox')).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Grandia II maps' })).toBeVisible()
+  expect(await sign()).toBe('"+"')
+  await fold.click()
+  await expect(page.getByRole('searchbox')).toBeVisible()
 })

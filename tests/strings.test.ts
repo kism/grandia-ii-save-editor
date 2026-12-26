@@ -12,12 +12,12 @@ test('t falls back to the English and fills placeholders, leaving unknown ones a
 })
 
 // Every key the editor's own text uses, as far as reading the source finds them: t() on a string literal, index.html's
-// data-t contents and translated attributes, and FIELDS' names and windows. Keys main.ts builds (character, egg and
+// data-t contents and translated attributes, and FIELDS' names and windows. Keys the page builds (character, egg and
 // book names) are FIELDS groups or game names; e2e/editor.spec.ts checks a translated page for any left in English
 const unquote = (s: string) => s.slice(1, -1).replace(/\\(.)/g, '$1')
 function keys(): Set<string> {
   const found = new Set<string>()
-  for (const file of readdirSync('src').filter((f) => f.endsWith('.ts'))) {
+  for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f))) {
     const source = readFileSync(`src/${file}`, 'utf8')
     for (const m of source.matchAll(/\bt\(\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g)) found.add(unquote(m[1]))
   }

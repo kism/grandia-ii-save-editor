@@ -68,7 +68,7 @@ const SHOTS: Record<string, Shot> = {
   'saves-money': {
     ...COINS,
     open: async (page) => {
-      await page.getByRole('button', { name: 'Saves', exact: true }).click()
+      await page.getByRole('link', { name: 'Saves', exact: true }).click()
       await page.getByLabel('More info').check()
       return page.locator('#saves-list .saves-more').first()
     },

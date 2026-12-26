@@ -5,7 +5,8 @@ import { defineConfig } from 'vite'
 import pkg from './package.json' with { type: 'json' }
 import { bundledSaves } from './scripts/bundled-saves.ts'
 import { savesDir } from './scripts/saves-dir.ts'
-import { savesPage } from './scripts/saves-page.ts'
+import { savesPage } from './scripts/saves-page.tsx'
+import { viewerPage } from './scripts/viewer-page.ts'
 
 // The HTML comment at the top of a built page (index.html): `<repo> @ v<version> (<sha>)`. Here, not in a build script,
 // so every build has it, cf's own included (`cf previews deploy` runs vite build itself). `pnpm dev` keeps
@@ -30,10 +31,16 @@ export default defineConfig(({ command }) => {
       !process.env.VITEST && !!process.env.SAVES && savesDir(process.env.SAVES),
       // save-history/ ships with the site, for the Saves window (scripts/bundled-saves.ts)
       bundledSaves('save-history'),
-      // and as a plain page at /saves (scripts/saves-page.ts)
+      // and as a plain page at /saves (scripts/saves-page.tsx)
       savesPage('save-history'),
+      // Every room to fly through, at /maps (scripts/viewer-page.ts)
+      viewerPage(),
     ],
-    environments: { client: { build: { rolldownOptions: { input: ['index.html', 'saves.html'] } } } },
+    environments: {
+      client: {
+        build: { rolldownOptions: { input: ['index.html', 'saves.html', 'maps.html'] } },
+      },
+    },
     // e2e/ is Playwright's
     test: { include: ['tests/**/*.test.ts'] },
   }

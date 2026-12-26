@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-look="borders">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grandia II Maps: Fly Through Every Area in 3D</title>
+    <meta
+      name="description"
+      content="Fly through every town, dungeon and forest of Grandia II in your browser, in 3D, with items, chests, save points and exits marked."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="canonical" href="https://grandia-ii.autist.network/maps" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Grandia II maps in 3D" />
+    <meta property="og:description" content="Every town, dungeon and forest of the game, to fly through." />
+    <meta property="og:url" content="https://grandia-ii.autist.network/maps" />
+    <meta property="og:image" content="https://grandia-ii.autist.network/icon-512.png" />
+    <link rel="icon" type="image/png" href="%VITE_FAVICON%" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/viewer.css" />
+  </head>
+  <body class="viewer">
+    <div id="stage">
+      <canvas id="view" tabindex="0" aria-label="The room in 3D"></canvas>
+      <div id="marks"></div>
+    </div>
+
+    <nav id="rooms" class="window" aria-label="Rooms">
+      <!-- Folds the window up to this line: - while it's open, + while it's not (viewer.css) -->
+      <div class="rooms-head">
+        <button type="button" id="rooms-open" aria-label="Rooms" aria-expanded="true" aria-controls="rooms-body"></button>
+        <h1>Grandia II maps</h1>
+      </div>
+      <div id="rooms-body">
+        <p><a href="/">Editor</a> · <a href="/saves">Saves</a></p>
+        <input type="search" id="find" placeholder="Find a room" aria-label="Find a room" autocomplete="off" />
+        <div id="rooms-list">
+          <p class="spoilers"><strong>Spoilers:</strong> this names every place in the game, to the end.</p>
+          <!--maps:rooms-->
+          <p id="none" hidden>No room has that in its name.</p>
+        </div>
+      </div>
+    </nav>
+
+    <section id="here" class="window" aria-label="This room">
+      <h2 id="name">Choose a room</h2>
+      <p id="status" role="status"></p>
+      <div class="here-buttons">
+        <button type="button" id="show-marks" aria-pressed="true">Names</button>
+        <button type="button" id="reset">Reset view</button>
+        <button type="button" id="save">Save .glb</button>
+      </div>
+      <details id="controls" open>
+        <summary>Controls</summary>
+        <p class="keys mouse">
+          Drag to look, wheel to go in and out. <kbd>W A S D</kbd> move, <kbd>E Q</kbd> up and down, <kbd>Shift</kbd>
+          faster.
+        </p>
+        <p class="keys touch">Drag to look. Two fingers: pinch to go in and out, drag to move.</p>
+      </details>
+    </section>
+    <noscript><p class="window">The maps are in 3D, which needs JavaScript.</p></noscript>
+    <script type="module" src="/src/viewer.ts"></script>
+  </body>
+</html>

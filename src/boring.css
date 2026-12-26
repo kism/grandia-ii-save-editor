@@ -20,7 +20,11 @@ body {
 main {
   max-width: 70rem;
   margin: 0 auto;
-  padding: 1em;
+  padding: 0 1em 1em;
+}
+
+h1 {
+  margin-top: 0.25em;
 }
 
 #drop {
@@ -46,7 +50,7 @@ main {
   margin-top: 1em;
 }
 
-/* Six saves, then it scrolls (main.ts) */
+/* Six saves, then it scrolls (ui/local-saves.tsx) */
 #local-saves-list {
   display: flex;
   flex-direction: column;
@@ -161,7 +165,7 @@ button.issue-entry {
   overflow-wrap: anywhere;
 }
 
-/* The VMU window (card.ts): the save takes the room, its buttons pack at the right */
+/* The VMU window (ui/card.tsx): the save takes the room, its buttons pack at the right */
 #card-list .change-value {
   flex: 1;
 }
@@ -212,16 +216,23 @@ fieldset.changed > legend {
   gap: 0.5em 1em;
 }
 
-/* The Language and Look menus' buttons (look.ts): at the top of the page, scrolling away with it */
+/* The bar of links and menu buttons: at the top of the page, scrolling away with it */
 #corner {
-  position: absolute;
-  top: 0.5em;
-  right: 1em;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5em;
+  padding: 0.5em 1em 0;
 }
 
-/* The game theme's icons on them (main.ts) */
+/* The editor's own windows, at the right, apart from the links, where they all fit on one line in every language */
+@media (min-width: 800px) {
+  #corner > a + button {
+    margin-left: auto;
+  }
+}
+
+/* The game theme's icons on them */
 #corner .item-icon {
   display: none;
 }
@@ -312,7 +323,7 @@ fieldset.changed > legend {
   margin-top: 0.5em;
 }
 
-/* A window's Reset and Max! (main.ts), at the right under its title */
+/* A window's Reset and Max! (ui/form.tsx), at the right under its title */
 .window-actions {
   display: flex;
   flex-wrap: wrap;
@@ -394,12 +405,12 @@ fieldset.changed > legend {
   margin: 1em auto 0;
 }
 
-/* The game theme's - and + beside number inputs (digits.ts): the browser's own spin buttons do here */
+/* The game theme's - and + beside number inputs (ui/number.tsx): the browser's own spin buttons do here */
 .spin-step {
   display: none;
 }
 
-/* The game theme's digit sprites (digits.ts digitSprites, main.ts's HP slash): the number shows as plain text here */
+/* The game theme's digit sprites (ui/digit.tsx): the number shows as plain text here */
 .digits,
 .slash i {
   display: none;
@@ -433,7 +444,7 @@ fieldset.changed > legend {
   margin: 0 0 0 auto;
 }
 
-/* The Saves window (main.ts): rows lined up under a header; More info adds a line of heads, location and money */
+/* The Saves window (ui/saves.tsx): rows lined up under a header; More info adds a line of heads, location and money */
 .saves-tools {
   display: flex;
   align-items: center;
@@ -479,7 +490,7 @@ fieldset.changed > legend {
   display: flex;
 }
 
-/* The amount as text, not the game's digits (main.ts money) */
+/* The amount as text, not the game's digits (saves-list.tsx Money) */
 .money-digits {
   display: none;
 }
@@ -508,7 +519,7 @@ fieldset.changed > legend {
   background-image: url("/ui/money-mc.png");
 }
 
-/* Money's SC, MC or G after the amount (main.ts) */
+/* Money's SC, MC or G after the amount (ui/number.tsx) */
 .spin > .money {
   margin-left: 4px;
 }
@@ -519,4 +530,54 @@ fieldset.changed > legend {
   margin-right: -0.75em;
   background: url("/ui/party-icons.png") calc(var(--i) * -26px) 0;
   image-rendering: pixelated;
+}
+
+/* The toolbar's Jump to (ui/toolbar.tsx), for narrow screens */
+#jump {
+  display: none;
+}
+
+/* Touch screens: the options' tooltips, which need a mouse, show as notes */
+@media (pointer: coarse) {
+  .options [data-note]::after {
+    content: attr(data-note) / "";
+    display: block;
+    color: #555;
+  }
+}
+
+/* Phones, as in style.css */
+@media (max-width: 600px) {
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
+
+  #issues-list {
+    flex-basis: 100%;
+  }
+
+  #reset:disabled {
+    display: none;
+  }
+
+  #jump {
+    display: block;
+    width: 6em;
+    margin-left: auto;
+  }
+
+  .saves-row,
+  #saves-list button.saves-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .saves-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .saves-row > :nth-child(2) {
+    text-align: left;
+  }
 }

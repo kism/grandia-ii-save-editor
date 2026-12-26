@@ -1,0 +1,316 @@
+/* The /maps page (maps.html), on top of style.css: the room fills the screen, with the windows over it */
+body.viewer {
+  overflow: hidden;
+  background: #000;
+}
+
+.viewer::before {
+  display: none;
+}
+
+/* Beside the list of rooms while that shows, so the room is in the middle of what's left */
+#stage {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+}
+
+body:has(#rooms-body:not([hidden])) #stage {
+  left: 406px;
+}
+
+#view {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  outline: none;
+}
+
+#view:active {
+  cursor: grabbing;
+}
+
+#view:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+/* A mark's dot and name, which src/viewer.ts moves over their spot. Only a name that leads somewhere takes the mouse */
+#marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.viewer [hidden] {
+  display: none;
+}
+
+#marks > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+#marks svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* From a name to its spot, when it couldn't go right beside it */
+#marks path {
+  stroke: #6cf;
+  stroke-width: 2px;
+}
+
+#marks path.exit {
+  stroke: var(--gold);
+}
+
+#marks path.save {
+  stroke: #6f6;
+}
+
+#marks i {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border: 3px solid #000;
+  border-radius: 50%;
+  background: #6cf;
+}
+
+#marks i.exit {
+  background: var(--gold);
+}
+
+#marks i.save {
+  background: #6f6;
+}
+
+#marks .label {
+  z-index: 1;
+  box-sizing: border-box;
+  width: max-content;
+  padding: 2px 4px;
+  line-height: 24px;
+  white-space: pre;
+  color: #6cf;
+  background: #000a;
+}
+
+#marks .label.exit {
+  color: var(--gold);
+}
+
+#marks .label.save {
+  color: #6f6;
+}
+
+#marks a.label {
+  pointer-events: auto;
+}
+
+.viewer a[href] {
+  color: var(--gold);
+}
+
+.viewer a:hover,
+.viewer a:focus-visible,
+#marks a.label:hover,
+#marks a.label:focus-visible {
+  background: var(--selection-bar);
+}
+
+.viewer button {
+  padding: 3px 6px;
+  background: var(--button-fill);
+  color: var(--text);
+  border: 3px solid var(--button-border);
+  cursor: pointer;
+}
+
+.viewer button:hover,
+.viewer button:focus-visible {
+  background: var(--selection-bar);
+}
+
+.rooms-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+/* The game font's - and +, as on the editor's numbers */
+#rooms-open {
+  width: 36px;
+  height: 36px;
+  color: var(--gold);
+}
+
+#rooms-open::before {
+  content: "+";
+}
+
+#rooms-open[aria-expanded="true"]::before {
+  content: "-";
+}
+
+#rooms,
+#here {
+  position: fixed;
+  z-index: 1;
+  box-sizing: border-box;
+  background: var(--window-fill);
+}
+
+#rooms {
+  top: 6px;
+  left: 6px;
+}
+
+#rooms:has(#rooms-body:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  bottom: 6px;
+  width: 400px;
+}
+
+#rooms-body:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 6px;
+}
+
+#rooms-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.viewer p {
+  margin: 0 0 6px;
+}
+
+.viewer h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.viewer h2 {
+  margin: 12px 0 0;
+  font-size: 24px;
+  font-weight: normal;
+  color: var(--gold);
+}
+
+#rooms ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#rooms li a {
+  display: block;
+  padding: 0 6px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+#rooms a[aria-current] {
+  background: var(--selection-bar);
+}
+
+#find {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+#here {
+  right: 6px;
+  bottom: 6px;
+  width: 480px;
+}
+
+#here h2 {
+  margin: 0;
+}
+
+#status:empty,
+.keys.touch {
+  display: none;
+}
+
+.here-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.viewer summary {
+  cursor: pointer;
+}
+
+.viewer kbd {
+  white-space: nowrap;
+  font: inherit;
+  color: var(--gold);
+}
+
+[aria-pressed="false"] {
+  opacity: 0.6;
+}
+
+@media (pointer: coarse) {
+  .keys.mouse {
+    display: none;
+  }
+
+  .keys.touch {
+    display: block;
+  }
+
+  #rooms li a {
+    padding-block: 8px;
+  }
+
+  #rooms-open {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Phones: the list covers the room, and closes when one is chosen */
+@media (max-width: 600px) {
+  /* Long names on two lines, to leave room for others */
+  #marks .label {
+    max-width: 140px;
+    white-space: pre-line;
+  }
+
+  body:has(#rooms-body:not([hidden])) #stage {
+    left: 0;
+  }
+
+  #rooms {
+    z-index: 2;
+  }
+
+  #rooms:has(#rooms-body:not([hidden])) {
+    right: 6px;
+    width: auto;
+  }
+
+  #here {
+    left: 6px;
+    width: auto;
+  }
+}

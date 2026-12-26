@@ -9,14 +9,17 @@ const de: Record<string, string> = {
   Info: 'Info',
   Saves: 'Spielstände',
   'Example saves': 'Beispiel-Spielstände',
+  Maps: 'Karten',
+  'Fly through every area in 3D': 'Jedes Gebiet in 3D durchfliegen',
+  'All of these to download, by area': 'Alle diese Spielstände zum Herunterladen, nach Gebiet',
   "From the editor's author's own playthrough of the PC version, newest first.":
     'Aus dem eigenen Durchlauf des Editor-Autors auf PC, die neuesten zuerst.',
   'Save point': 'Speicherpunkt',
   'More info': 'Mehr Infos',
   'Search saves': 'Spielstände suchen',
   'After: {event}': 'Nach: {event}',
-  'Made with Claude Opus 5.5, tested with Dreamcast and cloud saves from a PC playthrough in 2015. Currently playing the Anniversary Edition again, keeping a copy of every revision of my save.':
-    'Gemacht mit Claude Opus 5.5, getestet mit Dreamcast-Spielständen und Cloud-Spielständen eines PC-Durchgangs von 2015. Gerade spiele ich die Anniversary Edition noch einmal und behalte eine Kopie jeder Version meines Spielstands.',
+  'Made with Claude Opus 5.5 and 5.6, tested with Dreamcast saves, cloud saves from a PC playthrough in 2015, and my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
+    'Gemacht mit Claude Opus 5.5 und 5.6, getestet mit Dreamcast-Spielständen, Cloud-Spielständen eines PC-Durchgangs von 2015 und meinem aktuellen Durchgang der Anniversary Edition, bei dem ich eine Kopie jeder Version meines Spielstands behalte.',
   'My Steam guide': 'Mein Steam-Guide',
   "Cofeiini's Steam guide": 'Cofeiinis Steam-Guide',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
@@ -26,8 +29,9 @@ const de: Record<string, string> = {
   "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>). The file never leaves your browser: it's edited here and Download hands back the edited copy.":
     'PC: <code>GRANDIA2_000.VMS</code> und folgende, im Ordner <code>data/saves</code> des Spiels. Dreamcast: eine <code>.VMS</code> oder <code>.dci</code>, oder ein ganzes VMU-Abbild (<code>vmu_save_A1.bin</code> von Flycast). Die Datei verlässt nie deinen Browser: Sie wird hier bearbeitet, und Herunterladen gibt dir die bearbeitete Kopie.',
   'Saves in the SAVES folder': 'Spielstände im SAVES-Ordner',
-  'Show every item': 'Alle Gegenstände',
-  'Show every item, not just the useful ones': 'Alle Gegenstände zeigen, nicht nur die nützlichen',
+  'Show everything': 'Alles anzeigen',
+  "Show every item, not just the useful ones, and characters who aren't in the party":
+    'Alle Gegenstände zeigen, nicht nur die nützlichen, und Figuren, die nicht in der Gruppe sind',
   'Hide spoilers': 'Spoiler verbergen',
   "Hide characters you haven't met yet": 'Figuren verbergen, die du noch nicht getroffen hast',
   'Allow dangerous edits': 'Riskante Änderungen erlauben',
@@ -217,6 +221,7 @@ const de: Record<string, string> = {
     'Änderungen an {file} verwerfen? Sie wurden nicht heruntergeladen.',
   'Save to the SAVES folder': 'In SAVES speichern',
   'Download edited save': 'Spielstand herunterladen',
+  'Jump to': 'Gehe zu',
   'Loaded {file}': '{file} geladen',
   '. Keep a copy of the original: the download has the same name':
     '. Behalte eine Kopie des Originals: Der Download hat denselben Namen',
@@ -270,7 +275,7 @@ const de: Record<string, string> = {
     'Die FAT-Kette von {name} ist kürzer als im Verzeichnis angegeben',
   '{name} is {expected} bytes on the VMU, the new file is {size}':
     '{name} hat {expected} Bytes auf der VMU, die neue Datei {size}',
-  // The VMU window (main.ts)
+  // The VMU window (ui/card.tsx)
   'No save called {name} on this VMU': 'Kein Spielstand {name} auf dieser VMU',
   'Replaced {save} with {file}. Download to keep it': '{save} durch {file} ersetzt. Zum Behalten herunterladen',
   'Could not replace {save}: {reason}': '{save} konnte nicht ersetzt werden: {reason}',
