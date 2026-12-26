@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { fillViewer, MODELS, roomList } from '../scripts/viewer-page'
-import { axes, type Camera, fromHash, look, matrix, move, overview, project, toHash } from '../src/camera'
+import { axes, type Camera, fromHash, look, matrix, move, overview, project, slide, toHash } from '../src/camera'
 import flags from '../src/flags.json' with { type: 'json' }
 import { parseGlb, unzip } from '../src/glb'
 import roomNames from '../src/room-names.json' with { type: 'json' }
@@ -139,4 +139,32 @@ it('keeps the view in the address', () => {
   expect(fromHash('#2c00')).toEqual({ room: '2C00' })
   expect(fromHash('#2C00;1,2')).toEqual({ room: '2C00' })
   expect(fromHash('')).toEqual({ room: '' })
+})
+
+it('slides and zooms a world map as a web map does, never turning it or losing it', () => {
+  const [w, h] = [800, 600]
+  // What's on the picture under a place on the screen, in pixels from its middle
+  const under = ({ at }: Camera, [x, y]: number[]) => {
+    const pixel = (2 * Math.tan(Math.PI / 6) * at[1]) / h
+    return [at[0] + x * pixel, 0, at[2] + y * pixel] as [number, number, number]
+  }
+  const on = (camera: Camera, place: [number, number, number]) => {
+    const p = project(matrix(camera, w / h), place) ?? { x: Number.NaN, y: Number.NaN }
+    return [(p.x - 0.5) * w, (p.y - 0.5) * h]
+  }
+  const close = (a: number[], b: number[]) => a.forEach((n, i) => void expect(n).toBeCloseTo(b[i], 3))
+  const camera = overview([0, 0, 0], 1280, -Math.PI / 2)
+  const spot = under(camera, [100, -50])
+  close(on(camera, spot), [100, -50])
+  // The wheel leaves what's under the pointer there, and a drag takes it along
+  slide(camera, 1280, h, [0, 0], 0.5, [100, -50])
+  close(on(camera, spot), [100, -50])
+  slide(camera, 1280, h, [30, 20])
+  close(on(camera, spot), [130, -30])
+  // A turned view from an address is put straight; however far it goes, some of the picture is in the middle
+  look(camera, 1, 1)
+  slide(camera, 1280, h, [-1e6, 1e6], 1e-6)
+  expect(camera).toEqual({ at: [1280, 400, -960], turn: 0, tilt: -Math.PI / 2 })
+  slide(camera, 1280, h, [0, 0], 1e6)
+  expect(camera.at[1]).toBeCloseTo(overview([0, 0, 0], 1280, -Math.PI / 2).at[1])
 })

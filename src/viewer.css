@@ -243,8 +243,11 @@ body:has(#rooms-body:not([hidden])) #stage {
   margin: 0;
 }
 
+/* The world maps, which only slide and zoom, have words of their own (viewer.ts) */
 #status:empty,
-.keys.touch {
+.keys.touch,
+body:not([data-flat]) .keys.flat,
+[data-flat] .keys:not(.flat) {
   display: none;
 }
 

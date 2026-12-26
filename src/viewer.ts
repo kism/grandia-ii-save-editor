@@ -1,6 +1,18 @@
 // The /maps page (maps.html): fly through a room's model. The list of rooms is in the page already (scripts/viewer-page.ts),
 // and the address says which one and from where, so any view can be linked to
-import { axes, type Camera, fromHash, look, matrix, move, overview, project, toHash, type Vec } from './camera.ts'
+import {
+  axes,
+  type Camera,
+  fromHash,
+  look,
+  matrix,
+  move,
+  overview,
+  project,
+  slide,
+  toHash,
+  type Vec,
+} from './camera.ts'
 import { parseGlb, unzip } from './glb.ts'
 import { type Box, type Name, nearest, placeNames, spotsFor } from './labels.ts'
 import models from './room-models.json' with { type: 'json' }
@@ -33,8 +45,16 @@ if (!view) status.textContent = 'This browser has no WebGL 2, which the maps nee
 
 let room = ''
 let camera: Camera = overview([0, 0, 0], 1000)
-let file: Uint8Array<ArrayBuffer> | undefined
 let loading: AbortController | undefined
+
+// The world maps are flat pictures (the only rooms with names of their own), so they're moved as a web map is, never turned
+const flat = () => !!ROOMS[room]?.name
+const slideBy = (drag: number[], zoom?: number, about?: number[]) =>
+  slide(camera, ROOMS[room].view[3], Math.min(canvas.clientWidth, canvas.clientHeight), drag, zoom, about)
+const fromMiddle = (x: number, y: number) => {
+  const { left, top, width, height } = canvas.getBoundingClientRect()
+  return [x - left - width / 2, y - top - height / 2]
+}
 
 // ---- What's marked in the room
 
@@ -147,11 +167,16 @@ const speed = () => Math.min(Math.max((ROOMS[room]?.view[3] ?? 1000) * 0.6, 300)
 function frame(now: number) {
   due = false
   const seconds = before ? Math.min((now - before) / 1000, 0.1) : 1 / 60
-  const step = speed() * seconds * (held.has('ShiftLeft') || held.has('ShiftRight') ? 4 : 1)
+  const faster = held.has('ShiftLeft') || held.has('ShiftRight') ? 4 : 1
+  const step = speed() * seconds * faster
   let going = false
   for (const code of held) {
-    if (MOVES[code]) move(camera, ...(MOVES[code].map((n) => n * step) as Vec))
-    if (TURNS[code]) look(camera, TURNS[code][0] * seconds * 1.5, TURNS[code][1] * seconds * 1.5)
+    if (flat()) {
+      const [right, higher, up] = MOVES[code] ?? [TURNS[code]?.[0] ?? 0, 0, TURNS[code]?.[1] ?? 0]
+      const pixels = 600 * seconds * faster
+      slideBy([-right * pixels, up * pixels], Math.exp(higher * seconds * faster))
+    } else if (MOVES[code]) move(camera, ...(MOVES[code].map((n) => n * step) as Vec))
+    else if (TURNS[code]) look(camera, TURNS[code][0] * seconds * 1.5, TURNS[code][1] * seconds * 1.5)
     going ||= !!(MOVES[code] || TURNS[code])
   }
   before = going ? now : 0
@@ -195,15 +220,18 @@ const go = async () => {
   const key = ROOMS[asked] ? asked : START
   if (key === room) {
     camera = place ?? start(ROOMS[key])
+    if (flat()) slideBy([0, 0])
     return moved()
   }
   loading?.abort()
   loading = new AbortController()
   const { signal } = loading
   room = key
-  file = undefined
   const here = ROOMS[key]
   camera = place ?? start(here)
+  // An address may have it turned
+  if (flat()) slideBy([0, 0])
+  document.body.toggleAttribute('data-flat', flat())
   byId('name').textContent = nameOf(key)
   document.title = `${nameOf(key)}: Grandia II maps`
   // A twin that isn't in the list is marked as the one that is
@@ -221,7 +249,6 @@ const go = async () => {
   try {
     const got = await fetchModel(here, signal)
     if (!(await view.load(parseGlb(got), () => !signal.aborted))) return
-    file = got
     status.textContent = ''
     moved()
   } catch (e) {
@@ -265,9 +292,15 @@ stage.addEventListener('pointermove', (e) => {
   const [dx, dy] = [e.clientX - was.x, e.clientY - was.y]
   const pan = speed() / 400
   const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1]
-  if (other) {
-    const apart = Math.hypot(e.clientX - other.x, e.clientY - other.y) - Math.hypot(was.x - other.x, was.y - other.y)
-    move(camera, (-dx * pan) / 2, (dy * pan) / 2, apart * pan * 2)
+  const apart = other && Math.hypot(e.clientX - other.x, e.clientY - other.y)
+  const wasApart = other && Math.hypot(was.x - other.x, was.y - other.y)
+  if (flat()) {
+    // Two fingers zoom about the middle of them, which goes half as far as the one that's moved
+    if (other && apart && wasApart)
+      slideBy([dx / 2, dy / 2], wasApart / apart, fromMiddle((was.x + other.x) / 2, (was.y + other.y) / 2))
+    else slideBy([dx, dy])
+  } else if (apart !== undefined && wasApart !== undefined) {
+    move(camera, (-dx * pan) / 2, (dy * pan) / 2, (apart - wasApart) * pan * 2)
   } else if (e.buttons & 6) move(camera, -dx * pan, dy * pan, 0)
   // A mouse turns your head; a finger holds the scene
   else
@@ -281,7 +314,9 @@ stage.addEventListener(
   (e) => {
     e.preventDefault()
     const pixels = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 30)
-    move(camera, 0, 0, (-pixels * speed()) / 1000)
+    // A pinch on a trackpad comes as a wheel with Ctrl, in smaller steps
+    if (flat()) slideBy([0, 0], Math.exp(pixels * (e.ctrlKey ? 0.01 : 0.002)), fromMiddle(e.clientX, e.clientY))
+    else move(camera, 0, 0, (-pixels * speed()) / 1000)
     moved()
   },
   { passive: false },
@@ -326,14 +361,6 @@ byId('reset').addEventListener('click', () => {
   if (!ROOMS[room]) return
   camera = start(ROOMS[room])
   moved()
-})
-byId('save').addEventListener('click', () => {
-  if (!file) return
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([file], { type: 'model/gltf-binary' }))
-  a.download = `${nameOf(room)}.glb`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
 })
 byId<HTMLInputElement>('find').addEventListener('input', (e) => {
   const words = (e.currentTarget as HTMLInputElement).value.toLowerCase().split(/\s+/)

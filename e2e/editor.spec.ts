@@ -1486,6 +1486,28 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await expect(page.locator('#status')).toBeEmpty()
   await expect(marks.locator('.label:visible')).toHaveCount(4)
   expect(await colours()).toBeGreaterThan(100)
+  // There a drag slides it, the wheel zooms to the pointer, and nothing turns it: a place stays under the mouse
+  const controls = page.locator('#controls summary')
+  await controls.click()
+  await expect(page.locator('#controls p:visible')).toHaveText(/Drag to move, wheel to zoom/)
+  await controls.click()
+  const tower = marks.locator('i.exit').nth(2)
+  const middle = async () => {
+    const b = (await tower.boundingBox()) as { x: number; y: number; width: number; height: number }
+    return [b.x + b.width / 2, b.y + b.height / 2]
+  }
+  const near = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 3
+  const [x, y] = await middle()
+  await page.mouse.move(x, y)
+  await page.mouse.wheel(0, -300)
+  await expect.poll(() => page.evaluate(() => Number(location.hash.split(',')[1]))).toBeLessThan(1500)
+  expect(near(await middle(), [x, y])).toBe(true)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y + 40, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => near(await middle(), [x + 60, y + 40])).toBe(true)
+  await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/,0,-90$/)
+  await page.getByRole('button', { name: 'Reset view' }).click()
   await marks.getByRole('link', { name: 'To GARMIA TOWER' }).click()
   await expect(page.locator('#name')).toHaveText('GARMIA TOWER')
 

@@ -176,7 +176,7 @@ It is written out in each `.html`, so a new page goes in all of them.
 ### `/maps`: every room in 3D
 
 `maps.html`, its list of rooms filled in by `scripts/viewer-page.ts`; English only, like `/saves`. `src/viewer.ts` is the
-page (fly camera, marks, list, loading), `src/room-view.ts` the WebGL 2 drawing, `src/glb.ts` reads the models and
+page (fly camera, but the flat world maps slide and zoom as a web map; marks, list, loading), `src/room-view.ts` the WebGL 2 drawing, `src/glb.ts` reads the models and
 `src/camera.ts` the camera, both with no DOM so Vitest covers them. No library. The address is the room and the view,
 `#2000;x,y,z,turn,tilt`. It draws only when something changes. `src/labels.ts` places the names each frame (no
 DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere

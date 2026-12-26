@@ -41,10 +41,26 @@ export const look = (camera: Camera, turn: number, tilt: number) => {
   camera.tilt = Math.min(Math.max(camera.tilt + tilt, -Math.PI / 2), Math.PI / 2)
 }
 
+const back = (reach: number) => (reach * 1.15) / Math.tan(FOV / 2) + 100
+
 // Over a place, from the south as the game mostly looks, far enough back to see `reach` either side of it
 export const overview = ([x, y, z]: Vec, reach: number, tilt = -0.9): Camera => {
-  const back = (reach * 1.15) / Math.tan(FOV / 2) + 100
-  return { at: [x, y - Math.sin(tilt) * back, z + Math.cos(tilt) * back], turn: 0, tilt }
+  const far = back(reach)
+  return { at: [x, y - Math.sin(tilt) * far, z + Math.cos(tilt) * far], turn: 0, tilt }
+}
+
+// A world map's, as a web map's: always straight down, no higher than it starts and with its middle on the picture
+// (`reach` is half its width, and it's 4:3). `zoom` is how many times higher to go, keeping what's at `about` where it
+// is, then `drag` slides the picture. Both are in pixels, `about` from the middle, and `side` is the view's shorter side
+export const slide = (camera: Camera, reach: number, side: number, drag: number[], zoom = 1, about = [0, 0]) => {
+  const within = (n: number, least: number, most: number) => Math.min(Math.max(n, least), most)
+  const [x, was, z] = camera.at
+  const y = within(was * zoom, 400, back(reach))
+  const pixel = (2 * Math.tan(FOV / 2)) / side // from a height of 1
+  const [dx, dz] = [0, 1].map((i) => (about[i] * (was - y) - drag[i] * y) * pixel)
+  camera.at = [within(x + dx, -reach, reach), y, within(z + dz, -reach * 0.75, reach * 0.75)]
+  camera.turn = 0
+  camera.tilt = -Math.PI / 2
 }
 
 // The address: #2000, or with where the camera is, #2000;x,y,z,turn,tilt (degrees)
