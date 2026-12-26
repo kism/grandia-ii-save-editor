@@ -8,9 +8,10 @@ import { roomView } from './room-view.ts'
 import { itemByRecord, roomName } from './save.ts'
 
 type Room = {
+  name?: string // the world maps', where the game just has WORLD MAP
   model: string // whose file: some rooms are another's twin
   size: number
-  view: number[]
+  view: number[] // what to look at first: its middle, how far it reaches, and the tilt if not the usual
   exits: { to: string; at: number[] }[]
   pickups: { at: number[]; items?: number[]; gold?: number }[]
   save?: number[]
@@ -22,7 +23,9 @@ const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) 
 const canvas = byId<HTMLCanvasElement>('view')
 const marks = byId('marks')
 const status = byId('status')
-const nameOf = (key: string) => roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key
+const nameInGame = (key: string) =>
+  roomName(Number.parseInt(key.slice(0, 2), 16), Number.parseInt(key.slice(2), 16)) ?? key
+const nameOf = (key: string) => ROOMS[key]?.name ?? nameInGame(key)
 const links = [...document.querySelectorAll<HTMLAnchorElement>('#rooms-list a')]
 
 const view = roomView(canvas)
@@ -63,7 +66,7 @@ const markRoom = ({ exits, pickups, save }: Room) => {
   leads.replaceChildren()
   marks.replaceChildren(leads)
   marked = [
-    ...exits.map(({ to, at }) => mark('exit', at, [`To ${nameOf(to)}`], ROOMS[to] && to)),
+    ...exits.map(({ to, at }) => mark('exit', at, [`To ${nameInGame(to)}`], ROOMS[to] && to)),
     ...(save ? [mark('save', save, ['Save point'])] : []),
     ...pickups.map(({ at, items = [], gold }) =>
       mark('pickup', at, gold ? [`${gold} Gold`] : items.map((n) => itemByRecord(n)?.name ?? `Item ${n}`)),
@@ -185,7 +188,7 @@ const fetchModel = async ({ model, size }: Room, signal: AbortSignal) => {
   return unzip(new Uint8Array(await new Blob(chunks).arrayBuffer()))
 }
 
-const start = ({ view: [x, y, z, reach] }: Room) => overview([x, y, z], reach)
+const start = ({ view: [x, y, z, reach, tilt] }: Room) => overview([x, y, z], reach, tilt)
 
 const go = async () => {
   const { room: asked, camera: place } = fromHash(location.hash)

@@ -32,6 +32,25 @@ it('leads only to named rooms', () => {
   for (const [key, { exits }] of rooms) for (const { to } of exits) expect(names[to], `${key} to ${to}`).toBeDefined()
 })
 
+it('has the world maps, each with its places on the picture, and a way there from them and back', () => {
+  const maps = rooms.filter(([, { name }]) => name)
+  expect(maps.map(([key]) => key).sort()).toEqual(['1000', '1004', '1010', '1020', '1030', '1040'])
+  expect(roomList()[0]).toMatchObject({ area: 'World Map', rooms: { length: 6 } })
+  const area = (key: string) => key.slice(0, 2)
+  for (const [key, { exits }] of maps)
+    for (const { to, at } of exits) {
+      expect(MODELS[to], `${key} to ${to}`).toBeDefined()
+      expect(Math.abs(at[0]) < 1280 && Math.abs(at[2]) < 960, `${key} to ${to}`).toBe(true)
+    }
+  const back = rooms.flatMap(([key, { exits }]) =>
+    exits.filter(({ to }) => MODELS[to]?.name).map(({ to }) => [area(key), area(to)] as const),
+  )
+  // By area, on any of the maps: Witt Forest is from before there's a map, Valmar's Body is flown to, the Mysterious
+  // Fissure is Mirumu's, and D802 is a later Mirumu
+  const lost = back.filter(([from]) => !maps.some(([, { exits }]) => exits.some(({ to }) => area(to) === from)))
+  expect([...new Set(lost.map(([from]) => from))].sort()).toEqual(['50', '98', 'D0', 'D8'])
+})
+
 it("marks all the guide's pickups, in the rooms it says", () => {
   const found = new Map(
     rooms.flatMap(([key, m]) => m.pickups.map(({ bit }) => [`${0x1004 + (bit >> 3)} ${0x80 >> (bit & 7)}`, key])),

@@ -182,11 +182,13 @@ page (fly camera, marks, list, loading), `src/room-view.ts` the WebGL 2 drawing,
 DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere
 much nearer is free, and left out if there's no room. `boring` doesn't apply to it.
 
-`scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`: `public/room-models/*.glb.gz`
-(LFS, unzipped in the browser; plain glTF, so Blender opens them) and `src/room-models.json` (exits, save point, pickups
-and `view`, where to start, in the game's units). A surface has either a normal (lit) or a baked colour
-(`KHR_materials_unlit`; the viewer brightens it, by eye against a screenshot). Textures are matched to the models by
-`texture_files`; `RENUMBERED` and `BY_HAND` in `room_files.py` are for the rooms whose archive disagrees.
+`scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`:
+`public/room-models/*.glb.gz` (LFS, unzipped in the browser; plain glTF, so Blender opens them) and
+`src/room-models.json` (exits, save point, pickups and `view`, where to start, in the game's units). A surface has
+either a normal (lit) or a baked colour (`KHR_materials_unlit`; the viewer brightens it, by eye against a screenshot).
+The world maps (rooms 1000-1040) are only pictures in the game: `WORLD` makes each a flat model, with its places
+marked by hand. Textures are matched to the models by `texture_files`; `RENUMBERED` and `BY_HAND` in `room_files.py`
+are for the rooms whose archive disagrees.
 
 ### Data ripped from the game (JSON in `src/`, written by `scripts/extract-assets.py`)
 

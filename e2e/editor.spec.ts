@@ -1462,8 +1462,11 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await page.goto('/maps#2010')
   await expect(page.locator('#name')).toHaveText('CARBO INN')
 
+  // Its one exit is under the controls until they're folded away
+  await page.locator('#controls summary').click()
   // A drag turns the view wherever it starts, on a name too, which only a click follows
   const exit = page.locator('#marks').getByRole('link', { name: 'To CARBO VILLAGE' })
+  await expect(exit).toBeVisible()
   const box = (await exit.boundingBox()) as { x: number; y: number }
   await page.mouse.move(box.x + 10, box.y + 10)
   await page.mouse.down()
@@ -1474,6 +1477,17 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await exit.click()
   await expect(page.locator('#name')).toHaveText('CARBO VILLAGE')
   await expect(page.locator('#rooms a[aria-current]')).toHaveText('CARBO VILLAGE')
+
+  // Out to the world map, a flat picture, and on from there
+  await page.goto('/maps#2400')
+  const marks = page.locator('#marks')
+  await marks.getByRole('link', { name: 'To WORLD MAP' }).click()
+  await expect(page.locator('#name')).toHaveText('WORLD MAP, NORTH SILESIA')
+  await expect(page.locator('#status')).toBeEmpty()
+  await expect(marks.locator('.label:visible')).toHaveCount(4)
+  expect(await colours()).toBeGreaterThan(100)
+  await marks.getByRole('link', { name: 'To GARMIA TOWER' }).click()
+  await expect(page.locator('#name')).toHaveText('GARMIA TOWER')
 
   await page.getByRole('searchbox').fill('durham depths')
   await expect(page.locator('#rooms-list a:visible')).toHaveText(['DURHAM CAVE DEPTHS'])

@@ -18,6 +18,7 @@ import hashlib
 import io
 import itertools
 import json
+import math
 import os
 import re
 import struct
@@ -33,6 +34,31 @@ ROOT = Path(__file__).parent.parent
 USE_ALPHA, DOUBLE_SIDED, ENVIRONMENT = 8, 16, 64  # a strip's flags
 # Whole numbers, as KHR_mesh_quantization has them: a position across the whole room, and a normal or a baked colour
 VERTEX = np.dtype([('at', '<i2', 4), ('shade', 'u1', 4), ('uv', '<i2', 2)])
+
+
+# The world maps: pictures with no model, so each is a flat one here. Its name from its banner, and the places the game's
+# list has on it (slot 5 and the names after it in its script), where they're drawn on the 640 x 480 picture, by eye. Which
+# drawing is which comes from where the game writes the names: a table of 8 (x, y) for each map, at 0x25A170 in
+# grandia2.exe. Of a place it enters at either end, by the way you came, this has the first
+WORLD_SIZE, WORLD_UNIT = (640, 480), 4  # units to a pixel
+EAST = {'5800': (165, 312), '6000': (328, 250), '5440': (245, 312), 'A000': (500, 305)}
+WORLD = {
+    '1000': ('NORTH SILESIA', {'2000': (345, 262), '2400': (330, 200), '2801': (289, 165), '2C00': (200, 330)}),
+    '1004': (
+        'SOUTH SILESIA',
+        {'2000': (360, 65), '2C10': (210, 135), '3000': (130, 285), '3800': (415, 265), '3C00': (490, 320)},
+    ),
+    '1010': (
+        'EAST SILESIA',
+        {'4410': (130, 165), '4C00': (215, 110), '5400': (150, 250), '6400': (505, 245)} | EAST,
+    ),
+    '1020': ('ISLAND OF GARLAN & VICINITY', {'7C00': (310, 175), '8000': (338, 125), '7800': (250, 352)}),
+    '1030': (
+        'GREAT CLEFT ISLAND OF ARACHNA',
+        {'8810': (215, 215), '8C00': (365, 185), '8820': (410, 250), '9000': (500, 290)},
+    ),
+    '1040': ('EAST SILESIA', {'7000': (505, 245)} | EAST),  # late in the story
+}
 
 
 def webp(rgba: np.ndarray) -> bytes:
@@ -160,7 +186,26 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
     )
 
 
+def world_map(folder: Path) -> tuple[str, dict, bytes, list[str]]:
+    (w, h), (name, places) = WORLD_SIZE, WORLD[folder.name]
+    # The picture is the file's top left corner
+    picture = room_files.dds(folder / f'textures_{folder.name}.pvl/000.dds')[:h, :w]
+    at = lambda x, y: [(x - w / 2) * WORLD_UNIT, 0, (y - h / 2) * WORLD_UNIT]
+    a, b, c, d = (((at(x * w, y * h)), (x, y)) for x, y in ((0, 0), (0, 1), (1, 0), (1, 1)))
+    white = (255, 255, 255, 255)
+    tris = [
+        (0, [p for p, _ in t], [uv for _, uv in t], 0, [(0, 1, 0)] * 3, [white] * 3, (white, DOUBLE_SIDED, False, True))
+        for t in ((a, b, c), (c, b, d))
+    ]
+    exits = [{'to': to, 'at': at(*spot)} for to, spot in places.items()]
+    # Looked at from straight above, far enough for the viewer's windows not to cover any place
+    out = {'name': f'WORLD MAP, {name}', 'exits': exits, 'pickups': [], 'view': [0, 0, 0, w / 2 * WORLD_UNIT, round(-math.pi / 2, 4)]}
+    return folder.name, out, gzip.compress(glb(tris, {0: picture}), 9, mtime=0), ['a world map']
+
+
 def room(folder: Path, known_ids: dict) -> tuple[str, dict, bytes, list[str]] | None:
+    if folder.name in WORLD:
+        return world_map(folder)
     key, notes = folder.name.upper(), []
     data, d = (folder / f'{folder.name}.mnj').read_bytes(), (folder / f'{folder.name}.mdt').read_bytes()
     if len(d) < 0x100 or b'NJCM' not in data:
@@ -210,7 +255,7 @@ def main() -> None:
     a = args.parse_args()
     if a.rooms and not a.out:
         args.error('a few rooms need --out: room-models.json is written whole')
-    rooms = [r for r in a.rooms or room_files.NAMES if a.rooms or not r.startswith('10')]  # 10xx is the world map
+    rooms = a.rooms or list(room_files.NAMES)
     models = a.out or ROOT / 'public/room-models'
     models.mkdir(exist_ok=True, parents=True)
     if not a.out:

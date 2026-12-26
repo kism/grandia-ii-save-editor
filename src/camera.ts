@@ -42,8 +42,7 @@ export const look = (camera: Camera, turn: number, tilt: number) => {
 }
 
 // Over a place, from the south as the game mostly looks, far enough back to see `reach` either side of it
-export const overview = ([x, y, z]: Vec, reach: number): Camera => {
-  const tilt = -0.9
+export const overview = ([x, y, z]: Vec, reach: number, tilt = -0.9): Camera => {
   const back = (reach * 1.15) / Math.tan(FOV / 2) + 100
   return { at: [x, y - Math.sin(tilt) * back, z + Math.cos(tilt) * back], turn: 0, tilt }
 }
