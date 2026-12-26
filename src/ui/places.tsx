@@ -2,6 +2,7 @@
 // scripts set
 import { signal } from '@preact/signals'
 import { edit, index, moveTo, num, save } from '../editor'
+import { progress, roomKey } from '../pickups'
 import { AREAS, hex, ROOMS, roomExists, roomName, roomPosition, STORY, storyPoint } from '../save'
 import { language, t } from '../strings'
 import { Markup, Picker, SearchList } from './picker'
@@ -83,9 +84,8 @@ export const LocationWindow = () => (
 )
 
 // View location: the room in 3D, where the player is in it, and its items, those collected (as loaded) struck through. It's
-// the /maps page in a frame, which reads these off it (viewer.ts host): nothing of the save goes in an address
+// the /maps page in a frame, which reads data-save off it (viewer.ts host): nothing of the save goes in an address
 export const viewOpen = signal(false)
-const FLAGS = 0x1004
 export const ViewWindow = () => (
   <Picker
     id="location-view"
@@ -96,11 +96,8 @@ export const ViewWindow = () => (
     }}
   >
     {() => {
-      const room = [AREA, ROOM]
-        .map((i) => num(i).toString(16).padStart(2, '0'))
-        .join('')
-        .toUpperCase()
-      const view = save.value
+      const room = roomKey(num(AREA), num(ROOM))
+      const at = ['X', 'Y', 'Z'].map((axis) => num(index('Location', axis)))
       return (
         <>
           <p>{t('Items already collected are struck through.')}</p>
@@ -108,9 +105,7 @@ export const ViewWindow = () => (
           <iframe
             src={`/maps?lang=${language}#${room}`}
             aria-label={t('The room in 3D')}
-            data-room={room}
-            data-at={['X', 'Y', 'Z'].map((name) => num(index('Location', name))).join()}
-            data-collected={view && Array.from({ length: 64 }, (_, i) => view.getUint8(FLAGS + i)).join()}
+            data-save={save.value && JSON.stringify({ ...progress(save.value), room, at })}
           />
         </>
       )

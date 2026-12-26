@@ -1446,6 +1446,50 @@ test('View location shows the room in 3D, with the player and what has been coll
   await expect(room.getByRole('button', { name: 'Réinitialiser' })).toBeVisible()
 })
 
+test('/maps shows what the last save opened has collected, once asked to', async ({ page, context }) => {
+  await page.goto('/maps#2C00')
+  const box = page.getByRole('checkbox', { name: /^Items collected/ })
+  await expect(page.locator('#name')).toHaveText('INOR MOUNTAINS 1')
+  await expect(box).toBeHidden()
+
+  // Opened in another tab, as Maps may be. In Inor Mountains 1, with the Poison Antidote collected
+  const editor = await context.newPage()
+  await openSave(editor, (v) => {
+    v.setUint8(0xeb9, 0x2c)
+    v.setUint8(0xeb8, 0)
+    v.setUint8(0x100a, 0x10)
+  })
+  await expect(box).toBeVisible()
+  await expect(box).not.toBeChecked()
+  await expect(box).toHaveAccessibleName(/^Items collected: CARBO INN, /)
+  const taken = page.locator('#marks s')
+  const link = page.locator('#rooms-list a[href="#2C00"]')
+  await expect(taken).toHaveCount(0)
+  await expect(link).not.toHaveAttribute('data-count')
+
+  await box.check()
+  await expect(taken).toHaveText(['Poison Antidote'])
+  await expect(link).toHaveAttribute('data-count', '1/9')
+  await expect(page.locator('#marks .label.you')).toHaveText('You are here')
+  // The world map has nothing to collect
+  await expect(page.locator('#rooms-list a[href="#1000"]')).not.toHaveAttribute('data-count')
+  // The search doesn't take the counts for names
+  await page.getByPlaceholder('Find a room').fill('1/9')
+  await expect(page.locator('#none')).toBeVisible()
+  await page.getByPlaceholder('Find a room').fill('')
+
+  // Remembered, and nothing of the save sent
+  const asked: string[] = []
+  page.on('request', (r) => asked.push(`${r.method()} ${new URL(r.url()).search}`))
+  await page.reload()
+  await expect(taken).toHaveText(['Poison Antidote'])
+  expect(new Set(asked)).toEqual(new Set(['GET ']))
+  await box.uncheck()
+  await expect(taken).toHaveCount(0)
+  await expect(page.locator('#marks .label.you')).toHaveCount(0)
+  await expect(link).not.toHaveAttribute('data-count')
+})
+
 test('/maps flies through a room, and its exits lead to the next', async ({ page }) => {
   await page.goto('/maps#2010')
   await expect(page.locator('#name')).toHaveText('CARBO INN')

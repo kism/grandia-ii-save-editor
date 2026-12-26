@@ -15,6 +15,7 @@ import {
 } from './camera.ts'
 import { parseGlb, unzip } from './glb.ts'
 import { type Box, type Name, nearest, placeNames, spotsFor } from './labels.ts'
+import type { Progress } from './pickups.ts'
 import models from './room-models.json' with { type: 'json' }
 import { roomView } from './room-view.ts'
 import { itemByRecord, roomName } from './save.ts'
@@ -46,11 +47,12 @@ if (host) {
   if (look && look !== 'boring') document.documentElement.dataset.look = look
   byId('rooms-body').hidden = true
 }
-// The bytes of the flags from 0x1004 on, a bit for each pickup from the high one down
-const collected = host?.dataset.collected?.split(',').map(Number) ?? []
-const taken = (bit: number) => !!(collected[bit >> 3] & (0x80 >> (bit & 7)))
-// Where the save has the player
-const here = host?.dataset.at?.split(',').map(Number) ?? []
+// The save to show the items collected of: the frame's, or on the page itself the last one opened in the editor (files.ts),
+// while its box is ticked
+const showPickups = byId<HTMLInputElement>('show-pickups')
+let save: Progress | null = null
+// A bit for each pickup, from the high one down
+const taken = (bit: number) => !!save && (save.collected[bit >> 3] & (0x80 >> (bit & 7))) !== 0
 
 const marks = byId('marks')
 const status = byId('status')
@@ -111,13 +113,13 @@ const describe = (items: number[]) =>
     })
     .join('\n')
 
-const markRoom = ({ exits, pickups, save }: Room) => {
+const markRoom = ({ exits, pickups, save: point }: Room) => {
   leads.replaceChildren()
   marks.replaceChildren(leads)
   marked = [
     ...exits.map(({ to, at }) => mark('exit', at, [t('To {place}', { place: nameInGame(to) })], ROOMS[to] && to)),
-    ...(save ? [mark('save', save, [t('Save point')])] : []),
-    ...(room === host?.dataset.room && here.every(Number.isFinite) ? [mark('you', here, [t('You are here')])] : []),
+    ...(point ? [mark('save', point, [t('Save point')])] : []),
+    ...(save?.room === room && save.at.every(Number.isFinite) ? [mark('you', save.at, [t('You are here')])] : []),
     ...pickups.map(({ at, bit, items = [], gold }) => {
       const it = mark(
         taken(bit) ? 'pickup taken' : 'pickup',
@@ -397,6 +399,29 @@ byId('show-marks').addEventListener('click', (e) => {
   marks.hidden = !marks.hidden
   ;(e.currentTarget as HTMLElement).ariaPressed = String(!marks.hidden)
 })
+// The save's items in the room and, on the page, how many of each room's in the list
+const showSave = () => {
+  const last: Progress | null = JSON.parse(host?.dataset.save ?? localStorage.getItem('last-save') ?? 'null')
+  byId('pickups').hidden = !last
+  byId('last-save').textContent = last?.name ?? ''
+  save = host || showPickups.checked ? last : null
+  for (const a of links) {
+    const { pickups } = ROOMS[a.hash.slice(1)]
+    if (save && pickups.length) a.dataset.count = `${pickups.filter((p) => taken(p.bit)).length}/${pickups.length}`
+    else delete a.dataset.count
+  }
+  if (!ROOMS[room]) return
+  markRoom(ROOMS[room])
+  draw()
+}
+showPickups.checked = localStorage.getItem('show-pickups') === '1'
+showPickups.addEventListener('change', () => {
+  localStorage.setItem('show-pickups', showPickups.checked ? '1' : '0')
+  showSave()
+})
+// Another opened in the editor in another tab
+if (!host) window.addEventListener('storage', showSave)
+showSave()
 byId('reset').addEventListener('click', () => {
   if (!ROOMS[room]) return
   camera = start(ROOMS[room])

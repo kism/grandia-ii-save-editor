@@ -111,7 +111,7 @@ body:has(#rooms-body:not([hidden])) #stage {
   color: #6f6;
 }
 
-/* The editor's View location window (viewer.ts host): what the save has collected already, and where it is */
+/* What the save has collected already, and where it is (viewer.ts save) */
 #marks :is(i, path).taken {
   background: #889;
   stroke: #889;
@@ -260,6 +260,35 @@ body:has(#rooms-body:not([hidden])) #stage {
   padding: 0 6px;
   color: var(--text);
   text-decoration: none;
+}
+
+/* How many of a room's items the save has (viewer.ts showSave). Not in the link's text, which the search and the list go by */
+#rooms li a[data-count] {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+#rooms li a[data-count]::after {
+  content: attr(data-count);
+  color: #6cf;
+}
+
+#pickups {
+  margin-bottom: 6px;
+}
+
+/* Not squashed by a long name beside it */
+#show-pickups {
+  flex: none;
+}
+
+#pickups .bag {
+  flex: none;
+  width: 28px;
+  height: 32px;
+  background: url("/ui/bag.png");
+  image-rendering: pixelated;
 }
 
 #rooms li a[aria-current] {

@@ -138,7 +138,7 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
 - "View location" (Metadata; `ViewWindow` in `ui/places.tsx`) shows the room as edited in 3D, with where the
   player is and the items collected (as loaded) struck through. It is `/maps` in a frame, in the editor's language and without its list
-  (`viewer.ts` `host`), which reads the save's part off the frame's `data-` attributes, so nothing of it is in an address.
+  (`viewer.ts` `host`), which reads the save's part (`pickups.ts` `progress`) off the frame's `data-save`, so nothing of it is in an address.
 - "Allow dangerous edits" (`#dangerous`, off by default) adds Search locations, Search story and X/Y/Z to Metadata, which always
   names the location and story, and unlocks "Game rules" (`#game-rules`). Area and room are only ever set together, by
   `moveTo`. Unticking it puts all six back as loaded, so what's hidden can't hold a change, and ticks and locks Game rules again.
@@ -184,6 +184,8 @@ page (fly camera, but the flat world maps slide and zoom as a web map; marks, li
 `#2000;x,y,z,turn,tilt`. It draws only when something changes. `src/labels.ts` places the names each frame (no
 DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere
 much nearer is free, and left out if there's no room. An item's name has its description as a tooltip (`tooltip.ts`). `boring` doesn't apply to it.
+The bag's checkbox (`#show-pickups`, off by default, only there once a save has been opened) strikes them through as View location
+does and counts them by room in the list. `files.ts` `open` leaves the last save's `progress` in `localStorage` (`last-save`) for it.
 
 `scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`:
 `public/room-models/*.glb.gz` (LFS, unzipped in the browser; plain glTF, so Blender opens them) and

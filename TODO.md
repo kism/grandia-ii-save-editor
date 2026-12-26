@@ -3,7 +3,6 @@
 ## Kieran
 
 - Perpetually update the important save list
-- Save in the 3d viewer?
 
 ## Check in the game
 
