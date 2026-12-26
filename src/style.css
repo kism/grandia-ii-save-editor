@@ -96,7 +96,7 @@ body::before {
   inset: 0 -256px -256px 0;
   z-index: -1;
   background: url("/ui/window.png");
-  animation: page-drift 8s steps(256) infinite paused;
+  animation: page-drift calc(256s / 30) steps(256) infinite paused;
 }
 
 main {
@@ -879,7 +879,8 @@ main > p a,
 }
 
 /* 256px along both ways is where the bricked tile (128 wide, rows 128 tall and half a tile along) next lines up
-   diagonally, so the loop has no seam; 256 steps keep it on whole pixels */
+   diagonally, so the loop has no seam; 256 steps keep it on whole pixels. One each 1/30 of a second, as measured off a
+   recording of the game's item menu */
 @keyframes page-drift {
   to {
     transform: translate(-256px, -256px);
@@ -994,15 +995,15 @@ dialog.picker * {
 }
 
 :is(.picker, #local-saves)::before {
-  top: -33px;
+  top: -31px;
   background: url("/ui/arrow-up.png");
-  --bob: -8px;
+  --bob: -12px;
 }
 
 :is(.picker, #local-saves)::after {
-  bottom: -21px;
+  bottom: -20px;
   background: url("/ui/arrow-down.png");
-  --bob: 8px;
+  --bob: 12px;
 }
 
 :is(.picker, #local-saves).more-above::before,
@@ -1010,11 +1011,12 @@ dialog.picker * {
   visibility: visible;
 }
 
-/* They bob outward and back, as in the game. ponytail: distance eyeballed, speed matched by eye */
+/* They bob outward and back a pixel at a time, 12 each way, as measured off a recording of the game's item menu: 13 places,
+   counting both ends */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-look="reduce-motion"]) :is(.picker, #local-saves)::before,
   html:not([data-look="reduce-motion"]) :is(.picker, #local-saves)::after {
-    animation: scroll-arrow-bob 0.4s linear infinite alternate;
+    animation: scroll-arrow-bob 0.4s steps(13, jump-none) infinite alternate;
   }
 }
 
