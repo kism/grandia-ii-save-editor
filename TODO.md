@@ -106,6 +106,8 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       enemies' bits only clear on leaving, and the five fights before it changed nothing there (#154). To settle it: flip
       that switch back and save, and see bit 2 return. On Valmar's Moon 0x10AC-0x10AD had 13 bits for 13 fights in room
       48 (#169-#170) and 0x10A8 those of room 32, one row before 0x10A4 + room / 4.
+      In the Raul Hills' special stage, unlike #85-#87, going into the maze in Raul Hills 1 and back clears Raul Hills 2's
+      bits and brings the enemies back with the same ones (#181-#188); 0x10C4 bit 6 stays until leaving for Cyrum (#189).
 - [x] 0x2CC (u32?) is the battle count: +1 per fight, the two tutorial fights in Liligue's item shop included (#30).
 - [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28) and once per Liligue tutorial fight (#30), but not
       at the Minotaur, Valmar's Tongue (#36), the Eyeball Bats (#55), Valmar's Eye (#63), Crimson Tails (#117) or
@@ -140,7 +142,8 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       Strength over the table (#71).
 - [ ] 0x302 (0 -> 0x11) and 0x58C (Mareg's block +0x68, 0 -> 6) changed for the first time at #71; 0x302 went
       to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104, 0x01 at #107, 0x11 at #132, 0x01 at #142,
-      0x11 at #154, 0x01 at #156 and 0x04, a new value, at #170. What are they?
+      0x11 at #154, 0x01 at #156, 0x04, a new value, at #170, 0x01 at #177, 0x14, another, at #179 and 0x01 at
+      #180. What are they?
 - [ ] Does a Seed of Life raise current HP when below full too? Both were full at #69.
 - [x] A character who leaves the party has accessory, Mana Egg and skill books unequipped into the inventory; weapon
       and armor stay (Elena at #36 and #57, Millenia at #63). One who leaves for good keeps only the weapon: Roan (#110),
