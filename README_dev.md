@@ -99,8 +99,9 @@ page goes where the player goes. Unticked, or once you choose a room yourself, i
 as they're picked up. "Turn with the game's camera" keeps the view facing the way the game does; drag up or down to tilt it.
 The red diamonds are the room's enemies. The dev server's terminal says "Following the game on /maps", or why it can't.
 
-It works by running `scripts/game-reader/game-reader.exe` inside the game's Wine session; it only reads. After changing
-`game-reader.rs`, run `scripts/game-reader/build.sh` (it says what it needs).
+It works by running `scripts/game-reader/game-reader.exe` inside the game's Wine session; it only reads. You don't need Rust: the
+built program is in the repository. Only changing `game-reader.rs` takes Rust: run `scripts/game-reader/build.sh` after (it says
+what it needs), and commit the new `.exe` with it.
 
 Tried on macOS with CrossOver's Wine under Steam. Proton on Linux is written but not tried yet. If it can't follow there, these say
 whether it finds the game, and which Wine it would use:
