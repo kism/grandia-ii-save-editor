@@ -131,6 +131,12 @@ body:has(#rooms-body:not([hidden])) #stage {
   color: #f86;
 }
 
+/* On the dev server, the running game's */
+#marks i.enemy {
+  border-radius: 0;
+  background: #f22;
+}
+
 [data-embed] #rooms {
   display: none;
 }

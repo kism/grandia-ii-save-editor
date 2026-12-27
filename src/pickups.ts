@@ -52,13 +52,16 @@ export const roomKey = (area: number, room: number) =>
     .map((n) => n.toString(16).padStart(2, '0'))
     .join('')
     .toUpperCase()
+// As far as the last pickup's bit, 1012
+export const FLAG_BYTES = 128
 export const progress = (view: DataView) => {
   const get = (group: string, name: string) => read(view, field(group, name))
   return {
     name: `${readName(view)}, ${formatFrames(get('Metadata', 'Play Time'))}`,
     room: roomKey(get('Location', 'Area'), get('Location', 'Room')),
     at: ['X', 'Y', 'Z'].map((axis) => get('Location', axis)),
-    collected: Array.from({ length: 64 }, (_, i) => view.getUint8(0x1004 + i)),
+    collected: Array.from({ length: FLAG_BYTES }, (_, i) => view.getUint8(0x1004 + i)),
   }
 }
-export type Progress = ReturnType<typeof progress>
+// turn and enemies are only the running game's: which way its camera looks, as camera.ts has it, and where they are
+export type Progress = ReturnType<typeof progress> & { turn?: number; enemies?: number[][] }

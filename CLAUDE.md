@@ -18,7 +18,7 @@ pnpm typecheck           # tsc (Vite doesn't typecheck)
 pnpm test                # vitest, tests/**/*.test.ts in Node
 pnpm test -t 'gold'      # a single test by name
 pnpm build               # scripts/build.sh: tsc, then vite build into .cloudflare/output/
-pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves the last build, so build first
+pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves the last build, so build first (and `pnpm dev`, yours if running)
 pnpm e2e -g 'Equipment'  # a single e2e test by name
 scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
 node scripts/watch-save.ts <save>  # copy each new version of a save into save-history/ (committed) while playing, and
@@ -186,6 +186,13 @@ DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line
 much nearer is free, and left out if there's no room. An item's name has its description as a tooltip (`tooltip.ts`). `boring` doesn't apply to it.
 The bag's checkbox (`#show-pickups`, off by default, only there once a save has been opened) strikes them through as View location
 does and counts them by room in the list. `files.ts` `open` leaves the last save's `progress` in `localStorage` (`last-save`) for it.
+
+On the dev server it follows the PC version running on the same computer (`import.meta.env.DEV`, so the built site has none of it):
+`scripts/live-game.ts`, a Vite plugin, finds the game while a `/maps` page is open, starts `scripts/game-reader/game-reader.exe` (Rust,
+committed; `build.sh` makes it) in the game's own Wine or Proton session, as macOS lets nothing outside read its memory, and passes on
+what it reads as a `Progress` at `/__game` (server-sent events). "Follow the game" and "Turn with the game's camera" (around the player, `turnAbout`; the tilt stays the user's) then stand in for the bag's checkbox. It only reads, and
+only knows the one build of `grandia2.exe`; the addresses are in `game-reader.rs`. The room a save would hold is the last save's, not where you are.
+Enemies are the entries with 0x1000 set (and 3, until beaten) in the map script's list of what acts in the room (header slot at `[0x2709628]`).
 
 `scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`:
 `public/room-models/*.glb.gz` (LFS, unzipped in the browser; plain glTF, so Blender opens them) and

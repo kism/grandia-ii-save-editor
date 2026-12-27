@@ -41,6 +41,16 @@ export const look = (camera: Camera, turn: number, tilt: number) => {
   camera.tilt = Math.min(Math.max(camera.tilt + tilt, -Math.PI / 2), Math.PI / 2)
 }
 
+// To an angle by going around a place, which stays where it is on the screen
+export const turnAbout = (camera: Camera, place: Vec, turn: number, tilt: number) => {
+  const { right, up, ahead } = axes(camera)
+  const to = place.map((n, i) => n - camera.at[i]) as Vec
+  const [r, u, a] = [right, up, ahead].map((v) => dot(v, to))
+  Object.assign(camera, { turn, tilt })
+  const now = axes(camera)
+  camera.at = place.map((n, i) => n - now.right[i] * r - now.up[i] * u - now.ahead[i] * a) as Vec
+}
+
 const back = (reach: number) => (reach * 1.15) / Math.tan(FOV / 2) + 100
 
 // Over a place, from the south as the game mostly looks, far enough back to see `reach` either side of it

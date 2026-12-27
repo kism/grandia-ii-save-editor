@@ -92,6 +92,25 @@ the Download button becomes "Save to the SAVES folder" and writes the edit back 
 what the file held to `<name>.<local time>.bak` (`GRANDIA2_000.VMS.2026-12-15T17-32-05.bak`), so each version is
 kept. This is the dev server only (`scripts/saves-dir.ts`): the build and the deployed site don't have it.
 
+## Following the running game on the Maps page
+
+With the PC version running on the same computer, `pnpm dev` and open `/maps`: "Follow the game" appears within a few seconds. Ticked, the
+page goes where the player goes. Unticked, or once you choose a room yourself, it only marks where they are. Items are struck through
+as they're picked up. "Turn with the game's camera" keeps the view facing the way the game does; drag up or down to tilt it.
+The red diamonds are the room's enemies. The dev server's terminal says "Following the game on /maps", or why it can't.
+
+It works by running `scripts/game-reader/game-reader.exe` inside the game's Wine session; it only reads. After changing
+`game-reader.rs`, run `scripts/game-reader/build.sh` (it says what it needs).
+
+Tried on macOS with CrossOver's Wine under Steam. Proton on Linux is written but not tried yet. If it can't follow there, these say
+whether it finds the game, and which Wine it would use:
+
+```bash
+pid=$(pgrep -fi '^[a-z]:.*grandia2\.exe' | head -1); echo "$pid"
+readlink "/proc/$pid/exe"
+tr '\0' '\n' < "/proc/$pid/environ" | grep -E '^WINE'
+```
+
 ## Recording save changes during a playthrough
 
 From the repository root, run `node scripts/watch-save.ts <active-save-path>`. It watches that file and writes each

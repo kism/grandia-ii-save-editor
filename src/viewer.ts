@@ -11,6 +11,7 @@ import {
   project,
   slide,
   toHash,
+  turnAbout,
   type Vec,
 } from './camera.ts'
 import { parseGlb, unzip } from './glb.ts'
@@ -51,6 +52,8 @@ if (host) {
 // while its box is ticked
 const showPickups = byId<HTMLInputElement>('show-pickups')
 let save: Progress | null = null
+// The game itself, on the dev server while it's running (scripts/live-game.ts), instead of any save
+let live: Progress | null = null
 // A bit for each pickup, from the high one down
 const taken = (bit: number) => !!save && (save.collected[bit >> 3] & (0x80 >> (bit & 7))) !== 0
 
@@ -119,7 +122,9 @@ const markRoom = ({ exits, pickups, save: point }: Room) => {
   marked = [
     ...exits.map(({ to, at }) => mark('exit', at, [t('To {place}', { place: nameInGame(to) })], ROOMS[to] && to)),
     ...(point ? [mark('save', point, [t('Save point')])] : []),
-    ...(save?.room === room && save.at.every(Number.isFinite) ? [mark('you', save.at, [t('You are here')])] : []),
+    ...(save?.room === room && !flat() && save.at.every(Number.isFinite)
+      ? [mark('you', save.at, [t('You are here')])]
+      : []),
     ...pickups.map(({ at, bit, items = [], gold }) => {
       const it = mark(
         taken(bit) ? 'pickup taken' : 'pickup',
@@ -142,6 +147,28 @@ const findCovered = () => {
   })
 }
 
+const isCovered = (x: number, y: number) => covered.some((b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)
+
+// The running game's enemies: only dots, as there can be a dozen, all on the move
+const enemyDots: HTMLElement[] = []
+const placeEnemies = (m: number[]) => {
+  const { clientWidth: w, clientHeight: h } = canvas
+  const enemies = live?.room === room && !flat() ? (live.enemies ?? []) : []
+  while (enemyDots.length < enemies.length) {
+    const dot = document.createElement('i')
+    dot.className = 'enemy'
+    enemyDots.push(dot)
+  }
+  enemyDots.forEach((dot, i) => {
+    const on = enemies[i] && project(m, enemies[i] as Vec)
+    dot.hidden = !on || isCovered(on.x * w, on.y * h)
+    // Turned into a diamond here: CSS's own rotate would turn where it goes as well
+    if (on) dot.style.transform = `translate(${Math.round(on.x * w)}px, ${Math.round(on.y * h)}px) rotate(45deg)`
+    // markRoom clears them away with the rest
+    if (!dot.isConnected) marks.append(dot)
+  })
+}
+
 // Each name by its spot, the nearest spot first (labels.ts), with a line to it if it's had to go further off
 const placeMarks = (m: number[]) => {
   const { clientWidth: w, clientHeight: h } = canvas
@@ -149,8 +176,7 @@ const placeMarks = (m: number[]) => {
   for (const mark of marked) {
     const on = project(m, mark.at)
     const [x, y] = on ? [on.x * w, on.y * h] : [-1, -1]
-    const shows =
-      x >= 0 && x <= w && y >= 0 && y <= h && !covered.some((b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)
+    const shows = x >= 0 && x <= w && y >= 0 && y <= h && !isCovered(x, y)
     mark.dot.hidden = !shows
     mark.label.hidden = true
     mark.line.removeAttribute('d')
@@ -192,6 +218,13 @@ const rememberView = () => {
   remember = window.setTimeout(() => history.replaceState(null, '', toHash(room, camera)), 300)
 }
 
+// While it turns with the game's camera, only the tilt is left to choose: from level to straight down, around the player
+let isLocked = () => false
+const lookBy = (turn: number, tilt: number) => {
+  if (!live || !isLocked()) return look(camera, turn, tilt)
+  turnAbout(camera, live.at as Vec, camera.turn, Math.min(Math.max(camera.tilt + tilt, -Math.PI / 2), 0))
+}
+
 const held = new Set<string>()
 const MOVES: Record<string, Vec> = {
   ...{ KeyW: [0, 0, 1], KeyS: [0, 0, -1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], KeyE: [0, 1, 0], KeyQ: [0, -1, 0] },
@@ -214,7 +247,7 @@ function frame(now: number) {
       const pixels = 600 * seconds * faster
       slideBy([-right * pixels, up * pixels], Math.exp(higher * seconds * faster))
     } else if (MOVES[code]) move(camera, ...(MOVES[code].map((n) => n * step) as Vec))
-    else if (TURNS[code]) look(camera, TURNS[code][0] * seconds * 1.5, TURNS[code][1] * seconds * 1.5)
+    else if (TURNS[code]) lookBy(TURNS[code][0] * seconds * 1.5, TURNS[code][1] * seconds * 1.5)
     going ||= !!(MOVES[code] || TURNS[code])
   }
   before = going ? now : 0
@@ -228,6 +261,7 @@ function frame(now: number) {
   const m = matrix(camera, w / h)
   view?.draw({ camera: m, at: camera.at, ...axes(camera) })
   placeMarks(m)
+  if (import.meta.env.DEV) placeEnemies(m)
 }
 const moved = () => {
   rememberView()
@@ -343,8 +377,7 @@ stage.addEventListener('pointermove', (e) => {
     move(camera, (-dx * pan) / 2, (dy * pan) / 2, (apart - wasApart) * pan * 2)
   } else if (e.buttons & 6) move(camera, -dx * pan, dy * pan, 0)
   // A mouse turns your head; a finger holds the scene
-  else
-    look(camera, dx * (e.pointerType === 'mouse' ? 0.004 : -0.005), dy * (e.pointerType === 'mouse' ? -0.004 : 0.005))
+  else lookBy(dx * (e.pointerType === 'mouse' ? 0.004 : -0.005), dy * (e.pointerType === 'mouse' ? -0.004 : 0.005))
   Object.assign(was, { x: e.clientX, y: e.clientY })
   moved()
 })
@@ -402,9 +435,9 @@ byId('show-marks').addEventListener('click', (e) => {
 // The save's items in the room and, on the page, how many of each room's in the list
 const showSave = () => {
   const last: Progress | null = JSON.parse(host?.dataset.save ?? localStorage.getItem('last-save') ?? 'null')
-  byId('pickups').hidden = !last
+  byId('pickups').hidden = !last || !!live
   byId('last-save').textContent = last?.name ?? ''
-  save = host || showPickups.checked ? last : null
+  save = live ?? (host || showPickups.checked ? last : null)
   for (const a of links) {
     const { pickups } = ROOMS[a.hash.slice(1)]
     if (save && pickups.length) a.dataset.count = `${pickups.filter((p) => taken(p.bit)).length}/${pickups.length}`
@@ -422,6 +455,89 @@ showPickups.addEventListener('change', () => {
 // Another opened in the editor in another tab
 if (!host) window.addEventListener('storage', showSave)
 showSave()
+
+// ---- Following the game: the dev server's only, so none of this is in the built site
+
+if (import.meta.env.DEV && !host) {
+  const option = (name: string, title: string, key: string, onChange: () => void) => {
+    const row = document.createElement('label')
+    Object.assign(row, { className: 'option', hidden: true, title })
+    const box = document.createElement('input')
+    box.type = 'checkbox'
+    box.checked = localStorage.getItem(key) === '1'
+    box.addEventListener('change', () => {
+      localStorage.setItem(key, box.checked ? '1' : '0')
+      onChange()
+    })
+    row.append(box, name)
+    byId('pickups').before(row)
+    return { row, box }
+  }
+  const { row: followRow, box: follow } = option(
+    'Follow the game',
+    'Go where the player goes. Choosing a room stops it. The red diamonds are enemies',
+    'follow-game',
+    () => follow.checked && goThere(),
+  )
+  const { row: angleRow, box: angle } = option(
+    "Turn with the game's camera",
+    'Drag up or down to look from higher or lower',
+    'game-angle',
+    () => lockAngle(),
+  )
+
+  const isSomewhere = (p: Progress) => p.at.every(Number.isFinite)
+  // Where the view last went with the player. A battle, with no position, doesn't lose it
+  let followed: Progress | null = null
+  // To the player's room, and over them, closer than a whole room, once they're somewhere in it
+  const goThere = () => {
+    if (!live || !ROOMS[live.room]) return
+    const { name, view } = ROOMS[live.room]
+    const over = !name && isSomewhere(live) ? overview(live.at as Vec, Math.min(view[3], 1500)) : undefined
+    if (over && angle.checked && live.turn !== undefined) turnAbout(over, live.at as Vec, live.turn, over.tilt)
+    followed = over ? live : null
+    // Not a step for the back button
+    if (live.room !== room) location.replace(over ? toHash(live.room, over) : `#${live.room}`)
+    else if (over) {
+      camera = over
+      moved()
+    }
+  }
+  // Around the player, so they stay where they are on the screen
+  const lockAngle = () => {
+    if (live?.turn === undefined || !isLocked() || camera.turn === live.turn) return
+    turnAbout(camera, live.at as Vec, live.turn, camera.tilt)
+    moved()
+  }
+  isLocked = () => angle.checked && live?.turn !== undefined && live.room === room && !flat() && isSomewhere(live)
+  // An exit or a room in the list
+  document.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('a[href^="#"]')) follow.checked = false
+  })
+
+  new EventSource('/__game').onmessage = ({ data }) => {
+    const was = live
+    live = JSON.parse(data)
+    followRow.hidden = angleRow.hidden = !live
+    if (live && follow.checked) {
+      if (live.room !== room || (isSomewhere(live) && followed?.room !== room)) goThere()
+      else if (followed && isSomewhere(live) && String(live.at) !== String(followed.at)) {
+        // By as much as the player moved, so it stays turned and as near as it was
+        for (const i of [0, 1, 2]) camera.at[i] += live.at[i] - followed.at[i]
+        followed = live
+        moved()
+      }
+    }
+    lockAngle()
+    // Only the player moved: just their mark does, 20 times a second
+    const you = marked.find((m) => m.label.classList.contains('you'))
+    if (you && live && was?.room === live.room && String(was.collected) === String(live.collected)) {
+      if (isSomewhere(live)) you.at = live.at as Vec
+      draw()
+    } else showSave()
+  }
+}
+
 byId('reset').addEventListener('click', () => {
   if (!ROOMS[room]) return
   camera = start(ROOMS[room])

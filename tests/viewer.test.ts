@@ -1,9 +1,22 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { fillViewer, MODELS, roomList } from '../scripts/viewer-page'
-import { axes, type Camera, fromHash, look, matrix, move, overview, project, slide, toHash } from '../src/camera'
+import {
+  axes,
+  type Camera,
+  fromHash,
+  look,
+  matrix,
+  move,
+  overview,
+  project,
+  slide,
+  toHash,
+  turnAbout,
+} from '../src/camera'
 import flags from '../src/flags.json' with { type: 'json' }
 import { parseGlb, unzip } from '../src/glb'
+import { FLAG_BYTES } from '../src/pickups'
 import roomNames from '../src/room-names.json' with { type: 'json' }
 
 const rooms = Object.entries(MODELS)
@@ -51,6 +64,12 @@ it('has the world maps, each with its places on the picture, and a way there fro
   expect([...new Set(lost.map(([from]) => from))].sort()).toEqual(['50', '98', 'D0', 'D8'])
 })
 
+it('is told whether each pickup is collected: the last are far from the first', () => {
+  const bits = rooms.flatMap(([, m]) => m.pickups.map(({ bit }) => bit))
+  expect(Math.max(...bits)).toBe(1012)
+  expect(Math.max(...bits) >> 3).toBeLessThan(FLAG_BYTES)
+})
+
 it("marks all the guide's pickups, in the rooms it says", () => {
   const found = new Map(
     rooms.flatMap(([key, m]) => m.pickups.map(({ bit }) => [`${0x1004 + (bit >> 3)} ${0x80 >> (bit & 7)}`, key])),
@@ -93,6 +112,16 @@ it('refuses half a model', async () => {
   const file = await read('2030')
   expect(() => parseGlb(file.slice(0, -10))).toThrow('Not a whole .glb file')
   expect(() => parseGlb(new TextEncoder().encode('version https://git-lfs.github.com/spec/v1'))).toThrow()
+})
+
+it('turns about a place, which stays where it is on the screen and as far off', () => {
+  const camera: Camera = { at: [10, 20, 30], turn: 0.7, tilt: -0.4 }
+  const place = [120, -60, -200] as [number, number, number]
+  const was = project(matrix(camera, 1.5), place)
+  turnAbout(camera, place, -2, -1.1)
+  expect([camera.turn, camera.tilt]).toEqual([-2, -1.1])
+  const now = project(matrix(camera, 1.5), place)
+  for (const k of ['x', 'y', 'far'] as const) expect(now?.[k]).toBeCloseTo(was?.[k] as number, 6)
 })
 
 it('puts what the camera looks at in the middle, right to the right and up at the top', () => {
