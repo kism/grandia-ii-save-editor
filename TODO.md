@@ -22,14 +22,17 @@
 - [x] Party in the Saves window: its heads show the save's own party (`partyOf`, 0xFB4: a bit per character in `CHARACTERS`
       order from 0x80), so Elena shows while she travels with Ryudo (#5). One oddity: her bit stayed after she
       left at #36.
-- [ ] King Roan's party bit (0x02?): check when he joins.
+- [x] King Roan's party bit is 0x02, first set at #174, the save he joined (0xFB4 0xC0 -> 0xCA; the 0x08 is Tio, back).
 - [x] King Roan: rejoins at 0x8DCC ("Fought Valmar Young", Cyrum Kingdom after Valmar's Moon, per the GameFAQs
       walkthroughs in `dump/gamefaqs/`); neither Roan shows from his goodbye (0x62D4) until then.
-- [ ] Mareg dies before that return (GameFAQs walkthroughs), so he could hide again: find the story point.
+- [ ] But he isn't in the party at 0x8E94 (#173), and is at 0x8F5C (#174). `JOINS` has 0x8DCC, so Hide spoilers may show him
+      a little early: is he back, and named, by then?
+- [ ] Mareg dies before that return (GameFAQs walkthroughs), so he could hide again: find the story point. Between 34900
+      (0x8854, #170) and 36250 (0x8D9A, #171, gone).
 - [x] PC saves: the load menu shows a renamed save point, so it reads the name from the data, not the header's copies
       at 0x12 and 0x70 (which `writeName` leaves alone).
 
-## Fields from Cofeiini's guide (Steam, "Dissecting Grandia 2 save data for editing", in `dump/othersteam.txt`)
+## Fields from Cofeiini's guide (Steam, "Dissecting Grandia 2 save data for editing", in `dump/other_steam_save_guide.txt`)
 
 - [x] Per-character stats, level and skill slots (with the game's caps unless "Allow dangerous edits").
 - [x] Hard Mode as a checkbox.
@@ -53,7 +56,7 @@
 - [x] Location: rooms without a save point use their first door's entrance (`src/entrances.json`, map script header
       slot 1). 223 of 255 rooms have a position; the world map and story scenes keep the old one.
 - [x] Location: entrance positions load fine in the PC version (a few rooms tried): no exit or cutscene fires, and
-      the facing angle and camera (0x2EC, 0x2F0) didn't need setting. A room whose story trigger sits on its door could
+      the camera's tilt and turn (0x2EC, 0x2F0) didn't need setting. A room whose story trigger sits on its door could
       still fire one.
 - [x] Location: save points checked against where save-history #1-125 stood: 31 of the 52 rooms, 70 spots, all within
       60 units across and about 10 in height.
@@ -65,7 +68,7 @@
 - [x] Chest tracker: Metadata's Pickups button lists the guide's 375 (`src/flags.json`, `src/pickups.ts`) by place,
       collected or missing, view only. Bit order: the guide's "bit 1" is the high bit (0x80), checked on Witt Forest Path.
 - [ ] Chest tracker, more: show what the guide's 23 plain "Treasure Chest"s hold (known now: `pickups` in
-      `src/room-maps.json`, by bit) in the Pickups window, and putting a missed or one-time chest back by clearing its bit, untried in the game.
+      `src/room-models.json`, by bit) in the Pickups window, and putting a missed or one-time chest back by clearing its bit, untried in the game.
 
 - [x] Story progress named (read only): one u16 counter, 388 points set by the map scripts (`src/story.json`).
 - [x] Story progress picker: only those 388 points, under "Allow dangerous edits" with the location.
@@ -136,6 +139,8 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
 - [ ] King Roan copies Roan's EXP, level, stats and move levels in every diff (#38-#46), but not equipment (Roan's
       new gear at #46 isn't in 0x5D0-0x5D6). Which does the game read, and does it copy one over the other? If it does,
       the editor should change both together (Game rules) or say which one counts.
+      Since he joined (#174) his move levels, skills and gear are his own, and Roan's stay as they were, while EXP, level
+      and stats still match in every save compared to #190. Still to find: which of the two EXPs the game reads.
 - [x] Seeds add straight to the stored stat (+10 max HP, +3 to a stat, #69), with no count of those used. Up to #68 every
       character matched the level table exactly (`levelStats`), so in an unedited save anything beyond it is Seeds.
 - [x] A level up keeps what Seeds added, as the editor does (`followLevel`): Ryudo at 26 is still +10 max HP and +3
@@ -170,9 +175,10 @@ From `save-history/` (notes beside the saves, `<save>.md`; `diff-saves.ts` print
       in Nanan the walnut game's (1 after the first, #135, 5 after the fifth, #137), 0 on arriving there (#132). 0xEC6
       went 01 -> 02 along the way in Cyrum, held 0x14-0x46 in earlier areas, went to 0x14 on leaving Cyrum (#115), to 02
       with the first walnut win and stayed 02 after Nanan (#138-#150). What is it?
-- Probably: 0x2B4 (u16) the music playing (0xFFFF none; 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits),
-  0x2EC camera distance (0x888 in inns, 0x16C1 at Lumir Forest's save point), 0x2F0 facing angle (signed u32: 0xFFFFC09D
-  at #48; 65536 a turn; 8192 at inn save points).
+- [x] 0x2EC is the camera's tilt (65536 a turn: 0x888 is 12 degrees down, in inns, and 0x16C1 32, outdoors) and 0x2F0 its turn
+      (signed), not a distance and the way the player faces: the game's save code (0x5FF850) copies them from 0x681FC4 and
+      0x681FC8, which match the way its camera looks as it runs (`scripts/game-reader/`).
+- Probably: 0x2B4 (u16) the music playing (0xFFFF none; 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits).
 
 - [x] Edited saves from online: `src/unusual.ts` notes what the game's own tables rule out (caps, EXP against level, stats
       below the level's, who can equip what, abilities learned before they open, story points and rooms that don't
@@ -203,12 +209,11 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 ## Known shortcuts (`ponytail:` comments)
 
 - [x] VMU images: the VMU window picks which save on the card to edit (`#card-dialog`).
-- [x] `?css=boring` no longer paints the game theme for a moment first (`index.html` hides the page until `main.ts` swaps sheets).
+- [x] `?css=boring` no longer paints the game theme for a moment first (`index.html` hides the page until `look.ts` swaps sheets).
 
-- [x] Maps of every room at /maps, from the PC version's models (`scripts/extract-maps.py`).
 - [x] A 3D viewer of every room at /maps (`scripts/extract-models.py`, `src/viewer.ts`).
 - [ ] /maps: each room's own light and fog (map script slot 25, not worked out; one light for all now), moving parts (the
       `.mnj`'s NMDM), flowing water, and what a room's script hides (all of it shows at once: Carbo's lightning).
 - [ ] Maps, more: 6C10's floor has a stand-in texture (its own isn't in the files), 7000 has black patches not looked
-      into, floors over one another are drawn as one. Walk a town and a dungeon in the game with
-      the page open.
+      into. Walk a town in the game with the page open (it can follow the game now): the dungeon, both rooms of the Raul Hills,
+      was right.

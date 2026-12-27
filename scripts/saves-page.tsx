@@ -44,6 +44,8 @@ const IMPORTANT: Record<number, string> = {
   171: 'Cyrum Kingdom under attack',
   174: 'King Roan joins the party',
   176: 'Leaving Cyrum Kingdom for the Raul Hills',
+  187: 'Raul Hills cleared of items',
+  190: 'Before the Birthplace of the Gods',
 }
 
 type Save = ReturnType<typeof saveInfo> & { name: string }
