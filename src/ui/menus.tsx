@@ -25,7 +25,7 @@ const InfoWindow = () => (
   >
     <p>
       {t(
-        'Made with Claude Opus 5.5 and 5.6, tested with Dreamcast saves, cloud saves from a PC playthrough in 2015, and my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.',
+        'Made with Claude Opus 5.5 and 5.6, tested with my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.',
       )}
     </p>
     {language !== 'en' && (
