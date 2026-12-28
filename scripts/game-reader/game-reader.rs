@@ -2,8 +2,8 @@
 // inside the game's own Wine or Proton: nothing outside can read its memory on macOS). It only ever reads.
 //
 // Twenty times a second, a line of hex: X, Y and Z as floats (all zero bytes with no position, as in a battle), room, area,
-// the 128 bytes of collected flags, as a save holds them, which way the camera looks (X, Y and Z of a length of 1), and
-// X, Y and Z of each enemy in the room. "! why" and it's over if something's wrong. Ends with the game, or when nobody reads
+// the 128 bytes of collected flags, as a save holds them, which way the camera looks (X, Y and Z of a length of 1), what the
+// compass points to (below), and X, Y and Z of each enemy in the room. "! why" and it's over if something's wrong. Ends with the game, or when nobody reads
 // its output.
 //
 // The addresses are from the function at 0x5FF850 of grandia2.exe that builds a save, copying each from where it lives.
@@ -76,6 +76,14 @@ const ROOM: usize = 0x27_1C10;
 const STATE: usize = 0x28_2264;
 const CAMERA: usize = 0x28_1F80; // after where it is; what it looks at is at 0x681FB4
 
+// What the compass can be set to, as 0x5D8DE0 lists it for the part of the room the player is in: how many places (u32),
+// then the number of each in the map script's list, up to 8. Which of those it's set to is in STATE, and a flag for each,
+// from the high bit, has it left out
+const COMPASS: usize = 0x28_3A04;
+const SET_TO: usize = 0x669;
+const SCRIPT_FLAGS: usize = 0x28_3358;
+const LEFT_OUT: usize = 0x860 / 8;
+
 // The room's map script: how many people, enemies and things in it do something, and where the list of them is. Each has
 // what it is at +8 and, at +0xC, what stands in the room, whose place is at +8
 const ACTORS: usize = 0x230_9628;
@@ -85,7 +93,8 @@ const MOST_ACTORS: usize = 128;
 const MOST_ENEMIES: usize = 32;
 
 const FLAGS: usize = 128;
-const BYTES: usize = 12 + 2 + FLAGS + 12;
+const POINTS: usize = 14 + FLAGS + 12; // which it's set to, those left out, how many, the 8
+const BYTES: usize = POINTS + 1 + 1 + 1 + 8;
 const MOST: usize = BYTES + 12 * MOST_ENEMIES;
 static mut PROCESS: Process = unsafe { core::mem::zeroed() };
 static mut MODULE: Module = unsafe { core::mem::zeroed() };
@@ -152,6 +161,18 @@ unsafe fn position(game: Handle, base: usize, to: *mut u8) -> Option<()> {
     }
 }
 
+// The compass's 11 bytes
+unsafe fn compass(game: Handle, base: usize, state: usize, to: *mut u8) -> Option<()> {
+    unsafe {
+        let flags = word(game, base + SCRIPT_FLAGS).filter(|p| *p != 0)?;
+        (read(game, state + SET_TO, to, 1)
+            && read(game, flags + LEFT_OUT, to.add(1), 1)
+            && read(game, base + COMPASS, to.add(2), 1)
+            && read(game, base + COMPASS + 4, to.add(3), 8))
+        .then_some(())
+    }
+}
+
 // The enemies' positions, 12 bytes each, and how many there are
 unsafe fn enemies(game: Handle, base: usize, to: *mut u8) -> Option<usize> {
     unsafe {
@@ -212,6 +233,9 @@ pub extern "C" fn start() -> ! {
                     && read(game, state + 0x574, found.add(14), FLAGS)
                     && read(game, base + CAMERA, found.add(14 + FLAGS), 12)
                 {
+                    if compass(game, base, state, found.add(POINTS)).is_none() {
+                        found.add(POINTS + 2).write(0);
+                    }
                     let bytes = BYTES + 12 * enemies(game, base, found.add(BYTES)).unwrap_or(0);
                     for i in 0..bytes {
                         let byte = found.add(i).read();

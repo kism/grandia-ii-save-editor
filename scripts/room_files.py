@@ -14,7 +14,8 @@ ROOT = Path(__file__).parent.parent
 NAMES = json.loads((ROOT / 'src/room-names.json').read_text())
 
 # Map script (.mdt) header slots, each (count, offset)
-ENTRANCES, MODELS, TRIGGERS, ZONES, PLACED, EXITS = 1, 3, 4, 7, 19, 23
+ENTRANCES, MODELS, TRIGGERS, ZONES, TEXTS, PLACED, EXITS, FIELD = 1, 3, 4, 7, 15, 19, 23, 24
+LABELS = 0xD000  # the texts from here on are the names the compass shows
 SAVE_POINT, CHEST, GOLD = 6, 2, (4, 5)  # kinds of placed object; 0, 1 and 3 are items
 ITEM_KINDS = (0, 1, 3)
 
@@ -247,6 +248,17 @@ def slot(d: bytes, n: int, size: int) -> list[bytes]:
     return [d[at + size * k : at + size * (k + 1)] for k in range(count)]
 
 
+def script_texts(d: bytes) -> dict[int, int]:
+    """Where each of the room's texts starts, by its number: a list of (u16 number, u16 which 8 bytes) up to an 0xFFFF."""
+    at, texts = struct.unpack_from('<I', d, TEXTS * 8 + 4)[0], {}
+    for k in range(at + 4, len(d) - 4, 4) if at else ():
+        n, block = struct.unpack_from('<2H', d, k)
+        if block == 0xFFFF:
+            break
+        texts[n] = at + struct.unpack_from('<I', d, at)[0] + block * 8
+    return texts
+
+
 def script(d: bytes) -> dict:
     """What a map script places in its room: doors in, exits, save point and pickups, and the (x, z) of more it uses."""
     out: dict = {'doors': [], 'exits': [], 'pickups': [], 'used': [], 'models': []}
@@ -278,6 +290,23 @@ def script(d: bytes) -> dict:
     for e in exits:
         if not any(NAMES[e['to']] == NAMES[o['to']] and math.dist(e['at'], o['at']) < 400 for o in out['exits']):
             out['exits'].append(e)
+    # What the compass can be set to, by number as the running game has it. Each is a little past its door, so the arrow is
+    # right at the door too: by the exit there, as the room it says is at times another. One only somewhere in the room, or
+    # to a room without a name, has the words the game shows instead. None are ones it leaves out
+    out['compass'], texts = [], script_texts(d)
+    for r in slot(d, EXITS, 24):
+        _, shown, label, to = struct.unpack_from('<4H', r)
+        to, at = f'{to:04X}', struct.unpack_from('<3f', r, 12)
+        near = sorted((e for e in out['exits'] if math.dist(e['at'], at) < 1000), key=lambda e: math.dist(e['at'], at))
+        if near and NAMES.get(to) not in [NAMES[e['to']] for e in near]:
+            to = near[0]['to']
+        words = re.match(rb'(?s).{0,80}?\x17\x80.(.+?)\x17\0', d[texts[LABELS + label] :]) if LABELS + label in texts else None
+        name = {'name': re.sub(r'[ @\x1f]+', ' ', words[1].decode('latin1')).strip()} if words else {}
+        out['compass'].append((({'to': to} if to in NAMES else name) | {'at': at}) if shown else None)
+    # Which way the jewel on its ring has north, in degrees back from the map's own
+    if at := struct.unpack_from('<I', d, FIELD * 8 + 4)[0]:
+        out['north'] = struct.unpack_from('<f', d, at + 16)[0]
+        out['wide'] = struct.unpack_from('<H', d, at)[0] > 1  # its disc shrinks from further off
     for r in slot(d, PLACED, 32):
         kind, *at = struct.unpack_from('<H3f', r, 2)
         items, bit = [i for i in struct.unpack_from('<3H', r, 24) if i], struct.unpack_from('<H', r, 30)[0]

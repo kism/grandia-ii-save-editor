@@ -3,6 +3,7 @@
 import {
   axes,
   type Camera,
+  discSize,
   fromHash,
   look,
   matrix,
@@ -13,6 +14,7 @@ import {
   toHash,
   turnAbout,
   type Vec,
+  wayTo,
 } from './camera.ts'
 import { parseGlb, unzip } from './glb.ts'
 import { type Box, type Name, nearest, placeNames, spotsFor } from './labels.ts'
@@ -31,6 +33,9 @@ type Room = {
   exits: { to: string; at: number[] }[]
   pickups: { at: number[]; bit: number; items?: number[]; gold?: number }[]
   save?: number[]
+  compass?: ({ to?: string; name?: string; at: number[] } | null)[] // what the game's can be set to, by its number
+  north?: number // where the compass has it, in degrees back from the map's own
+  wide?: boolean // its compass's disc starts to shrink from further off
   sky?: number // one of public/skies/, outdoors
 }
 const ROOMS = models as Record<string, Room>
@@ -144,7 +149,7 @@ const markRoom = ({ exits, pickups, save: point }: Room) => {
 let covered: Box[] = []
 const findCovered = () => {
   const { left, top } = canvas.getBoundingClientRect()
-  covered = [byId('rooms'), byId('here')].map((el) => {
+  covered = [byId('rooms'), byId('here'), compass].map((el) => {
     const { x, y, width, height } = el.getBoundingClientRect()
     return { x: x - left, y: y - top, w: width, h: height }
   })
@@ -207,6 +212,76 @@ const placeMarks = (m: number[]) => {
   })
 }
 
+// ---- The game's compass: the ring's jewel to the north, the arrow to one of the places the game has it point to, and in a
+// room where that's none, to the ways out. The green disc shrinks as that gets near. In the running game's room it does what the game's does
+
+const compass = byId<HTMLButtonElement>('compass')
+const face = compass.querySelector('.compass-face') as HTMLElement
+const [disc, ring, arrow] = face.children as unknown as HTMLElement[]
+type Place = { to?: string; name?: string; at: number[] } | null
+let target = 0
+let pointing: Place | undefined
+const inGame = () => (live?.room === room ? live.compass : undefined)
+// By bead. The game can have one left out, its bead black
+const places = (): Place[] => {
+  const { compass: all, exits = [] } = ROOMS[room] ?? {}
+  return inGame()?.places.map((n) => (n === null ? null : (all?.[n] ?? null))) ?? all?.filter((p) => p) ?? exits
+}
+
+const setCompass = (n: number) => {
+  target = n
+  const all = places()
+  const to = all[n]
+  const place = to && (to.to ? nameInGame(to.to) : t(to.name ?? 'Unnamed place'))
+  const choice = !inGame() && all.length > 1
+  compass.hidden = flat()
+  compass.disabled = !choice
+  compass.ariaLabel = place ? t('Compass, pointing to {place}', { place }) : t('Compass')
+  if (choice) compass.title = t('Point to the next place')
+  else compass.removeAttribute('title')
+  arrow.hidden = disc.hidden = !to
+  // A bead on the rim for each, clockwise from the top. It has eight; one room has more places than that
+  for (const old of face.querySelectorAll('.bead')) old.remove()
+  for (const [i, p] of all.slice(0, 8).entries()) {
+    if (!p) continue
+    const bead = document.createElement('i')
+    bead.className = i === n % 8 ? 'bead at' : 'bead'
+    const turn = ((22.5 + 45 * i) * Math.PI) / 180
+    bead.style.translate = `${47.5 * Math.sin(turn)}px ${-47.5 * Math.cos(turn)}px`
+    face.append(bead)
+  }
+  // Its name shows for a moment, as in the game
+  if (to === pointing) return
+  pointing = to
+  const name = byId('compass-name')
+  name.textContent = place ?? ''
+  for (const old of name.getAnimations()) old.cancel()
+  if (place) name.animate({ opacity: [1, 1, 0], visibility: 'visible', offset: [0, 0.9, 1] }, 2500)
+}
+// As the game has it, else on, not back, coming from another room
+const startCompass = (came?: string) =>
+  setCompass(
+    inGame()?.set ??
+      Math.max(
+        places().findIndex((p) => p?.to !== came),
+        0,
+      ),
+  )
+compass.addEventListener('click', () => {
+  setCompass((target + 1) % places().length)
+  draw()
+})
+// From the running game's player, as there, else from what's looked at
+const turnCompass = () => {
+  ring.style.rotate = `${-camera.turn - ((ROOMS[room]?.north ?? 0) * Math.PI) / 180}rad`
+  const to = places()[target]
+  const player = live?.room === room && live.at.every(Number.isFinite) ? (live.at as Vec) : undefined
+  if (!to) return
+  const { turn, far } = wayTo(camera, to.at as Vec, player)
+  arrow.style.rotate = `${turn}rad`
+  disc.style.scale = `${discSize(far, ROOMS[room].wide)}`
+}
+
 // ---- Drawing: only when something has changed
 
 let due = false
@@ -220,7 +295,11 @@ const draw = () => {
 let remember = 0
 const rememberView = () => {
   clearTimeout(remember)
-  remember = window.setTimeout(() => history.replaceState(null, '', toHash(room, camera)), 300)
+  remember = window.setTimeout(() => {
+    // Not over the address of another room, just asked for and about to be opened
+    const { room: asked } = fromHash(location.hash)
+    if (asked === room || !ROOMS[asked]) history.replaceState(null, '', toHash(room, camera))
+  }, 300)
 }
 
 // While it turns with the game's camera, only the tilt is left to choose: from level to straight down, around the player
@@ -266,6 +345,7 @@ function frame(now: number) {
   const m = matrix(camera, (w - beside * scale) / h, beside / canvas.clientWidth)
   view?.draw({ camera: m, at: camera.at, ...axes(camera) })
   placeMarks(m)
+  turnCompass()
   if (import.meta.env.DEV) placeEnemies(m)
 }
 const moved = () => {
@@ -314,6 +394,7 @@ const go = async () => {
   loading?.abort()
   loading = new AbortController()
   const { signal } = loading
+  const came = room
   room = key
   const now = ROOMS[key]
   camera = place ?? start(now)
@@ -321,6 +402,7 @@ const go = async () => {
   if (flat()) slideBy([0, 0])
   document.body.toggleAttribute('data-flat', flat())
   byId('name').textContent = nameOf(key)
+  startCompass(came)
   document.title = `${nameOf(key)}: Grandia II maps`
   // A twin that isn't in the list is marked as the one that is
   const link =
@@ -536,6 +618,8 @@ if (import.meta.env.DEV && !host) {
     const was = live
     live = JSON.parse(data)
     followRow.hidden = angleRow.hidden = !live
+    if (ROOMS[room] && JSON.stringify([was?.room, was?.compass]) !== JSON.stringify([live?.room, live?.compass]))
+      startCompass()
     if (live && follow.checked) {
       if (live.room !== room || (isSomewhere(live) && followed?.room !== room)) goThere()
       else if (followed && isSomewhere(live) && String(live.at) !== String(followed.at)) {
@@ -585,6 +669,6 @@ const resized = new ResizeObserver(() => {
   findCovered()
   draw()
 })
-for (const el of [canvas, byId('rooms'), byId('here')]) resized.observe(el)
+for (const el of [canvas, byId('rooms'), byId('here'), compass]) resized.observe(el)
 // Names are measured, so once the game's font is there, with its Japanese half if that's the language
 document.fonts.load('24px Grandia', document.documentElement.lang === 'ja' ? 'Aア' : 'A').finally(go)

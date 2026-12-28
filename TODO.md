@@ -18,6 +18,8 @@ git's history of this file.
       East Silesia's before it's ruined. One shot of each once it's open, to check its dot in `WORLD`.
 - [ ] /maps: walk a town with the page following the game, and see that the marker keeps to the ground and no people are
       marked as enemies. A dungeon, both rooms of the Raul Hills, was right.
+- [ ] /maps' compass against the game's: while the page follows the game, turned with its camera, do both arrows and jewels
+      agree, also in a town with its own north (Liligue, Cyrum), and does the page's change as you press the game's button?
 - [ ] /maps following the game in Proton on Linux: written, never tried (README_dev.md says what to look at).
 - [ ] /maps: check the skies, matched by eye (`SKIES` in `scripts/extract-models.py`), as each place comes up: is it that kind
       of country, and that time of day? Least sure: night at Garmia Tower (2801, 28F1), in Black Horns Appear (8060) and in

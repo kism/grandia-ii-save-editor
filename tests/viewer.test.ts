@@ -4,6 +4,7 @@ import { fillViewer, MODELS, roomList } from '../scripts/viewer-page'
 import {
   axes,
   type Camera,
+  discSize,
   fromHash,
   look,
   matrix,
@@ -13,6 +14,7 @@ import {
   slide,
   toHash,
   turnAbout,
+  wayTo,
 } from '../src/camera'
 import flags from '../src/flags.json' with { type: 'json' }
 import { parseGlb, unzip } from '../src/glb'
@@ -43,6 +45,58 @@ const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 it('leads only to named rooms', () => {
   for (const [key, { exits }] of rooms) for (const { to } of exits) expect(names[to], `${key} to ${to}`).toBeDefined()
+})
+
+it('has the compass point to named rooms, by the exit there, or to somewhere in the room', () => {
+  const at = (key: string) => MODELS[key].compass?.map((p) => (p?.to ? names[p.to] : p?.name))
+  for (const [key, { compass = [] }] of rooms)
+    for (const { to } of compass.filter((p) => p !== null)) if (to) expect(names[to], `${key} to ${to}`).toBeDefined()
+  expect(at('2000')).toEqual(['CARBO INN', 'CARBO GENERAL STORE', 'WORLD MAP', 'CARBO, CHURCH OF GRANAS'])
+  // The script says the 2nd floor for both
+  expect(at('2811')).toEqual(['GARMIA TOWER', 'Garmia Tower, 2nd Floor'])
+  // Its boss
+  expect(at('28F1')).toEqual(['GARMIA TOWER, 3RD FLOOR', 'FORWARD'])
+  // One the game never shows keeps its number
+  expect(at('3C00')?.[0]).toBeUndefined()
+  expect(at('3C00')).toHaveLength(7)
+  // Carbo is drawn with north at the bottom
+  expect([MODELS['2000'].north, MODELS.A010.north]).toEqual([180, undefined])
+})
+
+it("translates what the game's compass calls places without a name", async () => {
+  const called = new Set(rooms.flatMap(([, { compass = [] }]) => compass.flatMap((p) => p?.name ?? [])))
+  expect(called.size).toBeGreaterThan(5)
+  for (const lang of ['fr', 'de', 'ja']) {
+    const { default: ui } = await import(`../src/i18n/ui-${lang}.ts`)
+    for (const name of called) expect(ui[name], `${name} in ${lang}`).toBeTruthy()
+  }
+})
+
+it('points the compass from what is looked at, or the player, turned with the view', () => {
+  const way = (...args: Parameters<typeof wayTo>) => {
+    const turn = (wayTo(...args).turn * 180) / Math.PI
+    return Math.round(((turn % 360) + 360) % 360)
+  }
+  // Over the middle, looking north: the camera is south of it, but the middle is where it points from
+  const over = overview([0, 0, 0], 1000)
+  expect(way(over, [0, 0, -500])).toBe(0)
+  expect(way(over, [500, 0, 0])).toBe(90)
+  expect(way(over, [0, 0, 500])).toBe(180)
+  // Facing east, north is to the left
+  const east: Camera = { at: [0, 1000, 0], turn: Math.PI / 2, tilt: -Math.PI / 2 }
+  expect(way(east, [0, 0, -500])).toBe(270)
+  expect(way(east, [500, 0, 0], [1000, 0, 0])).toBe(180)
+  // Level, or from under it, from the camera itself
+  for (const tilt of [0, -0.001, 0.5]) expect(way({ at: [0, 100, 0], turn: 0, tilt }, [0, 0, 50])).toBe(180)
+  expect(way({ at: [0, 0, 0], turn: 0, tilt: -1 }, [0, 100, 50])).toBe(180)
+})
+
+it("shrinks the compass's disc as its place gets near", () => {
+  expect(wayTo(overview([0, 0, 0], 1000), [300, 0, 400], [0, 0, 0]).far).toBe(500)
+  expect([0, 800, 1600, 7500, 20000].map((far) => discSize(far))).toEqual([0, 0.4, 0.8, 1, 1])
+  // In a wide room it's gone from further off
+  expect([0, 1000, 12000, 20000].map((far) => discSize(far, true))).toEqual([0, 0, 1, 1])
+  expect(discSize(6500, true)).toBeCloseTo(0.65)
 })
 
 it('has the world maps, each with its places on the picture, and a way there from them and back', () => {

@@ -267,6 +267,34 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
     )
 
 
+def compass(pc: Path, out: Path) -> None:
+    """The field screen's compass, from the sheet its parts are on, put together as a screenshot of the PC version has it: the
+    rim with its eight beads never moves, the green disc shrinks as the place gets near, the ring turns to keep its jewel to the north, and the arrow
+    points the way. A bead is blue for each place it can point to, and yellow for the one it does. And the frame of the box
+    its name shows in, from its 32px tiles: a corner, what goes on from it each way, and the bars between."""
+    sheet = Image.fromarray(room_files.dds(pc / 'content/data/afs/f_wintex/f_radar.dds'))
+    bead = lambda n: sheet.crop((129 + 16 * n, 391, 143 + 16 * n, 405))
+    still = Image.new('RGBA', (208, 208))
+    still.alpha_composite(sheet.crop((180, 156, 388, 364)))
+    for n in range(8):
+        turn = math.radians(22.5 + 45 * n)
+        still.alpha_composite(bead(4), (round(97 + 95 * math.sin(turn)), round(97 - 95 * math.cos(turn))))
+    still.save(out / 'compass.png')
+    sheet.crop((33, 213, 147, 327)).save(out / 'compass-disc.png')
+    sheet.crop((4, 4, 176, 176)).save(out / 'compass-ring.png')
+    sheet.crop((181, 7, 243, 123)).save(out / 'compass-arrow.png')
+    bead(0).save(out / 'compass-to.png')
+    bead(3).save(out / 'compass-at.png')
+    tiles = Image.fromarray(room_files.dds(pc / 'content/data/afs/f_wintex/f_window.dds'))
+    # Each tile's column and row in the sheet, and in the frame: 5 by 5, less 10px of nothing around it
+    frame = Image.new('RGBA', (160, 160))
+    top = [((1, 4), (0, 0)), ((0, 5), (1, 0)), ((5, 4), (2, 0)), ((2, 5), (3, 0)), ((2, 4), (4, 0)), ((1, 5), (0, 1)), ((3, 5), (4, 1))]
+    low = [((3, 4), (0, 4)), ((4, 5), (1, 4)), ((6, 4), (2, 4)), ((6, 5), (3, 4)), ((4, 4), (4, 4)), ((5, 5), (0, 3)), ((7, 5), (4, 3))]
+    for (x, y), (to_x, to_y) in [*top, *low, ((7, 4), (0, 2)), ((8, 4), (4, 2))]:
+        frame.paste(tiles.crop((x * 32, y * 32, x * 32 + 32, y * 32 + 32)), (to_x * 32, to_y * 32))
+    frame.crop((10, 10, 150, 150)).save(out / 'compass-frame.png')
+
+
 def world_map(folder: Path) -> tuple[str, dict, bytes, list[str]]:
     (w, h), (name, places) = WORLD_SIZE, WORLD[folder.name]
     # The picture is the file's top left corner
@@ -311,6 +339,12 @@ def room(folder: Path, known_ids: dict) -> tuple[str, dict, bytes, list[str]] | 
     place = lambda at: [round(float(v), 1) for v in at]
     out = {'doors': [place(p) for p in info['doors']], 'exits': [e | {'at': place(e['at'])} for e in info['exits']]}
     out['pickups'] = [p | {'at': place(p['at'])} for p in info['pickups']]
+    if info['compass']:
+        out['compass'] = [c and c | {'at': place(c['at'])} for c in info['compass']]
+    if info.get('north'):
+        out['north'] = info['north']
+    if info.get('wide'):
+        out['wide'] = True
     if key in SKIES:
         out['sky'] = SKIES[key]
     if 'save' in info:
@@ -374,6 +408,7 @@ def main() -> None:
         for n in set(SKIES.values()):
             picture = a.pc / f'content/data/afs/fieldtex/textures_{n}/000.dds'
             (skies / f'{n}.webp').write_bytes(sky(room_files.dds(picture)))
+        compass(a.pc, ROOT / 'public/ui')
         (ROOT / 'src/room-models.json').write_text(json.dumps(found) + '\n')
 
 

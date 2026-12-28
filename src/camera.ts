@@ -53,6 +53,23 @@ export const turnAbout = (camera: Camera, place: Vec, turn: number, tilt: number
   camera.at = place.map((n, i) => n - now.right[i] * r - now.up[i] * u - now.ahead[i] * a) as Vec
 }
 
+// How far a place is, and which way: clockwise from straight up the screen, as the game's compass has it. The game takes it from the
+// player; here it's from what's in the middle of the view, on the level of that place. Nearer level there's less and less
+// to look down on, so it comes back to the camera itself
+export const wayTo = ({ at, turn, tilt }: Camera, [x, y, z]: Vec, from?: Vec) => {
+  const down = at[1] - y
+  const far = tilt < 0 && down > 0 ? (down / Math.tan(-tilt)) * Math.min(1, (tilt / 0.5) ** 2) : 0
+  const [fx, , fz] = from ?? [at[0] + Math.sin(turn) * far, 0, at[2] - Math.cos(turn) * far]
+  return { turn: Math.atan2(x - fx, fz - z) - turn, far: Math.hypot(x - fx, z - fz) }
+}
+
+// How big the compass's green disc is, that far from the place: nothing once there. The game's own numbers (0x5D9456), one
+// set for rooms it has as wide and one for the rest
+export const discSize = (far: number, wide = false) => {
+  if (wide) return far <= 1000 ? 0 : Math.min(0.3 + ((far - 1000) / 11000) * 0.7, 1)
+  return far <= 1600 ? (far / 1600) * 0.8 : Math.min(0.8 + ((far - 1600) / 5900) * 0.2, 1)
+}
+
 const back = (reach: number) => (reach * 1.15) / Math.tan(FOV / 2) + 100
 
 // Over a place, from the south as the game mostly looks, far enough back to see `reach` either side of it

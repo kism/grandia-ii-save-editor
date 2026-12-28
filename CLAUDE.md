@@ -50,7 +50,8 @@ each language (`src/i18n/<lang>.json`: item, magic and skill names and descripti
 English; the game keys most lines by FNV-1a of the English). `--all OUT_DIR` dumps every `/WINDOW` texture when
 hunting for new art.
 
-`uv run scripts/extract-models.py "<PC install>"` (two minutes; also by hand) makes the /maps page's models (below).
+`uv run scripts/extract-models.py "<PC install>"` (two minutes; also by hand) makes the /maps page's models (below) and its compass
+(`public/ui/compass*.png`).
 
 ## Architecture
 
@@ -188,6 +189,11 @@ page (fly camera, but the flat world maps slide and zoom as a web map; marks, li
 `#2000;x,y,z,turn,tilt`. It draws only when something changes. `src/labels.ts` places the names each frame (no
 DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere
 much nearer is free, and left out if there's no room. An item's name has its description as a tooltip (`tooltip.ts`). `boring` doesn't apply to it.
+The game's compass (`#compass`) turns with the view: its jewel is north (`north` in `room-models.json`; 44 rooms have their own), and a click
+sets the arrow to the next of the places the game has it point to there (`compass`, by the exit there where the script names the wrong room; one
+without a name has the word the game shows, `t()`ed; null is one it never offers, kept as the running game goes by number), or in a room with
+none, the ways out. The green disc shrinks as the place gets near (`discSize`; `wide` rooms from further off). The name shows for a moment after a change, in the game's frame (`compass-frame.png`). It points from the middle of the view
+(`camera.ts` `wayTo`), or from the running game's player, and in the running game's room it is set as the game's is (`Progress.compass`), beads and all.
 The bag's checkbox (`#show-pickups`, off by default, only there once a save has been opened) strikes them through as View location
 does and counts them by room in the list. `files.ts` `open` leaves the last save's `progress` in `localStorage` (`last-save`) for it.
 
@@ -236,7 +242,8 @@ outside the game go in an `edited/` folder, which it skips):
 - `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
 - `room-models.json`: from the map scripts' header slots 1 (where you come in from each room, taken as the way back to it),
   3 (which models stand where) and 19 (placed objects: item or gold, and the pickup's bit, which is `flags.json`'s; all
-  375 match, but the guide puts four of The Great Rift 3's in 2). Slot 23 is the compass's targets, at times the wrong room.
+  375 match, but the guide puts four of The Great Rift 3's in 2). Slot 23 is the compass's targets (u16 part of the room, bead or 0 for
+  never, name as text 0xD000 + n, room; at times the wrong one), slot 24's float at 16 its north.
 - `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
   fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is

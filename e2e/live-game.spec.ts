@@ -86,6 +86,21 @@ test('/maps follows the running game, on the dev server only', async ({ page }) 
   await expect(follow).not.toBeChecked()
   await expect(page.locator('#name')).toHaveText('CARBO INN')
 
+  // The compass is as the game has it: set to the third of three with the second left out, and not for the page to change
+  const compass = page.getByRole('button', { name: /^Compass/ })
+  now = { name: '', room: 'A010', at: [0, 300, 0], collected, compass: { set: 2, places: [0, null, 2] } }
+  await follow.check()
+  await expect(compass).toHaveAccessibleName('Compass, pointing to FORWARD')
+  await expect(compass).toBeDisabled()
+  await expect(compass.locator('.bead')).toHaveCount(2)
+  now = { name: '', room: 'A010', at: [0, 300, 0], collected, compass: { set: 0, places: [0, null, 2] } }
+  await expect(compass).toHaveAccessibleName('Compass, pointing to CYRUM KINGDOM, SOUTH')
+  // Its green disc shrinks on the way there
+  const disc = () => compass.locator('.disc').evaluate((e) => Number((e as HTMLElement).style.scale))
+  await expect.poll(disc).toBeGreaterThan(0.5)
+  now = { name: '', room: 'A010', at: [0, 300, 6000], collected, compass: { set: 0, places: [0, null, 2] } }
+  await expect.poll(disc).toBeLessThan(0.2)
+
   // The game closed
   now = null
   await expect(follow).toBeHidden()

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { environOf, isGame, parseLine, psEnvironOf } from '../scripts/live-game.ts'
 
 const line = (at: number[], area: number, room: number, flags: Record<number, number> = {}, look = [0, 0, 0]) => {
-  const bytes = Buffer.alloc(12 + 2 + 128 + 12)
+  const bytes = Buffer.alloc(12 + 2 + 128 + 12 + 11)
   look.forEach((n, i) => {
     bytes.writeFloatLE(n, 142 + i * 4)
   })
@@ -39,6 +39,11 @@ it("reads the reader's lines", () => {
   expect(found).not.toHaveProperty('turn')
   const { turn } = parseLine(line([1, 2, 3], 0x60, 0, {}, [-0.1922, -0.5299, -0.826])) ?? {}
   expect(turn).toBeCloseTo((-0x951 / 0x8000) * Math.PI, 3)
+  // The compass, set to the third of three with the second left out. None in a room where it has none
+  expect(found).not.toHaveProperty('compass')
+  const compass = Buffer.from(line([1, 2, 3], 0xa0, 0x10), 'hex')
+  compass.set([2, 0x40, 3, 0, 1, 4, 9, 9], 154)
+  expect(parseLine(compass.toString('hex'))?.compass).toEqual({ set: 2, places: [0, null, 4] })
   // In a battle, or while a room loads
   for (const at of [
     [0, 0, 0],

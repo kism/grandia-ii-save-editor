@@ -54,6 +54,12 @@
       </div>
     </nav>
 
+    <!-- The game's (viewer.ts): a click sets it to the next place it can point to -->
+    <button type="button" id="compass" hidden>
+      <span class="compass-face" aria-hidden="true"><i class="disc"></i><i class="ring"></i><i class="arrow"></i></span>
+      <span id="compass-name"></span>
+    </button>
+
     <section id="here" class="window" aria-label="This room">
       <h2 id="name">Choose a room</h2>
       <p id="status" role="status"></p>

@@ -75,5 +75,10 @@ export const progress = (view: DataView, picked: Iterable<Pickup> = []) => {
     collected: Array.from({ length: FLAG_BYTES }, (_, i) => now.getUint8(0x1004 + i)),
   }
 }
-// turn and enemies are only the running game's: which way its camera looks, as camera.ts has it, and where they are
-export type Progress = ReturnType<typeof progress> & { turn?: number; enemies?: number[][] }
+// The rest is only the running game's: which way its camera looks, as camera.ts has it, where the enemies are, and what its
+// compass can point to, by number in the room's list (null: not now), with which of those it's set to
+export type Progress = ReturnType<typeof progress> & {
+  turn?: number
+  enemies?: number[][]
+  compass?: { set: number; places: (number | null)[] }
+}

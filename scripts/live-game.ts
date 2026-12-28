@@ -13,10 +13,11 @@ import { FLAG_BYTES, type Progress, roomKey } from '../src/pickups.ts'
 
 const READER = resolve(import.meta.dirname, 'game-reader/game-reader.exe')
 const LOOK_MS = 3000
-const LINE_BYTES = 12 + 2 + FLAG_BYTES + 12
+const COMPASS = 12 + 2 + FLAG_BYTES + 12
+const LINE_BYTES = COMPASS + 3 + 8
 
-// A line from the reader: hex of X, Y and Z as floats, room, area, the flags, the way the camera looks, and each enemy's X,
-// Y and Z. Undefined with no save open in the game (its title screen), or for anything else. at isn't numbers while the player is nowhere (a battle, a loading screen)
+// A line from the reader: hex of X, Y and Z as floats, room, area, the flags, the way the camera looks, the compass's
+// places (which it's set to, a bit for each left out, how many, and their numbers) and each enemy's X, Y and Z. Undefined with no save open in the game (its title screen), or for anything else. at isn't numbers while the player is nowhere (a battle, a loading screen)
 export const parseLine = (line: string): Progress | undefined => {
   const bytes = Buffer.from(/^[0-9a-f]+$/.test(line) ? line : '', 'hex')
   if (bytes.length < LINE_BYTES || (bytes.length - LINE_BYTES) % 12) return
@@ -26,6 +27,8 @@ export const parseLine = (line: string): Progress | undefined => {
   const at = place(0)
   const [x, y, z] = place(14 + FLAG_BYTES)
   const enemies = Array.from({ length: (bytes.length - LINE_BYTES) / 12 }, (_, i) => place(LINE_BYTES + i * 12))
+  const [set, leftOut, count] = bytes.subarray(COMPASS)
+  const places = [...bytes.subarray(COMPASS + 3, LINE_BYTES)].slice(0, count)
   const nowhere = !at.every(Number.isFinite) || at.every((n) => n === 0)
   return {
     name: '',
@@ -33,6 +36,7 @@ export const parseLine = (line: string): Progress | undefined => {
     at: nowhere ? [Number.NaN, Number.NaN, Number.NaN] : at,
     collected: [...bytes.subarray(14, 14 + FLAG_BYTES)],
     enemies: enemies.map((e) => e.map(Math.round)),
+    ...(set < places.length && { compass: { set, places: places.map((n, i) => (leftOut & (0x80 >> i) ? null : n)) } }),
     ...(Math.abs(Math.hypot(x, y, z) - 1) < 0.01 && {
       turn: Math.atan2(x, -z),
     }),
