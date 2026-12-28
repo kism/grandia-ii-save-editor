@@ -19,6 +19,11 @@ git's history of this file.
 - [ ] /maps: walk a town with the page following the game, and see that the marker keeps to the ground and no people are
       marked as enemies. A dungeon, both rooms of the Raul Hills, was right.
 - [ ] /maps following the game in Proton on Linux: written, never tried (README_dev.md says what to look at).
+- [ ] /maps: check the skies, matched by eye (`SKIES` in `scripts/extract-models.py`), as each place comes up: is it that kind
+      of country, and that time of day? Least sure: night at Garmia Tower (2801, 28F1), in Black Horns Appear (8060) and in
+      Returning the Stolen Article (D020), murky green on Grail Mountain (8000-8050), dark red in Cyrum Kingdom, South
+      (A000), sunset in Nanan (8C00, 8C70). A battle there shows the game's own choice behind it. Unused so far: 158 (purple,
+      broken pillars) and 159 (red, eyes), perhaps for Valmar's Moon.
 - [ ] Entrances (`src/entrances.json`): 171 rooms without a save point put the player at one, only partly checked. The saves
       cover 7, all inns, saved at the innkeeper 150-480 units away: the same height in 6 (Carbo Inn's 75 is no other
       room's), 25 off in Cyrum Inn (a step?). Load some non-inn rooms, big outdoor ones with uneven ground, and note which.

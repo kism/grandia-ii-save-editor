@@ -31,7 +31,7 @@ type Room = {
   exits: { to: string; at: number[] }[]
   pickups: { at: number[]; bit: number; items?: number[]; gold?: number }[]
   save?: number[]
-  sky?: number // one of public/skies/, for the towns
+  sky?: number // one of public/skies/, outdoors
 }
 const ROOMS = models as Record<string, Room>
 const START = '2000'
@@ -296,7 +296,7 @@ const showSky = async (n: number, signal: AbortSignal) => {
   if (!response?.ok) return
   const image = await createImageBitmap(await response.blob())
   if (signal.aborted) return
-  view?.setSky(image, n === 154 ? 0.82 : 0.7)
+  view?.setSky(image, n >= 154 ? 0.82 : 0.7)
   draw()
 }
 

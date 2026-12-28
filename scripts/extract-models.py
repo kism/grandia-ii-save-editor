@@ -32,11 +32,27 @@ from PIL import Image
 
 ROOT = Path(__file__).parent.parent
 
-# The towns' skies, which the game has none for, as its camera looks down there: the ones behind its battles
-# (fieldtex/textures_<n>), chosen by eye. A place's own two versions may differ
+# The skies outdoors, which the game has none for, as its camera looks down there: the ones behind its battles
+# (fieldtex/textures_<n>), chosen by eye. Most come by day, by night, murky and dark red, in that order
 SKIES = {
-    **{'2000': 138, '2001': 140, '3000': 150, '3C00': 150, '3C02': 150, '4C00': 134, 'D802': 134},
-    **{'5800': 130, '5850': 130, '6400': 154, '6402': 154, '6408': 154, '7000': 154, '7C00': 146, '8C00': 128},
+    room: n
+    for n, rooms in {
+        128: '8C00 8C70',  # woods at sunset: Nanan
+        129: 'D000 D030 D800',  # woods and mountains
+        130: '4400 4410 5400 5410 5440 5800 5850 5C00 5C01 5C50',  # snowy peaks: Lumir, St. Heim and its cathedral
+        134: '2C00 2C10 4C00 D802',  # crags: the Inor Mountains, Mirumu
+        138: '2000 2400 2410 D8F0',  # pines: Carbo, the Black Forest
+        139: '2801 28F1 D020',  # the same by night: Garmia Tower
+        140: '2001',
+        142: '8800 8810 8820 8830',  # jungle: Ghoss
+        146: '6000 6010 7C00 7C01 8051',  # green hills: Raul, Garlan
+        147: '8060',
+        148: '8000 8010 8020 8030 8040 8050',  # the same but murky: Grail Mountain
+        150: '3000 3800 3810 3820 3C00 3C02 3C04 3C06 9000 9010 9020 9030',  # cliffs: Agear, Liligue, the Great Rift
+        154: '6400 6402 6408 6800 68B0 68C0 7000 7400 7800 7820 7830 9400',  # the sea: Cyrum, Ceceile Reef
+        157: 'A000',
+    }.items()
+    for room in rooms.split()
 }
 
 USE_ALPHA, DOUBLE_SIDED, ENVIRONMENT = 8, 16, 64  # a strip's flags
@@ -88,8 +104,9 @@ def sky(rgba: np.ndarray) -> bytes:
     out = rgba[..., :3].astype(float)
     # The colour alone at the very edge, where what WebP makes of it would show as streaks, then more and more picture
     there = np.r_[np.zeros(16), np.linspace(0, 1, 40)][:, None, None]
-    for rows, light in ((slice(0, 56), 1), (slice(None, -57, -1), 0.35)):
-        out[rows] = out[rows] * there + out[rows][0].mean(0) * light * (1 - there)
+    above, below = out[0].mean(0), out[-1].mean(0)
+    for rows, plain in ((slice(0, 56), above), (slice(None, -57, -1), below * min(0.35, 45 / max(1, below.max())))):
+        out[rows] = out[rows] * there + plain * (1 - there)
     return webp(np.round(out).astype(np.uint8), False)
 
 
