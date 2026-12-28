@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as editor from '../src/editor'
-import { FIELDS, field, fullStat, levelStats, read, write } from '../src/save'
+import { type Pickup, PLACES, progress } from '../src/pickups'
+import { FIELDS, field, fullStat, ITEM_SAVE, itemByRecord, levelStats, read, write } from '../src/save'
 import { addFile } from '../src/vmu'
 import { dci, emptyVmu, vms } from './fixture'
 
@@ -142,4 +143,84 @@ it('shows no save after a file that is not one, or a VMU image until one is pick
   expect([editor.original.value?.picking, editor.pending.value]).toEqual([true, false])
   expect(open(card, { pick: 'GRANDIA2_000' })).toBe(true)
   expect(editor.pack()).toEqual(card)
+})
+
+describe('pickups', () => {
+  const all = PLACES.flatMap((p) => p.pickups)
+  const holding = (name: string) => all.find((p) => p.items.some((n) => itemByRecord(n)?.name === name)) as Pickup
+  const chest = PLACES[0].pickups[3] // Wound Salve, Hand Grenade and Yomi's Elixir
+  const fields = (p: Pickup) => p.items.map((n) => FIELDS.findIndex((f) => f.offset === ITEM_SAVE + n))
+  const counts = (p: Pickup) => fields(p).map((i) => editor.values[i].value)
+
+  it('adds all a chest holds, and takes it out again', () => {
+    expect(counts(chest)).toEqual(['0', '0', '0'])
+    editor.pickUp([chest])
+    expect(counts(chest)).toEqual(['1', '1', '1'])
+    expect([editor.collected(chest), editor.edits.value, editor.unsaved.value]).toEqual([true, 4, true])
+    // Again does nothing
+    editor.pickUp([chest])
+    expect(counts(chest)).toEqual(['1', '1', '1'])
+    editor.putBack(chest)
+    expect(counts(chest)).toEqual(['0', '0', '0'])
+    expect([editor.collected(chest), editor.pending.value, editor.unsaved.value]).toEqual([false, false, false])
+  })
+
+  it('stops at the limits, and takes back only what it added', () => {
+    const [first, second] = fields(chest)
+    editor.edit(first, '99')
+    editor.pickUp([chest])
+    expect(counts(chest)).toEqual(['99', '1', '1'])
+    // Used since, by hand
+    editor.edit(second, '0')
+    editor.putBack(chest)
+    expect(counts(chest)).toEqual(['99', '0', '0'])
+
+    const gold = all.find((p) => p.gold) as Pickup
+    type('Currency', 'Gold', 9_999_998)
+    editor.pickUp([gold])
+    expect(get('Currency', 'Gold')).toBe('9999999')
+    editor.putBack(gold)
+    expect(get('Currency', 'Gold')).toBe('9999998')
+  })
+
+  it("doesn't add an egg someone has equipped", () => {
+    const egg = holding('Fairy Egg')
+    editor.equip(at('Elena', 'Mana Egg'), egg.items[0])
+    editor.pickUp([egg])
+    expect(counts(egg)).toEqual(['0'])
+    expect([editor.collected(egg), editor.invalid.value.slice(1)]).toEqual([true, []])
+  })
+
+  it('picks up everything within the limits', () => {
+    editor.pickUp(all)
+    expect(editor.picked.value.size).toBe(375)
+    // The first is the save's name
+    expect(editor.invalid.value.slice(1)).toEqual([])
+    editor.reset()
+    expect(editor.pending.value).toBe(false)
+    expect(editor.pack()).toEqual(vms())
+  })
+
+  it('saves the flag and the counts, and nothing else', () => {
+    const before = editor.pack()
+    editor.pickUp([chest])
+    const after = editor.pack()
+    const differ = [...after.keys()].filter((n) => after[n] !== before[n])
+    // The header's checksum is two bytes, either of which may happen to stay the same
+    expect(differ.filter((n) => n !== 0x46 && n !== 0x47)).toEqual(
+      [...chest.items.map((n) => ITEM_SAVE + n), chest.offset].sort((a, b) => a - b),
+    )
+    expect(after[chest.offset] ^ before[chest.offset]).toBe(chest.mask)
+    const view = new DataView(before.buffer)
+    expect(progress(view, [chest]).collected[0]).toBe(chest.mask)
+    expect(view.getUint8(chest.offset)).toBe(0)
+
+    // Saved over the file, it's as if loaded so: Reset all leaves it
+    editor.savedOver()
+    editor.reset()
+    expect([editor.collected(chest), editor.pending.value]).toEqual([true, false])
+    expect(editor.pack()).toEqual(after)
+    open()
+    expect(editor.collected(chest)).toBe(false)
+  })
 })

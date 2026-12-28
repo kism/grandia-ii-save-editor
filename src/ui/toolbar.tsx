@@ -2,7 +2,7 @@
 // screens, Jump to
 import { useSignal } from '@preact/signals'
 import { useLayoutEffect } from 'preact/hooks'
-import { changed, invalid, nameChanged, original, pending, reset, windowShows } from '../editor'
+import { edits, invalid, original, pending, reset, windowShows } from '../editor'
 import { cardOpen, isDreamcast, narrow } from '../files'
 import { t } from '../strings'
 import { changesOpen } from './changes'
@@ -114,7 +114,6 @@ const Jump = ({ groups }: { groups: string[] }) => (
 )
 
 export const Toolbar = ({ groups }: { groups: string[] }) => {
-  const edits = changed.value.length + (nameChanged.value ? 1 : 0)
   return (
     <div class="toolbar" data-covers-text>
       <Download />
@@ -122,7 +121,7 @@ export const Toolbar = ({ groups }: { groups: string[] }) => {
         type="button"
         id="reset"
         title={t('Put every field back as the save had it')}
-        disabled={!edits}
+        disabled={!edits.value}
         onClick={() => reset()}
       >
         {t('Reset all')}
@@ -131,12 +130,12 @@ export const Toolbar = ({ groups }: { groups: string[] }) => {
         type="button"
         id="changes"
         aria-haspopup="dialog"
-        hidden={!edits}
+        hidden={!edits.value}
         onClick={() => {
           changesOpen.value = true
         }}
       >
-        {t('Changes ({n})', { n: edits })}
+        {t('Changes ({n})', { n: edits.value })}
       </button>
       <button
         type="button"

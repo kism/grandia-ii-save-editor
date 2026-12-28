@@ -14,16 +14,25 @@
 
 :root {
   color-scheme: dark;
-  /* The game's selection bar, green fading to blue: every hover and focus uses this. border-box, so on a button with a
+  /* The game's colours, from the screenshots in reference/, down to --navy */
+  /* Its selection bar, green fading to blue: every hover and focus uses this. border-box, so on a button with a
      see-through border it covers the border too; sized to the padding box it would repeat there as green and blue
      strips at the top and bottom */
   --selection-bar: linear-gradient(#1b7e3f, #1b5c80) border-box;
+  /* A window's fill, a little see-through: the screenshots' colours over the page's background */
+  --window-see-through: linear-gradient(#1c1c5f99, #21495f99) padding-box;
   /* The opaque windows' fill: the colours the see-through ones (.window) come out as over the page */
   --window-fill: linear-gradient(#262668, #2a4a6a) padding-box;
-  /* The game's yellow (bitmapText.ts SELECTED too) */
-  --gold: #f8d850;
-  /* The menus' white text, as the game draws it (205 grey on its frames; reference/, scripts/compare-shots.ts) */
+  /* The menus' white text, as the game draws it (205 grey on its frames; scripts/compare-shots.ts) */
   --text: #cdcdcd;
+  /* and an item that can't be used now, in its Items menu */
+  --text-off: #666;
+  /* The Equip menu's headings */
+  --teal: #44a9cb;
+  /* The dark fill of buttons and of a number being typed */
+  --navy: #202860;
+  /* A yellow for what's chosen, by eye: none of the screenshots has it (bitmapText.ts SELECTED too) */
+  --gold: #f8d850;
   /* ponytail: the font is pixel squares on a 24px grid, so sizes stay at 24px to keep it crisp */
   font:
     24px / 1.25 Grandia,
@@ -32,7 +41,7 @@
   /* Buttons as the Look menu (look.ts html[data-look]) has them: filled and outlined, unless faithful (the default,
      index.html, below). The border is always 3px, see-through when off, so changing look moves nothing */
   --button-border: var(--gold);
-  --button-fill: #202860;
+  --button-fill: var(--navy);
 }
 
 /* Selected text on black: the browser's pale highlight is lost against the stone and the see-through text, where
@@ -117,16 +126,15 @@ code {
   color: var(--gold);
 }
 
-/* A game window: gold tube frame around the game's blue to green gradient, a little see-through (the screenshot's
-   colours over the page background). The image sits 6px outside the border box so the padding box (and so the
-   background) starts at the tube's inner edge. */
+/* A game window: gold tube frame around the game's blue to green gradient, a little see-through. The image sits 6px outside
+   the border box so the padding box (and so the background) starts at the tube's inner edge. */
 .window,
 fieldset {
   /* A fieldset is otherwise never narrower than its content, which would push it past its grid column on a phone */
   min-width: 0;
   border: 12px solid transparent;
   border-image: url("/ui/frame.png") 24 / 24px / 6px round;
-  background: linear-gradient(#1c1c5f99, #21495f99) padding-box;
+  background: var(--window-see-through);
   image-rendering: pixelated;
   margin: 6px;
   /* Tight, as the game packs its menus */
@@ -176,6 +184,13 @@ form:not([hidden]) {
   gap: 1em;
   /* Each window as tall as its own rows, not the tallest in its grid row */
   align-items: start;
+}
+
+/* Two short windows sharing a cell (ui/form.tsx STACKS), as far apart as the cells are */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1em;
 }
 
 /* Download and Reset stay at the top of the screen. Opaque, and data-covers-text (index.html) so the bitmap text of
@@ -315,6 +330,27 @@ fieldset input {
   text-shadow: none;
 }
 
+/* X, Y and Z share a line: a third each, the box filling what its letter leaves. A longer number is cut short until
+   it's clicked */
+.position {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5em;
+}
+
+.position label {
+  gap: 0.25em;
+}
+
+.position input {
+  flex: 1;
+  width: 0;
+  max-width: none;
+  text-overflow: ellipsis;
+  appearance: textfield;
+}
+
 /* A whole number as the game's menus show one (ui/number.tsx Digits): bare, in its tall grey digits, with no box unless
    invalid (:where keeps this under :invalid) or focused, where the button's navy fill shows how wide the value can
    go. An item count is a digit wider for its x */
@@ -322,11 +358,11 @@ fieldset :where(.spin) > input {
   padding-left: 4px;
   background: none;
   border-color: transparent;
-  color: #cecece;
+  color: var(--text);
 }
 
 fieldset :where(.spin) > input:focus {
-  background: #202860;
+  background: var(--navy);
 }
 
 fieldset :where(.spin) > input[data-prefix] {
@@ -737,6 +773,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   padding-block: 0;
 }
 
+.position input::-webkit-inner-spin-button,
 .spin input::-webkit-inner-spin-button,
 .spin input::-webkit-outer-spin-button {
   appearance: none;
@@ -1142,7 +1179,7 @@ dialog.picker * {
 
 /* The slot's name in teal, as the game's Equip menu heads each; plain on the selection bar, where teal is hard to read */
 #equip-slots button:not(:hover, :focus-visible, [aria-pressed="true"]) .slot-name {
-  color: #44a9cb;
+  color: var(--teal);
 }
 
 #equip-list {
@@ -1162,7 +1199,8 @@ dialog.picker * {
   color: #b8c0e8;
 }
 
-/* The Pickups window (ui/pickups.tsx): each place with its count, then what lies there, what's missing brighter */
+/* The Pickups window (ui/pickups.tsx): each place with its count, then what lies there: what's collected greyed out,
+   what's missing in white and what's picked up here in the colour of a change */
 #pickups-list {
   height: 50vh;
 }
@@ -1173,13 +1211,33 @@ dialog.picker * {
   margin: 0;
 }
 
+.pickups-place {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 36px;
+}
+
+#pickups-list * + .pickups-place {
+  margin-top: 0.5em;
+}
+
 #pickups-list h3 {
+  flex: 1;
   display: flex;
   justify-content: space-between;
   gap: 1em;
-  margin-top: 0.5em;
+  margin: 0;
   font: inherit;
-  color: #44a9cb;
+  color: var(--teal);
+}
+
+#pickups-list h3 span {
+  overflow-wrap: anywhere;
+}
+
+#pickups-list h3 span + span {
+  flex: none;
 }
 
 #pickups-list ul {
@@ -1188,20 +1246,54 @@ dialog.picker * {
 }
 
 #pickups-list li {
+  color: var(--text-off);
+}
+
+#pickups-list label {
   display: flex;
   align-items: center;
-  gap: 0.25em;
+  justify-content: space-between;
+  gap: 0.5em;
   min-height: 30px;
-  color: #b8c0e8;
+  padding: 0 0.25em;
+}
+
+/* A chest's three items, one under the other, with a line down their side to the checkbox they share */
+#pickups-list label > span:has(> :nth-child(2)) {
+  flex: 1;
+  border-right: 2px solid var(--teal);
+}
+
+/* Not the icon in it: any taller and it shows the sheet's next row */
+#pickups-list label > span > span {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-height: 30px;
+}
+
+#pickups-list input {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+#pickups-list label:has(:enabled) {
+  cursor: pointer;
+}
+
+#pickups-list label:has(:enabled):hover {
+  background: var(--selection-bar);
 }
 
 #pickups-list li.missing {
-  color: var(--gold);
+  color: var(--text);
 }
 
-#pickups-list small {
-  margin-left: auto;
-  font: inherit;
+#pickups-list li.changed {
+  color: #7ee2a0;
 }
 
 /* The Saves window (ui/saves.tsx), and /saves: rows (saves-list.tsx) that line up under a header. More info (#saves-dialog.more) adds
@@ -1389,6 +1481,8 @@ fieldset:has(> legend[data-face]) > .window-actions {
   height: 48px;
   display: grid;
   grid-template-columns: repeat(2, auto);
+  /* The two rows fill the bar */
+  row-gap: 0;
   justify-content: end;
   align-content: center;
 }
@@ -1464,7 +1558,7 @@ fieldset:has(> legend[data-face]) > .window-actions > .window-recover {
 }
 
 #slots-list option {
-  background: #202860;
+  background: var(--navy);
 }
 
 #slots-list input {
@@ -1480,7 +1574,7 @@ fieldset:has(> legend[data-face]) > .window-actions > .window-recover {
 }
 
 #slots-list .spin input:focus {
-  background: #202860;
+  background: var(--navy);
 }
 
 /* Room for a level's five stars and MAX (.digits .star) */
@@ -1607,7 +1701,7 @@ html[data-keys] #slots-list .spin input:focus {
   font: inherit;
   color: var(--text);
   -webkit-text-fill-color: currentcolor;
-  background: #202860;
+  background: var(--navy);
   border: 2px solid #8890c0;
 }
 
@@ -1629,7 +1723,9 @@ html[data-keys] #slots-list .spin input:focus {
   fieldset label,
   [data-group="Metadata"] .button-row button,
   .slot-row,
-  .options .option {
+  .options .option,
+  .pickups-place button,
+  #pickups-list label {
     min-height: 40px;
   }
 
@@ -1655,6 +1751,17 @@ html[data-keys] #slots-list .spin input:focus {
 /* Phones (files.ts narrow has the same width): slimmer margins, the toolbar on one line until there are edits, and a
    save's name on a line of its own */
 @media (max-width: 600px) {
+  /* Pick up all on a line of its own, at the right */
+  .pickups-place {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+
+  #pickups-list h3 {
+    flex-basis: 100%;
+  }
+
   #corner {
     gap: 4px;
     padding: 8px 4px 0;

@@ -72,6 +72,13 @@ form:not([hidden]) {
   align-items: start;
 }
 
+/* Two short windows sharing a cell (ui/form.tsx STACKS), as far apart as the cells are */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1em;
+}
+
 .toolbar {
   grid-column: 1 / -1;
   position: sticky;
@@ -113,6 +120,28 @@ fieldset label {
 
 fieldset input {
   width: calc(var(--digits, 8) * 1ch + 1.5em);
+}
+
+/* X, Y and Z share a line; a longer number is cut short until it's clicked */
+.position {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5em;
+}
+
+.position label {
+  gap: 0.25em;
+}
+
+.position input {
+  flex: 1;
+  width: 0;
+  text-overflow: ellipsis;
+  appearance: textfield;
+}
+
+.position input::-webkit-inner-spin-button {
+  appearance: none;
 }
 
 #name {
@@ -387,11 +416,27 @@ fieldset.changed > legend {
   flex: none;
 }
 
+.pickups-place {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.5em;
+}
+
 #pickups-list h3 {
+  flex: 1;
   display: flex;
   justify-content: space-between;
   gap: 1em;
-  margin: 0.5em 0 0;
+  margin: 0;
+}
+
+#pickups-list h3 span {
+  overflow-wrap: anywhere;
+}
+
+#pickups-list h3 span + span {
+  flex: none;
 }
 
 #pickups-list ul {
@@ -400,17 +445,39 @@ fieldset.changed > legend {
   list-style: none;
 }
 
-#pickups-list li {
+#pickups-list label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+#pickups-list label:has(:enabled):hover {
+  background: #eef;
+}
+
+/* A chest's three items, one under the other, with a line down their side to the checkbox they share */
+#pickups-list label > span:has(> :nth-child(2)) {
+  flex: 1;
+  border-right: 1px solid #888;
+}
+
+#pickups-list label > span > span {
   display: flex;
   gap: 0.25em;
 }
 
-#pickups-list .missing {
-  font-weight: bold;
+#pickups-list li {
+  color: #767676;
 }
 
-#pickups-list small {
-  margin-left: auto;
+#pickups-list .missing {
+  color: inherit;
+}
+
+#pickups-list .changed {
+  color: #1a7f37;
+  font-weight: bold;
 }
 
 #equip-list small {
@@ -567,6 +634,17 @@ fieldset.changed > legend {
 
 /* Phones, as in style.css */
 @media (max-width: 600px) {
+  /* Pick up all on a line of its own, at the right */
+  .pickups-place {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+
+  #pickups-list h3 {
+    flex-basis: 100%;
+  }
+
   .toolbar {
     display: flex;
     flex-wrap: wrap;

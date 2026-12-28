@@ -4,6 +4,7 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import { defineConfig } from 'vite'
 import pkg from './package.json' with { type: 'json' }
 import { bundledSaves } from './scripts/bundled-saves.ts'
+import { liveGame } from './scripts/live-game.ts'
 import { savesDir } from './scripts/saves-dir.ts'
 import { savesPage } from './scripts/saves-page.tsx'
 import { viewerPage } from './scripts/viewer-page.ts'
@@ -29,6 +30,8 @@ export default defineConfig(({ command }) => {
     plugins: [
       !process.env.VITEST && cloudflare(),
       !process.env.VITEST && !!process.env.SAVES && savesDir(process.env.SAVES),
+      // /maps follows the PC version running here (scripts/live-game.ts); dev server only
+      !process.env.VITEST && liveGame(),
       // save-history/ ships with the site, for the Saves window (scripts/bundled-saves.ts)
       bundledSaves('save-history'),
       // and as a plain page at /saves (scripts/saves-page.tsx)

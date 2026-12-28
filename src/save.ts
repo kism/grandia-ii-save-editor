@@ -319,7 +319,7 @@ const ROAN_LEAVES = 0x62d4
 // Who to show without spoilers: everyone who has joined by now, and only one Roan
 export const metCharacters = (progress: number) =>
   CHARACTERS.filter((c) => progress >= JOINS[c] && !(c === 'Roan' && progress >= ROAN_LEAVES))
-// Who is in the party now: a bit each in CHARACTERS order from 0x80 (TODO.md)
+// Who is in the party now: a bit each in CHARACTERS order from 0x80
 export const partyOf = (view: DataView) => CHARACTERS.filter((_, i) => view.getUint8(0xfb4) & (0x80 >> i))
 export const FIELDS: Field[] = [
   // The game's caps (from play): 7 digits of gold, 5 of each kind of coin. In the Power Up menu's order

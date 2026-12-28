@@ -37,7 +37,7 @@ and keep those two from git if the font didn't change.
 Add `--all OUT_DIR` to dump every `/WINDOW` texture as PNG when picking new ones.
 
 `uv run scripts/extract-models.py "<PC install>"` (about two minutes) makes
-the /maps page's 3D models from the PC version's files: `public/room-models/` (91 MB, LFS) and `src/room-models.json`. That art is the
+the /maps page's 3D models from the PC version's files: `public/room-models/` (95 MB, LFS), `public/skies/` and `src/room-models.json`. That art is the
 publishers' too.
 
 `scripts/run-ci-local.sh` runs everything the workflows do, in order, and formats while it's at it.
@@ -91,6 +91,26 @@ the folder's `.VMS`, `.dci` and VMU images under the drop box, each with its sav
 the Download button becomes "Save to the SAVES folder" and writes the edit back into that file. Every save first copies
 what the file held to `<name>.<local time>.bak` (`GRANDIA2_000.VMS.2026-12-15T17-32-05.bak`), so each version is
 kept. This is the dev server only (`scripts/saves-dir.ts`): the build and the deployed site don't have it.
+
+## Following the running game on the Maps page
+
+With the PC version running on the same computer, `pnpm dev` and open `/maps`: "Follow the game" appears within a few seconds. Ticked, the
+page goes where the player goes. Unticked, or once you choose a room yourself, it only marks where they are. Items are struck through
+as they're picked up. "Turn with the game's camera" keeps the view facing the way the game does; drag up or down to tilt it.
+The red diamonds are the room's enemies. The dev server's terminal says "Following the game on /maps", or why it can't.
+
+It works by running `scripts/game-reader/game-reader.exe` inside the game's Wine session; it only reads. You don't need Rust: the
+built program is in the repository. Only changing `game-reader.rs` takes Rust: run `scripts/game-reader/build.sh` after (it says
+what it needs), and commit the new `.exe` with it.
+
+Tried on macOS with CrossOver's Wine under Steam. Proton on Linux is written but not tried yet. If it can't follow there, these say
+whether it finds the game, and which Wine it would use:
+
+```bash
+pid=$(pgrep -fi '^[a-z]:.*grandia2\.exe' | head -1); echo "$pid"
+readlink "/proc/$pid/exe"
+tr '\0' '\n' < "/proc/$pid/environ" | grep -E '^WINE'
+```
 
 ## Recording save changes during a playthrough
 

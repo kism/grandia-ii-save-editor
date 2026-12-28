@@ -18,7 +18,7 @@ pnpm typecheck           # tsc (Vite doesn't typecheck)
 pnpm test                # vitest, tests/**/*.test.ts in Node
 pnpm test -t 'gold'      # a single test by name
 pnpm build               # scripts/build.sh: tsc, then vite build into .cloudflare/output/
-pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves the last build, so build first
+pnpm e2e                 # playwright vs `pnpm preview` on :4173; serves the last build, so build first (and `pnpm dev`, yours if running)
 pnpm e2e -g 'Equipment'  # a single e2e test by name
 scripts/run-ci-local.sh  # everything CI runs, in order (formats too)
 node scripts/watch-save.ts <save>  # copy each new version of a save into save-history/ (committed) while playing, and
@@ -50,7 +50,8 @@ each language (`src/i18n/<lang>.json`: item, magic and skill names and descripti
 English; the game keys most lines by FNV-1a of the English). `--all OUT_DIR` dumps every `/WINDOW` texture when
 hunting for new art.
 
-`uv run scripts/extract-models.py "<PC install>"` (two minutes; also by hand) makes the /maps page's models (below).
+`uv run scripts/extract-models.py "<PC install>"` (two minutes; also by hand) makes the /maps page's models (below) and its compass
+(`public/ui/compass*.png`).
 
 ## Architecture
 
@@ -120,6 +121,8 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   `.toolbar`, with Changes (n), a window listing each edited field as loaded -> now with a per-row Reset, and Issues (n), a
   list of every `:invalid` field, asked of the page once drawn, that focuses it on click (the browser's own bubble shows
   only the first, maybe off screen).
+- Short windows next to each other share a grid cell (`STACKS` in `form.tsx`: Metadata over Currency, Weapons over Armor, Headgear
+  over Footwear), so the page's order stays that of `FIELDS`.
 - Values set through a picker (`slot`, `picker`) have no row, unless the value is invalid, so the browser's validation can
   point at it.
 - Pickers are modal `<dialog class="picker">`s sharing `Picker` (`ui/picker.tsx`: styles, closing and `showArrows`; `SearchList` for the searchable ones) (the game shows
@@ -137,7 +140,7 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   while HP, MP or SP is below full): each to its stored max plus equipped Life Up, Magic Power or Special Power
   (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
 - "View location" (Metadata; `ViewWindow` in `ui/places.tsx`) shows the room as edited in 3D, with where the
-  player is and the items collected (as loaded) struck through. It is `/maps` in a frame, in the editor's language and without its list
+  player is and the items collected struck through. It is `/maps` in a frame, in the editor's language and without its list
   (`viewer.ts` `host`), which reads the save's part (`pickups.ts` `progress`) off the frame's `data-save`, so nothing of it is in an address.
 - "Allow dangerous edits" (`#dangerous`, off by default) adds Search locations, Search story and X/Y/Z to Metadata, which always
   names the location and story, and unlocks "Game rules" (`#game-rules`). Area and room are only ever set together, by
@@ -153,6 +156,8 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   (non hand-picked) items. "Hide spoilers" keeps out of those the characters not met yet, from the story as loaded (`met`;
   `save.ts` `metCharacters`, `JOINS`); only one Roan shows (neither between his goodbye and King Roan's return). Both
   re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.
+- The four options, and that the dangerous edits warning has been read, are remembered in a cookie (`options`, `main.tsx`) that lapses a week after the last visit to the editor; the looks and
+  language are in `localStorage`, for good.
 
 ### Bundled saves
 
@@ -187,10 +192,28 @@ much nearer is free, and left out if there's no room. An item's name has its des
 The bag's checkbox (`#show-pickups`, off by default, only there once a save has been opened) strikes them through as View location
 does and counts them by room in the list. `files.ts` `open` leaves the last save's `progress` in `localStorage` (`last-save`) for it.
 
+On the dev server it follows the PC version running on the same computer (`import.meta.env.DEV`, so the built site has none of it):
+`scripts/live-game.ts`, a Vite plugin, finds the game while a `/maps` page is open, starts `scripts/game-reader/game-reader.exe` (Rust,
+committed; `build.sh` makes it) in the game's own Wine or Proton session, as macOS lets nothing outside read its memory, and passes on
+what it reads as a `Progress` at `/__game` (server-sent events). "Follow the game" and "Turn with the game's camera" (only while following; around the player, `turnAbout`; the tilt stays the user's) then stand in for the bag's checkbox. It only reads, and
+only knows the one build of `grandia2.exe`; the addresses are in `game-reader.rs`. The room a save would hold is the last save's, not where you are.
+While following, and only then, the game's compass shows (`placeCompass`), set as the game's is, beads and all (`Progress.compass`: numbers into the room's
+`compass` in `room-models.json`, null there for one it never offers; one without a room's name has the word the game shows). Its jewel is north (`north`;
+44 rooms have their own), its disc shrinks as the place gets near (`discSize`; `wide` rooms from further off), and the name shows for a moment after a change.
+English only, like the rest of this.
+Enemies are the entries with 0x1000 set (and 3, until beaten) in the map script's list of what acts in the room (header slot at `[0x2709628]`).
+
 `scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`:
 `public/room-models/*.glb.gz` (LFS, unzipped in the browser; plain glTF, so Blender opens them) and
 `src/room-models.json` (exits, save point, pickups and `view`, where to start, in the game's units). A surface has
 either a normal (lit) or a baked colour (`KHR_materials_unlit`; the viewer brightens it, by eye against a screenshot).
+Paths lie as little as 0.05 above the ground, so heights are kept to 1/128 and the viewer's depth is plain distance
+(`gl_FragDepth`): coarser, either way, and they flicker from further off. A picture's holes count only on surfaces with the
+use-alpha flag, as in the game; one used both ways is stored twice. Models the script marks as not
+drawn (floors only to walk on, things a scene shows) are left out.
+Where two models lie exactly level, the game shows the later one: `layers` counts what's under each surface, and the viewer brings it that
+much nearer. Within one model the first shows, as windows are there by day, then by evening or night.
+The skies outdoors are the game's battle ones (`SKIES`, matched by eye; `public/skies/`), as it has none for places only seen from above.
 The world maps (rooms 1000-1040) are only pictures in the game: `WORLD` makes each a flat model, with its places
 marked by hand. Textures are matched to the models by `texture_files`; `RENUMBERED` and `BY_HAND` in `room_files.py`
 are for the rooms whose archive disagrees.
@@ -218,13 +241,18 @@ outside the game go in an `edited/` folder, which it skips):
 - `LEVEL_EXP` lives in `save.ts` itself (from `/BTL/SYS.AFS`).
 - `room-models.json`: from the map scripts' header slots 1 (where you come in from each room, taken as the way back to it),
   3 (which models stand where) and 19 (placed objects: item or gold, and the pickup's bit, which is `flags.json`'s; all
-  375 match, but the guide puts four of The Great Rift 3's in 2). Slot 23 is the compass's targets, at times the wrong room.
+  375 match, but the guide puts four of The Great Rift 3's in 2). Slot 23 is the compass's targets (u16 part of the room, bead or 0 for
+  never, name as text 0xD000 + n, room; at times the wrong one), slot 24's float at 16 its north.
 - `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
   fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is
-  `1 << (8 - n)`, checked against a playthrough). `scripts/diff-saves.ts` names
-  changed bits with it, and `src/pickups.ts` matches the pickups to the game's item and room names for the Pickups
-  window (Metadata's button; view only, as loaded; Hide spoilers leaves out places past the last one reached).
+  `1 << (8 - n)`, checked against a playthrough). What's in its 23 plain "Treasure Chest"s (three items each, all of them
+  given) and two amounts of gold it has wrong are from `room-models.json`, which `tests/pickups.test.ts` holds it to. It has the
+  Dual Fists and the single Valmar Magna a byte too far (0x10CF): #194 and the late saves in `reference/online-saves/` say 0x10CE.
+  `scripts/diff-saves.ts` names changed bits with it, and `src/pickups.ts` matches the pickups to the game's item and room
+  names for the Pickups window (Metadata's button; Hide spoilers leaves out places past the last one reached). Ticking one
+  there picks it up (`editor.ts` `pickUp`, `picked`: its bit, and its items or gold within the limits); what the save was
+  loaded with can't be put back. They aren't `FIELDS`, so anything that counts edits goes by `edits`, not `changed`.
 
 Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
 `dump/other_steam_save_guide.txt`). Known deviations from the guide: Tio's current
@@ -239,6 +267,8 @@ questions about the data, and things to try in game, are in TODO.md.
   `SPECK` pixels;
   the editor's shot over black and over white), so only opaque parts show (`SHOTS`: frame set, crop box, how to open
   the editor's part). The aim is a closer look, not 1:1.
+- The game's colours, measured from `reference/`, are variables at the top of `style.css` (`--text`, `--text-off`, `--teal`, `--navy`,
+  the window fills, the selection bar): use those rather than a new hex.
 - The theme is built from the game's own art in `public/ui/` (window frame, stone fill, portraits via
   `legend[data-face]`, icons). The font is 24px pixel squares: keep text sizes at multiples of 24px.
 - `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays

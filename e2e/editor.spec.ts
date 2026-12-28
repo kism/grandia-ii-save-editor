@@ -349,8 +349,8 @@ test("the Language menu: the game's own names in French and Japanese, remembered
   // Japanese names show as text, not the drawn English ones
   await expect(page.locator('legend[data-face="ryudo"]')).toHaveText(/リュード/)
   await expect(page.locator('legend[data-face="ryudo"]')).not.toHaveCSS('--name-row', /./)
-  // The Japanese glyphs are their own font and atlas, loaded only for Japanese
-  expect(await page.evaluate(() => document.fonts.check('24px Grandia', 'リュード'))).toBe(true)
+  // The Japanese glyphs are their own font and atlas, loaded only for Japanese, a moment after the text first shows
+  await expect.poll(() => page.evaluate(() => document.fonts.check('24px Grandia', 'リュード'))).toBe(true)
 
   await page.getByRole('button', { name: '言語' }).click()
   await page.getByRole('radio', { name: 'English' }).click()
@@ -644,8 +644,7 @@ test("a row pointed at by its name gets the game's selection bar, but not while 
 }) => {
   await openSave(page)
   const row = page.locator('fieldset[data-group="Currency"] label').first()
-  const box = await row.boundingBox()
-  await page.mouse.move((box?.x ?? 0) + 3, (box?.y ?? 0) + 10)
+  await row.hover({ position: { x: 3, y: 10 } })
   await expect(row).toHaveCSS('background-image', /linear-gradient/)
   await row.locator('input').hover()
   await expect(row).toHaveCSS('background-image', 'none')
@@ -871,6 +870,10 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   const recover = ryudo.getByRole('button', { name: 'Recover Ryudo' })
   await expect(hp).toHaveJSProperty('readOnly', true)
   await ryudo.getByLabel('Max HP').fill('3316')
+  // Inside the title bar, not over its edge
+  const bar = await ryudo.locator('.window-actions').boundingBox()
+  const button = await recover.boundingBox()
+  expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0) + 0.5)
   await recover.click()
   await expect(hp).toHaveValue('3316')
   await expect(recover).toBeHidden()
@@ -975,6 +978,39 @@ test('story progress: named in Metadata, editable with dangerous edits, and put 
   expect([...(await download()).subarray(0xebc, 0xebe)]).toEqual([0x9a, 0x4c])
 })
 
+test('the options are remembered until a week after the last visit', async ({ page, context }) => {
+  const options = ['Show everything', 'Hide spoilers', 'Allow dangerous edits', 'Game rules']
+  const ticked = () => Promise.all(options.map((name) => page.getByLabel(name).isChecked()))
+  const daysLeft = async () => {
+    const cookie = (await context.cookies()).find(({ name }) => name === 'options')
+    return ((cookie?.expires ?? 0) - Date.now() / 1000) / 86400
+  }
+  await openSave(page)
+  expect(await ticked()).toEqual([false, true, false, true])
+  await page.getByLabel('Show everything').check()
+  await page.getByLabel('Hide spoilers').uncheck()
+  await liftRules(page)
+  // As if last here six days ago: still as left, and the week starts again
+  const [cookie] = await context.cookies()
+  await context.addCookies([{ ...cookie, expires: Date.now() / 1000 + 86400 }])
+  expect(await daysLeft()).toBeLessThan(1.1)
+  await page.goto('/')
+  await openSave(page)
+  expect(await ticked()).toEqual([true, false, true, false])
+  await expect(page.getByLabel('X', { exact: true })).toBeVisible()
+  expect(await daysLeft()).toBeGreaterThan(6.9)
+  // So is the warning
+  await page.getByLabel('Allow dangerous edits').uncheck()
+  await page.getByLabel('Allow dangerous edits').check()
+  await expect(page.getByRole('dialog', { name: 'Dangerous edits' })).toBeHidden()
+  // Lapsed
+  await context.clearCookies()
+  await page.goto('/')
+  await openSave(page)
+  expect(await ticked()).toEqual([false, true, false, true])
+  await allowDangerous(page)
+})
+
 test('location is named in Metadata, and moved with dangerous edits', async ({ page }) => {
   await openSave(page)
   const location = page.locator('fieldset[data-group="Metadata"]')
@@ -987,13 +1023,19 @@ test('location is named in Metadata, and moved with dangerous edits', async ({ p
   await allowDangerous(page)
   await expect(search).toBeVisible()
   const name = page.getByLabel('Save Point Name')
-  // The player position (floats) is there too, and goes back as loaded when it's unticked
+  // The player position (floats) is there too, on one line, and goes back as loaded when it's unticked
+  const boxes = await Promise.all(
+    ['X', 'Y', 'Z'].map((axis) => location.getByLabel(axis, { exact: true }).boundingBox()),
+  )
+  expect(new Set(boxes.map((box) => box?.y)).size).toBe(1)
   await x.fill('-12.5')
   expect(await x.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
   await page.getByLabel(/Allow dangerous edits/).uncheck()
   await expect(search).toBeHidden()
   await expect(x).toBeHidden()
-  await allowDangerous(page)
+  // The warning has been read, so it doesn't come back
+  await page.getByLabel(/Allow dangerous edits/).check()
+  await expect(page.getByRole('dialog', { name: 'Dangerous edits' })).toBeHidden()
   await expect(x).toHaveValue('0')
   await expect(page.getByRole('button', { name: 'Download edited save' })).not.toHaveClass(/changed/)
   // "Search locations" opens a centred box: every room, filtered by every word typed; picking one moves there,
@@ -1288,7 +1330,35 @@ test('notes signs of an edited save, sparing spoilers, and still downloads it', 
   await download
 })
 
-test('Pickups lists what the save has collected and missed, sparing places not reached', async ({ page }) => {
+test('short windows share a cell, in the same order', async ({ page }) => {
+  await openSave(page)
+  const at = async (group: string) =>
+    (await page.locator(`fieldset[data-group="${group}"]`).boundingBox()) as { x: number; y: number; height: number }
+  const [metadata, currency, ryudo] = [await at('Metadata'), await at('Currency'), await at('Ryudo')]
+  expect(currency.x).toBe(metadata.x)
+  expect(ryudo.y).toBe(metadata.y)
+  expect(ryudo.x).toBeGreaterThan(metadata.x)
+  // As far under as one row of cells is under the next
+  const gap = currency.y - metadata.y - metadata.height
+  expect(gap).toBeGreaterThan(0)
+  expect(gap).toBeLessThan(50)
+  const groups = page.locator('#editor fieldset')
+  expect((await groups.evaluateAll((all) => all.map((f) => (f as HTMLElement).dataset.group))).slice(-9)).toEqual([
+    'Consumables',
+    'Weapons',
+    'Armor',
+    'Headgear',
+    'Footwear',
+    'Accessories',
+    'Valuables',
+    'Books',
+    'Eggs',
+  ])
+})
+
+test('Pickups lists what the save has collected and missed, sparing places not reached, and picks up the rest', async ({
+  page,
+}) => {
   // Two of Witt Forest Path's four, and one of the Black Forest 1's one
   const save = vms((v) => {
     v.setUint8(0x1004, 0x60)
@@ -1297,14 +1367,41 @@ test('Pickups lists what the save has collected and missed, sparing places not r
   await openSave(page, save, 'PICKUPS.VMS')
   await page.getByRole('button', { name: 'Pickups (3 of 375)' }).click()
   const list = page.locator('#pickups-list')
+  // Its cell of the sheet and no more, or the next row's picture shows under it
+  await expect(list.locator('.item-icon').first()).toHaveCSS('height', '26px')
   await expect(list.locator('h3')).toHaveText(['WITT FOREST PATH2 of 4', 'THE BLACK FOREST 11 of 1'])
-  await expect(list.locator('li').first()).toHaveText('Wound SalveCollected')
-  await expect(list.locator('li.missing')).toHaveText(['Blizzard CharmMissing', 'Treasure ChestMissing'])
+  await expect(list.locator('li').first()).toHaveText('Wound Salve')
+  await expect(list.getByRole('checkbox').first()).toBeChecked()
+  await expect(list.getByRole('checkbox').first()).toBeDisabled()
+  await expect(list.locator('li.missing')).toHaveText(['Blizzard Charm', "Wound SalveHand GrenadeYomi's Elixir"])
   await expect(list).toContainText('Places not reached yet, hidden as spoilers: 59')
   await page.getByLabel('Missing only').check()
   await expect(list.locator('h3')).toHaveCount(1)
   await expect(list.locator('li')).toHaveCount(2)
+
+  // Picking up: the row stays, the counts follow, and Changes has it with what it gave
+  const chest = list.getByRole('checkbox', { name: "Wound Salve, Hand Grenade, Yomi's Elixir" })
+  await chest.check()
+  await expect(list.locator('h3')).toHaveText('WITT FOREST PATH3 of 4')
+  await chest.uncheck()
+  await expect(page.locator('#changes')).toBeHidden()
+  await list.getByRole('button', { name: 'Pick up all: WITT FOREST PATH' }).click()
+  await expect(list).toBeFocused()
+  await expect(list.locator('h3')).toHaveText('WITT FOREST PATH4 of 4')
+  await expect(list.getByRole('checkbox', { checked: true })).toHaveCount(2)
   await page.locator('#pickups-dialog .picker-close').click()
+  // One the item windows only show with Show everything
+  await page.getByLabel('Show everything').check()
+  await expect(page.getByLabel('Hand Grenade', { exact: true })).toHaveValue('1')
+  await page.getByRole('button', { name: 'Changes (6)' }).click()
+  await page.getByRole('button', { name: 'Reset Blizzard Charm (WITT FOREST PATH)' }).click()
+  await expect(page.locator('#changes-list li').last()).toContainText('(WITT FOREST PATH): Missing -> Collected')
+  await page.locator('#changes-dialog .picker-close').click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download').click()])
+  const bytes = await readFile(await download.path())
+  expect(bytes[0x1004]).toBe(0x68)
+  await page.locator('#reset').click()
+  await expect(page.locator('#changes')).toBeHidden()
 
   // Every place with spoilers on show, and another save's own counts
   await page.getByLabel('Hide spoilers').uncheck()
@@ -1541,7 +1638,19 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
       )
     }),
   ).toEqual([])
-  await page.goto('/maps#2010')
+  // Another room asked for just as the view is put in the address, a moment after it moved: before the page hears of it
+  await page.evaluate(() => {
+    const { setTimeout } = window
+    let remember = () => {}
+    window.setTimeout = ((f: () => void) => {
+      remember = f
+      return 0
+    }) as typeof setTimeout
+    document.getElementById('reset')?.click()
+    window.setTimeout = setTimeout
+    location.hash = '#2010'
+    remember()
+  })
   await expect(page.locator('#name')).toHaveText('CARBO INN')
 
   // Its one exit is under the controls until they're folded away
@@ -1559,6 +1668,9 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await exit.click()
   await expect(page.locator('#name')).toHaveText('CARBO VILLAGE')
   await expect(page.locator('#rooms li a[aria-current]')).toHaveText('CARBO VILLAGE')
+
+  // The game's compass is only for following the game
+  await expect(page.locator('#compass')).toBeHidden()
 
   // Out to the world map, a flat picture, and on from there
   await page.goto('/maps#2400')

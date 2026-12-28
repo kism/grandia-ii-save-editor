@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { PLACES, placesReached, progress, taken } from '../src/pickups'
+import models from '../src/room-models.json'
 import roomNames from '../src/room-names.json'
 import { roomName } from '../src/save'
 import { vms } from './fixture'
@@ -13,10 +14,19 @@ it('names every pickup and place as the game does', () => {
   const all = PLACES.flatMap((p) => p.pickups)
   expect(all).toHaveLength(375)
   expect(new Set(all.map((p) => `${p.offset}:${p.mask}`)).size).toBe(375)
-  // Only the guide's plain "Treasure Chest"s have neither
-  expect(all.filter((p) => !p.item && !p.gold)).toHaveLength(23)
+  // The guide's plain "Treasure Chest"s have three items
+  expect(all.filter((p) => p.items.length === 3)).toHaveLength(23)
   const rooms = new Set(Object.values(roomNames))
   expect(PLACES.filter((p) => !rooms.has(p.room))).toEqual([])
+})
+
+it("gives what the game's own map scripts say, bit by bit", () => {
+  const placed = Object.values(models).flatMap(
+    (room) => room.pickups as { bit: number; items?: number[]; gold?: number }[],
+  )
+  const theirs = new Map(placed.map(({ bit, items = [], gold }) => [bit, { items, gold }]))
+  for (const { offset, mask, items, gold } of PLACES.flatMap((p) => p.pickups))
+    expect({ items, gold }).toEqual(theirs.get((offset - 0x1004) * 8 + Math.clz32(mask) - 24))
 })
 
 it('counts places up to the last with something collected, or the one stood in', () => {

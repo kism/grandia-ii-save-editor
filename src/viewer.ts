@@ -3,6 +3,7 @@
 import {
   axes,
   type Camera,
+  discSize,
   fromHash,
   look,
   matrix,
@@ -11,7 +12,9 @@ import {
   project,
   slide,
   toHash,
+  turnAbout,
   type Vec,
+  wayTo,
 } from './camera.ts'
 import { parseGlb, unzip } from './glb.ts'
 import { type Box, type Name, nearest, placeNames, spotsFor } from './labels.ts'
@@ -30,6 +33,10 @@ type Room = {
   exits: { to: string; at: number[] }[]
   pickups: { at: number[]; bit: number; items?: number[]; gold?: number }[]
   save?: number[]
+  compass?: ({ to?: string; name?: string; at: number[] } | null)[] // what the game's can be set to, by its number
+  north?: number // where the compass has it, in degrees back from the map's own
+  wide?: boolean // its compass's disc starts to shrink from further off
+  sky?: number // one of public/skies/, outdoors
 }
 const ROOMS = models as Record<string, Room>
 const START = '2000'
@@ -51,6 +58,8 @@ if (host) {
 // while its box is ticked
 const showPickups = byId<HTMLInputElement>('show-pickups')
 let save: Progress | null = null
+// The game itself, on the dev server while it's running (scripts/live-game.ts), instead of any save
+let live: Progress | null = null
 // A bit for each pickup, from the high one down
 const taken = (bit: number) => !!save && (save.collected[bit >> 3] & (0x80 >> (bit & 7))) !== 0
 
@@ -70,11 +79,13 @@ let loading: AbortController | undefined
 
 // The world maps are flat pictures (the only rooms with names of their own), so they're moved as a web map is, never turned
 const flat = () => !!ROOMS[room]?.name
+// How much of the picture's left the list of rooms is over (findCovered): what's looked at is in the middle of the rest
+let beside = 0
 const slideBy = (drag: number[], zoom?: number, about?: number[]) =>
-  slide(camera, ROOMS[room].view[3], Math.min(canvas.clientWidth, canvas.clientHeight), drag, zoom, about)
+  slide(camera, ROOMS[room].view[3], Math.min(canvas.clientWidth - beside, canvas.clientHeight), drag, zoom, about)
 const fromMiddle = (x: number, y: number) => {
   const { left, top, width, height } = canvas.getBoundingClientRect()
-  return [x - left - width / 2, y - top - height / 2]
+  return [x - left - (width + beside) / 2, y - top - height / 2]
 }
 
 // ---- What's marked in the room
@@ -119,7 +130,9 @@ const markRoom = ({ exits, pickups, save: point }: Room) => {
   marked = [
     ...exits.map(({ to, at }) => mark('exit', at, [t('To {place}', { place: nameInGame(to) })], ROOMS[to] && to)),
     ...(point ? [mark('save', point, [t('Save point')])] : []),
-    ...(save?.room === room && save.at.every(Number.isFinite) ? [mark('you', save.at, [t('You are here')])] : []),
+    ...(save?.room === room && !flat() && save.at.every(Number.isFinite)
+      ? [mark('you', save.at, [t('You are here')])]
+      : []),
     ...pickups.map(({ at, bit, items = [], gold }) => {
       const it = mark(
         taken(bit) ? 'pickup taken' : 'pickup',
@@ -136,9 +149,33 @@ const markRoom = ({ exits, pickups, save: point }: Room) => {
 let covered: Box[] = []
 const findCovered = () => {
   const { left, top } = canvas.getBoundingClientRect()
-  covered = [byId('rooms'), byId('here')].map((el) => {
+  covered = [byId('rooms'), byId('here'), compass].map((el) => {
     const { x, y, width, height } = el.getBoundingClientRect()
     return { x: x - left, y: y - top, w: width, h: height }
+  })
+  // On a phone it's over all of it
+  beside = byId('rooms-body').hidden || narrow.matches ? 0 : covered[0].x + covered[0].w
+}
+
+const isCovered = (x: number, y: number) => covered.some((b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)
+
+// The running game's enemies: only dots, as there can be a dozen, all on the move
+const enemyDots: HTMLElement[] = []
+const placeEnemies = (m: number[]) => {
+  const { clientWidth: w, clientHeight: h } = canvas
+  const enemies = live?.room === room && !flat() ? (live.enemies ?? []) : []
+  while (enemyDots.length < enemies.length) {
+    const dot = document.createElement('i')
+    dot.className = 'enemy'
+    enemyDots.push(dot)
+  }
+  enemyDots.forEach((dot, i) => {
+    const on = enemies[i] && project(m, enemies[i] as Vec)
+    dot.hidden = !on || isCovered(on.x * w, on.y * h)
+    // Turned into a diamond here: CSS's own rotate would turn where it goes as well
+    if (on) dot.style.transform = `translate(${Math.round(on.x * w)}px, ${Math.round(on.y * h)}px) rotate(45deg)`
+    // markRoom clears them away with the rest
+    if (!dot.isConnected) marks.append(dot)
   })
 }
 
@@ -149,8 +186,7 @@ const placeMarks = (m: number[]) => {
   for (const mark of marked) {
     const on = project(m, mark.at)
     const [x, y] = on ? [on.x * w, on.y * h] : [-1, -1]
-    const shows =
-      x >= 0 && x <= w && y >= 0 && y <= h && !covered.some((b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)
+    const shows = x >= 0 && x <= w && y >= 0 && y <= h && !isCovered(x, y)
     mark.dot.hidden = !shows
     mark.label.hidden = true
     mark.line.removeAttribute('d')
@@ -176,6 +212,51 @@ const placeMarks = (m: number[]) => {
   })
 }
 
+// ---- The game's compass, only while following the game (so on the dev server only), set as the game's is: the ring's jewel
+// to the north, the arrow to the place, and the green disc smaller the nearer that is
+
+const compass = byId('compass')
+const face = compass.querySelector('.compass-face') as HTMLElement
+const [disc, ring, arrow] = face.children as unknown as HTMLElement[]
+let isFollowing = () => false
+let pointing: object | undefined
+let beads = ''
+const placeCompass = () => {
+  const now = isFollowing() && live?.room === room ? live.compass : undefined
+  const { compass: places, north = 0, wide } = ROOMS[room]
+  const to = now && places?.[now.places[now.set] ?? -1]
+  compass.hidden = !to
+  // Its name shows for a moment, as in the game
+  if (to !== pointing) {
+    pointing = to ?? undefined
+    const name = byId('compass-name')
+    name.textContent = to ? (to.to ? nameInGame(to.to) : (to.name ?? '')) : ''
+    compass.ariaLabel = `Compass, pointing to ${name.textContent || 'somewhere here'}`
+    for (const old of name.getAnimations()) old.cancel()
+    if (name.textContent) name.animate({ opacity: [1, 1, 0], visibility: 'visible', offset: [0, 0.9, 1] }, 2500)
+  }
+  if (!now || !to || !live) return
+  // A bead on the rim for each of its eight, clockwise from the top: black for one left out for now
+  if (beads !== JSON.stringify(now)) {
+    beads = JSON.stringify(now)
+    for (const old of face.querySelectorAll('.bead')) old.remove()
+    for (const [i, n] of now.places.entries()) {
+      if (n === null) continue
+      const bead = document.createElement('i')
+      bead.className = i === now.set ? 'bead at' : 'bead'
+      const turn = ((22.5 + 45 * i) * Math.PI) / 180
+      bead.style.translate = `${47.5 * Math.sin(turn)}px ${-47.5 * Math.cos(turn)}px`
+      face.append(bead)
+    }
+  }
+  ring.style.rotate = `${-camera.turn - (north * Math.PI) / 180}rad`
+  // In a battle, with the player nowhere, it stays as it was
+  if (!live.at.every(Number.isFinite)) return
+  const { turn, far } = wayTo(camera.turn, to.at as Vec, live.at as Vec)
+  arrow.style.rotate = `${turn}rad`
+  disc.style.scale = `${discSize(far, wide)}`
+}
+
 // ---- Drawing: only when something has changed
 
 let due = false
@@ -189,7 +270,18 @@ const draw = () => {
 let remember = 0
 const rememberView = () => {
   clearTimeout(remember)
-  remember = window.setTimeout(() => history.replaceState(null, '', toHash(room, camera)), 300)
+  remember = window.setTimeout(() => {
+    // Not over the address of another room, just asked for and about to be opened
+    const { room: asked } = fromHash(location.hash)
+    if (asked === room || !ROOMS[asked]) history.replaceState(null, '', toHash(room, camera))
+  }, 300)
+}
+
+// While it turns with the game's camera, only the tilt is left to choose: from level to straight down, around the player
+let isLocked = () => false
+const lookBy = (turn: number, tilt: number) => {
+  if (!live || !isLocked()) return look(camera, turn, tilt)
+  turnAbout(camera, live.at as Vec, camera.turn, Math.min(Math.max(camera.tilt + tilt, -Math.PI / 2), 0))
 }
 
 const held = new Set<string>()
@@ -214,7 +306,7 @@ function frame(now: number) {
       const pixels = 600 * seconds * faster
       slideBy([-right * pixels, up * pixels], Math.exp(higher * seconds * faster))
     } else if (MOVES[code]) move(camera, ...(MOVES[code].map((n) => n * step) as Vec))
-    else if (TURNS[code]) look(camera, TURNS[code][0] * seconds * 1.5, TURNS[code][1] * seconds * 1.5)
+    else if (TURNS[code]) lookBy(TURNS[code][0] * seconds * 1.5, TURNS[code][1] * seconds * 1.5)
     going ||= !!(MOVES[code] || TURNS[code])
   }
   before = going ? now : 0
@@ -225,9 +317,13 @@ function frame(now: number) {
   const scale = window.devicePixelRatio
   const [w, h] = [Math.round(canvas.clientWidth * scale), Math.round(canvas.clientHeight * scale)]
   if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h })
-  const m = matrix(camera, w / h)
+  const m = matrix(camera, (w - beside * scale) / h, beside / canvas.clientWidth)
   view?.draw({ camera: m, at: camera.at, ...axes(camera) })
   placeMarks(m)
+  if (import.meta.env.DEV) {
+    placeEnemies(m)
+    if (ROOMS[room]) placeCompass()
+  }
 }
 const moved = () => {
   rememberView()
@@ -249,6 +345,17 @@ const fetchModel = async ({ model, size }: Room, signal: AbortSignal) => {
     status.textContent = t('Loading {n}%', { n: Math.min(Math.round((got / size) * 100), 99) })
   }
   return unzip(new Uint8Array(await new Blob(chunks).arrayBuffer()))
+}
+
+// After the room, which does without if it won't load. The sea's horizon is lower in its picture than the others' land,
+// and the clouds' higher
+const showSky = async (n: number, signal: AbortSignal) => {
+  const response = await fetch(`/skies/${n}.webp`, { signal }).catch(() => undefined)
+  if (!response?.ok) return
+  const image = await createImageBitmap(await response.blob())
+  if (signal.aborted) return
+  view?.setSky(image, { 158: 0.6, 159: 0.93 }[n] ?? (n >= 154 ? 0.82 : 0.7))
+  draw()
 }
 
 const start = ({ view: [x, y, z, reach, tilt] }: Room) => overview([x, y, z], reach, tilt)
@@ -287,6 +394,7 @@ const go = async () => {
   try {
     const got = await fetchModel(now, signal)
     if (!(await view.load(parseGlb(got), () => !signal.aborted))) return
+    if (now.sky) showSky(now.sky, signal)
     status.textContent = ''
     // So the keys fly it at once
     if (host) canvas.focus({ preventScroll: true })
@@ -343,8 +451,7 @@ stage.addEventListener('pointermove', (e) => {
     move(camera, (-dx * pan) / 2, (dy * pan) / 2, (apart - wasApart) * pan * 2)
   } else if (e.buttons & 6) move(camera, -dx * pan, dy * pan, 0)
   // A mouse turns your head; a finger holds the scene
-  else
-    look(camera, dx * (e.pointerType === 'mouse' ? 0.004 : -0.005), dy * (e.pointerType === 'mouse' ? -0.004 : 0.005))
+  else lookBy(dx * (e.pointerType === 'mouse' ? 0.004 : -0.005), dy * (e.pointerType === 'mouse' ? -0.004 : 0.005))
   Object.assign(was, { x: e.clientX, y: e.clientY })
   moved()
 })
@@ -402,9 +509,9 @@ byId('show-marks').addEventListener('click', (e) => {
 // The save's items in the room and, on the page, how many of each room's in the list
 const showSave = () => {
   const last: Progress | null = JSON.parse(host?.dataset.save ?? localStorage.getItem('last-save') ?? 'null')
-  byId('pickups').hidden = !last
+  byId('pickups').hidden = !last || !!live
   byId('last-save').textContent = last?.name ?? ''
-  save = host || showPickups.checked ? last : null
+  save = live ?? (host || showPickups.checked ? last : null)
   for (const a of links) {
     const { pickups } = ROOMS[a.hash.slice(1)]
     if (save && pickups.length) a.dataset.count = `${pickups.filter((p) => taken(p.bit)).length}/${pickups.length}`
@@ -422,6 +529,101 @@ showPickups.addEventListener('change', () => {
 // Another opened in the editor in another tab
 if (!host) window.addEventListener('storage', showSave)
 showSave()
+
+// ---- Following the game: the dev server's only, so none of this is in the built site
+
+if (import.meta.env.DEV && !host) {
+  const option = (name: string, title: string, key: string, onChange: () => void) => {
+    const row = document.createElement('label')
+    Object.assign(row, { className: 'option', hidden: true, title })
+    const box = document.createElement('input')
+    box.type = 'checkbox'
+    box.checked = localStorage.getItem(key) === '1'
+    box.addEventListener('change', () => {
+      localStorage.setItem(key, box.checked ? '1' : '0')
+      onChange()
+    })
+    row.append(box, name)
+    byId('pickups').before(row)
+    return { row, box }
+  }
+  const { row: followRow, box: follow } = option(
+    'Follow the game',
+    'Go where the player goes. Choosing a room stops it. The red diamonds are enemies',
+    'follow-game',
+    () => {
+      angle.disabled = !follow.checked
+      if (follow.checked) goThere()
+      draw()
+    },
+  )
+  const { row: angleRow, box: angle } = option(
+    "Turn with the game's camera",
+    'Drag up or down to look from higher or lower',
+    'game-angle',
+    () => lockAngle(),
+  )
+
+  isFollowing = () => follow.checked
+  // Only while following, but remembered for the next time
+  angle.disabled = !follow.checked
+
+  const isSomewhere = (p: Progress) => p.at.every(Number.isFinite)
+  // Where the view last went with the player. A battle, with no position, doesn't lose it
+  let followed: Progress | null = null
+  // To the player's room, and over them, closer than a whole room, once they're somewhere in it
+  const goThere = () => {
+    if (!live || !ROOMS[live.room]) return
+    const { name, view } = ROOMS[live.room]
+    const over = !name && isSomewhere(live) ? overview(live.at as Vec, Math.min(view[3], 1500)) : undefined
+    if (over && angle.checked && live.turn !== undefined) turnAbout(over, live.at as Vec, live.turn, over.tilt)
+    followed = over ? live : null
+    // Not a step for the back button
+    if (live.room !== room) location.replace(over ? toHash(live.room, over) : `#${live.room}`)
+    else if (over) {
+      camera = over
+      moved()
+    }
+  }
+  // Around the player, so they stay where they are on the screen
+  const lockAngle = () => {
+    if (live?.turn === undefined || !isLocked() || camera.turn === live.turn) return
+    turnAbout(camera, live.at as Vec, live.turn, camera.tilt)
+    moved()
+  }
+  isLocked = () =>
+    follow.checked && angle.checked && live?.turn !== undefined && live.room === room && !flat() && isSomewhere(live)
+  // An exit or a room in the list
+  document.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('a[href^="#"]')) {
+      follow.checked = false
+      angle.disabled = true
+    }
+  })
+
+  new EventSource('/__game').onmessage = ({ data }) => {
+    const was = live
+    live = JSON.parse(data)
+    followRow.hidden = angleRow.hidden = !live
+    if (live && follow.checked) {
+      if (live.room !== room || (isSomewhere(live) && followed?.room !== room)) goThere()
+      else if (followed && isSomewhere(live) && String(live.at) !== String(followed.at)) {
+        // By as much as the player moved, so it stays turned and as near as it was
+        for (const i of [0, 1, 2]) camera.at[i] += live.at[i] - followed.at[i]
+        followed = live
+        moved()
+      }
+    }
+    lockAngle()
+    // Only the player moved: just their mark does, 20 times a second
+    const you = marked.find((m) => m.label.classList.contains('you'))
+    if (you && live && was?.room === live.room && String(was.collected) === String(live.collected)) {
+      if (isSomewhere(live)) you.at = live.at as Vec
+      draw()
+    } else showSave()
+  }
+}
+
 byId('reset').addEventListener('click', () => {
   if (!ROOMS[room]) return
   camera = start(ROOMS[room])
@@ -452,6 +654,6 @@ const resized = new ResizeObserver(() => {
   findCovered()
   draw()
 })
-for (const el of [canvas, byId('rooms'), byId('here')]) resized.observe(el)
+for (const el of [canvas, byId('rooms'), byId('here'), compass]) resized.observe(el)
 // Names are measured, so once the game's font is there, with its Japanese half if that's the language
 document.fonts.load('24px Grandia', document.documentElement.lang === 'ja' ? 'Aア' : 'A').finally(go)

@@ -11,16 +11,18 @@ export const axes = ({ turn, tilt }: Camera): { right: Vec; up: Vec; ahead: Vec 
 }
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
-// World to clip space, by columns as WebGL takes it, with nothing too far to see
-export const matrix = (camera: Camera, aspect: number): number[] => {
+// World to clip space, by columns as WebGL takes it, with nothing too far to see. `covered` is how much of the width, from
+// the left, a window is over: the aspect is the rest's, and what's looked at is in the middle of that
+export const matrix = (camera: Camera, aspect: number, covered = 0): number[] => {
   const { right, up, ahead } = axes(camera)
   // FOV is the shorter side's, so a tall phone sees as much across as a wide screen does down
   const zoom = 1 / Math.tan(FOV / 2)
   const [sx, sy] = aspect > 1 ? [zoom / aspect, zoom] : [zoom, zoom * aspect]
   const [r, u, a] = [right, up, ahead].map((v) => dot(v, camera.at))
+  const across = (x: number, w: number) => x * sx * (1 - covered) + w * covered
   return [
-    ...[0, 1, 2].flatMap((i) => [right[i] * sx, up[i] * sy, ahead[i], ahead[i]]),
-    ...[-r * sx, -u * sy, -a - 2 * NEAR, -a],
+    ...[0, 1, 2].flatMap((i) => [across(right[i], ahead[i]), up[i] * sy, ahead[i], ahead[i]]),
+    ...[across(-r, -a), -u * sy, -a - 2 * NEAR, -a],
   ]
 }
 
@@ -39,6 +41,29 @@ export const move = (camera: Camera, right: number, up: number, ahead: number) =
 export const look = (camera: Camera, turn: number, tilt: number) => {
   camera.turn = (camera.turn + turn) % (2 * Math.PI)
   camera.tilt = Math.min(Math.max(camera.tilt + tilt, -Math.PI / 2), Math.PI / 2)
+}
+
+// To an angle by going around a place, which stays where it is on the screen
+export const turnAbout = (camera: Camera, place: Vec, turn: number, tilt: number) => {
+  const { right, up, ahead } = axes(camera)
+  const to = place.map((n, i) => n - camera.at[i]) as Vec
+  const [r, u, a] = [right, up, ahead].map((v) => dot(v, to))
+  Object.assign(camera, { turn, tilt })
+  const now = axes(camera)
+  camera.at = place.map((n, i) => n - now.right[i] * r - now.up[i] * u - now.ahead[i] * a) as Vec
+}
+
+// How far a place is from the player, and which way: clockwise from straight up the screen, as the game's compass has it
+export const wayTo = (turn: number, [x, , z]: Vec, [fx, , fz]: Vec) => ({
+  turn: Math.atan2(x - fx, fz - z) - turn,
+  far: Math.hypot(x - fx, z - fz),
+})
+
+// How big the compass's green disc is, that far from the place: nothing once there. The game's own numbers (0x5D9456), one
+// set for rooms it has as wide and one for the rest
+export const discSize = (far: number, wide = false) => {
+  if (wide) return far <= 1000 ? 0 : Math.min(0.3 + ((far - 1000) / 11000) * 0.7, 1)
+  return far <= 1600 ? (far / 1600) * 0.8 : Math.min(0.8 + ((far - 1600) / 5900) * 0.2, 1)
 }
 
 const back = (reach: number) => (reach * 1.15) / Math.tan(FOV / 2) + 100

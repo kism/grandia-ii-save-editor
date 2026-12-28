@@ -3,6 +3,7 @@
 // Vitest covers it (tests/editor.test.ts). Field i is FIELDS[i] throughout
 import { batch, computed, signal } from '@preact/signals'
 import { type Opened, openFile } from './file'
+import { mark, type Pickup, taken } from './pickups'
 import {
   CHARACTERS,
   expAgrees,
@@ -12,6 +13,7 @@ import {
   fullStat,
   GROWING,
   ITEM_SAVE,
+  ITEMS,
   LEVEL_EXP,
   levelFor,
   levelStats,
@@ -54,6 +56,8 @@ export const values = FIELDS.map(() => signal(''))
 export const loaded = FIELDS.map(() => signal(''))
 export const name = signal('')
 export const loadedName = signal('')
+// The chests and items picked up here, each with what that added: fields, and how much
+export const picked = signal<ReadonlyMap<Pickup, [i: number, added: number][]>>(new Map())
 
 // "Allow dangerous edits" allows moving the player and the story and frees "Game rules", which is ticked and locked while
 // it's off. Game rules ticked: the game's limits apply
@@ -91,7 +95,7 @@ export const canRecover = (c: string) => STATS.some((stat) => num(index(c, stat)
 
 const AREA = index('Location', 'Area')
 const ROOM = index('Location', 'Room')
-const POSITION = ['X', 'Y', 'Z'].map((axis) => index('Location', axis))
+export const POSITION = ['X', 'Y', 'Z'].map((axis) => index('Location', axis))
 
 // What's wrong with a field beyond its own limits, for setCustomValidity: '' when nothing is
 const problems = new Map<number, () => string>()
@@ -238,8 +242,9 @@ export const windowShows = (group: string) => {
 // Every field that differs from the loaded save, and whether the name does
 export const changed = computed(() => FIELDS.flatMap((_, i) => (values[i].value === loaded[i].value ? [] : [i])))
 export const nameChanged = computed(() => name.value !== loadedName.value)
+export const edits = computed(() => changed.value.length + (nameChanged.value ? 1 : 0) + picked.value.size)
 // Differs from the file: what lights Download
-export const pending = computed(() => changed.value.length > 0 || nameChanged.value || !!original.value?.replaced)
+export const pending = computed(() => edits.value > 0 || !!original.value?.replaced)
 // Edits not downloaded yet: leaving the page or opening another file asks first. Not the same as pending, as a download
 // leaves the edits showing
 export const unsaved = signal(false)
@@ -280,6 +285,37 @@ export const equip = (i: number, record: number) =>
     })
   })
 
+// Picking up a chest or an item lying about, as if in the game: it's marked as collected, and what it holds joins the
+// items or gold, as far as the limits go. An equipped egg isn't in the count, so another doesn't join it. Putting one back
+// takes out what it added; what the save was loaded with stays collected
+const GOLD = index('Currency', 'Gold')
+const ITEM_FIELDS = new Map(FIELDS.flatMap((f, i) => (ITEMS[`0x${f.offset.toString(16)}`] ? [[f.offset, i]] : [])))
+export const collected = (p: Pickup) => picked.value.has(p) || (!!save.value && taken(save.value, p))
+export const pickUp = (pickups: Pickup[]) =>
+  act(() => {
+    const now = new Map(picked.value)
+    for (const p of pickups.filter((p) => !collected(p))) {
+      const gives = p.items.map((record) => [ITEM_FIELDS.get(ITEM_SAVE + record) as number, 1])
+      if (p.gold) gives.push([GOLD, p.gold])
+      now.set(
+        p,
+        gives.map(([i, n]) => {
+          const had = num(i) || 0
+          const room = eggHeld(FIELDS[i]) ? 0 : Math.max(0, limit(FIELDS[i], gameRules.value) - had)
+          const added = Math.min(n, room)
+          if (added) type(i, String(had + added))
+          return [i, added]
+        }),
+      )
+    }
+    picked.value = now
+  })
+export const putBack = (p: Pickup) =>
+  act(() => {
+    for (const [i, added] of picked.value.get(p) ?? []) if (added) type(i, String(Math.max(0, (num(i) || 0) - added)))
+    picked.value = new Map([...picked.value].filter(([other]) => other !== p))
+  })
+
 // "Max!": everything in a window at the game's limit, whether or not Game rules is ticked: gold and coins, books and eggs
 // owned, a character's level (EXP follows), stats and skill slots, and the level of every move, spell and skill a slot
 // holds. Equipment (equipped eggs included), equipped skills and item counts are left alone; a window of only those has
@@ -314,6 +350,7 @@ export const reset = (group?: string) =>
       if (group === undefined || windowOf(f) === group) values[i].value = loaded[i].value
     })
     if (group === undefined || group === 'Metadata') name.value = loadedName.value
+    if (group === undefined) picked.value = new Map()
     for (const s of settle) s()
   })
 
@@ -358,6 +395,7 @@ export const openBytes = (
       loaded[i].value = values[i].value
     })
     name.value = loadedName.value = readName(view)
+    picked.value = new Map()
     original.value = { ...opened, name: fileName, local, replaced }
     save.value = view
     shownRoomName = undefined
@@ -375,6 +413,7 @@ export const pack = () => {
   FIELDS.forEach((f, i) => {
     write(view, f, num(i), gameRules.value)
   })
+  mark(view, picked.value.keys())
   writeName(view, name.value)
   updateCrc(view)
   return pack(bytes)
@@ -389,6 +428,8 @@ export const savedOver = () =>
       loaded[i].value = values[i].value
     })
     loadedName.value = name.value
+    if (save.value) mark(save.value, picked.value.keys())
+    picked.value = new Map()
     if (original.value) original.value = { ...original.value, replaced: false }
     unsaved.value = false
   })

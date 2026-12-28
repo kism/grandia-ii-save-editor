@@ -21,7 +21,8 @@
     "offset": 4100,
     "mask": 8,
     "kind": "pickup",
-    "name": "Treasure Chest (Witt Forest Path)"
+    "name": "Treasure Chest (Witt Forest Path)",
+    "items": [105, 224, 123]
   },
   {
     "offset": 4101,
@@ -123,7 +124,7 @@
     "offset": 4107,
     "mask": 32,
     "kind": "pickup",
-    "name": "50 Gold (Inor Mountains, 1)"
+    "name": "150 Gold (Inor Mountains, 1)"
   },
   {
     "offset": 4107,
@@ -141,7 +142,8 @@
     "offset": 4107,
     "mask": 4,
     "kind": "pickup",
-    "name": "Treasure Chest (Inor Mountains, 2)"
+    "name": "Treasure Chest (Inor Mountains, 2)",
+    "items": [126, 123, 745]
   },
   {
     "offset": 4107,
@@ -291,7 +293,8 @@
     "offset": 4119,
     "mask": 2,
     "kind": "pickup",
-    "name": "Treasure Chest (Baked Plains, 2)"
+    "name": "Treasure Chest (Baked Plains, 2)",
+    "items": [114, 744, 769]
   },
   {
     "offset": 4119,
@@ -393,7 +396,7 @@
     "offset": 4125,
     "mask": 2,
     "kind": "pickup",
-    "name": "200 Gold (Liligue Cave, 1)"
+    "name": "400 Gold (Liligue Cave, 1)"
   },
   {
     "offset": 4125,
@@ -417,7 +420,8 @@
     "offset": 4126,
     "mask": 32,
     "kind": "pickup",
-    "name": "Treasure Chest (Liligue Cave, 2)"
+    "name": "Treasure Chest (Liligue Cave, 2)",
+    "items": [104, 743, 315]
   },
   {
     "offset": 4126,
@@ -435,7 +439,8 @@
     "offset": 4126,
     "mask": 4,
     "kind": "pickup",
-    "name": "Treasure Chest (Liligue Cave, Caverns)"
+    "name": "Treasure Chest (Liligue Cave, Caverns)",
+    "items": [130, 366, 537]
   },
   {
     "offset": 4126,
@@ -459,7 +464,8 @@
     "offset": 4131,
     "mask": 4,
     "kind": "pickup",
-    "name": "Treasure Chest (Lumir Forest)"
+    "name": "Treasure Chest (Lumir Forest)",
+    "items": [207, 747, 400]
   },
   {
     "offset": 4131,
@@ -633,7 +639,8 @@
     "offset": 4139,
     "mask": 32,
     "kind": "pickup",
-    "name": "Treasure Chest (Aira's Space, 2)"
+    "name": "Treasure Chest (Aira's Space, 2)",
+    "items": [557, 729, 734]
   },
   {
     "offset": 4139,
@@ -783,7 +790,8 @@
     "offset": 4146,
     "mask": 16,
     "kind": "pickup",
-    "name": "Treasure Chest (St. Heim Mountains, Waterfall)"
+    "name": "Treasure Chest (St. Heim Mountains, Waterfall)",
+    "items": [231, 228, 792]
   },
   {
     "offset": 4146,
@@ -921,7 +929,8 @@
     "offset": 4151,
     "mask": 4,
     "kind": "pickup",
-    "name": "Treasure Chest (Raul Hills, 2)"
+    "name": "Treasure Chest (Raul Hills, 2)",
+    "items": [211, 113, 723]
   },
   {
     "offset": 4151,
@@ -1191,7 +1200,8 @@
     "offset": 4168,
     "mask": 1,
     "kind": "pickup",
-    "name": "Treasure Chest (Ceceile Reef, 1)"
+    "name": "Treasure Chest (Ceceile Reef, 1)",
+    "items": [685, 613, 525]
   },
   {
     "offset": 4169,
@@ -1329,7 +1339,8 @@
     "offset": 4176,
     "mask": 16,
     "kind": "pickup",
-    "name": "Treasure Chest (Grail Mountain Road, 2)"
+    "name": "Treasure Chest (Grail Mountain Road, 2)",
+    "items": [132, 734, 456]
   },
   {
     "offset": 4176,
@@ -1557,7 +1568,8 @@
     "offset": 4187,
     "mask": 4,
     "kind": "pickup",
-    "name": "Treasure Chest (The Great Rift, 1)"
+    "name": "Treasure Chest (The Great Rift, 1)",
+    "items": [63, 684, 612]
   },
   {
     "offset": 4187,
@@ -1653,7 +1665,8 @@
     "offset": 4193,
     "mask": 1,
     "kind": "pickup",
-    "name": "Treasure Chest (Demon's Law)"
+    "name": "Treasure Chest (Demon's Law)",
+    "items": [206, 124, 633]
   },
   {
     "offset": 4194,
@@ -1695,13 +1708,15 @@
     "offset": 4200,
     "mask": 64,
     "kind": "pickup",
-    "name": "Treasure Chest (Valmar's Body, Tentacle Passage)"
+    "name": "Treasure Chest (Valmar's Body, Tentacle Passage)",
+    "items": [227, 734, 675]
   },
   {
     "offset": 4200,
     "mask": 32,
     "kind": "pickup",
-    "name": "Treasure Chest (Valmar's Body, Tentacle Passage)"
+    "name": "Treasure Chest (Valmar's Body, Tentacle Passage)",
+    "items": [151, 111, 533]
   },
   {
     "offset": 4200,
@@ -1809,7 +1824,8 @@
     "offset": 4206,
     "mask": 16,
     "kind": "pickup",
-    "name": "Treasure Chest (Valmar's Moon, 1)"
+    "name": "Treasure Chest (Valmar's Moon, 1)",
+    "items": [173, 651, 451]
   },
   {
     "offset": 4206,
@@ -1845,7 +1861,8 @@
     "offset": 4207,
     "mask": 64,
     "kind": "pickup",
-    "name": "Treasure Chest (Valmar's Moon, 2)"
+    "name": "Treasure Chest (Valmar's Moon, 2)",
+    "items": [228, 121, 761]
   },
   {
     "offset": 4207,
@@ -1875,7 +1892,8 @@
     "offset": 4207,
     "mask": 2,
     "kind": "pickup",
-    "name": "Treasure Chest (Valmar's Moon, 3)"
+    "name": "Treasure Chest (Valmar's Moon, 3)",
+    "items": [229, 204, 594]
   },
   {
     "offset": 4207,
@@ -1929,7 +1947,8 @@
     "offset": 4212,
     "mask": 4,
     "kind": "pickup",
-    "name": "Treasure Chest (Birthplace of the Gods, 1)"
+    "name": "Treasure Chest (Birthplace of the Gods, 1)",
+    "items": [710, 58, 84]
   },
   {
     "offset": 4212,
@@ -1995,7 +2014,8 @@
     "offset": 4214,
     "mask": 64,
     "kind": "pickup",
-    "name": "Treasure Chest (Birthplace of the Gods, 3)"
+    "name": "Treasure Chest (Birthplace of the Gods, 3)",
+    "items": [202, 201, 741]
   },
   {
     "offset": 4214,
@@ -2061,7 +2081,8 @@
     "offset": 4218,
     "mask": 1,
     "kind": "pickup",
-    "name": "Treasure Chest (New Valmar, 1)"
+    "name": "Treasure Chest (New Valmar, 1)",
+    "items": [102, 227, 592]
   },
   {
     "offset": 4219,
@@ -2145,13 +2166,15 @@
     "offset": 4220,
     "mask": 4,
     "kind": "pickup",
-    "name": "Treasure Chest (New Valmar, 3)"
+    "name": "Treasure Chest (New Valmar, 3)",
+    "items": [204, 232, 541]
   },
   {
     "offset": 4220,
     "mask": 2,
     "kind": "pickup",
-    "name": "Treasure Chest (New Valmar, 3)"
+    "name": "Treasure Chest (New Valmar, 3)",
+    "items": [101, 231, 681]
   },
   {
     "offset": 4220,
@@ -2286,13 +2309,13 @@
     "name": "2x Guardian (Birthplace of the Gods, 2)"
   },
   {
-    "offset": 4303,
+    "offset": 4302,
     "mask": 2,
     "kind": "boss",
     "name": "2x Dual Fist (Birthplace of the Gods, 3)"
   },
   {
-    "offset": 4303,
+    "offset": 4302,
     "mask": 1,
     "kind": "boss",
     "name": "Valmar Magna (New Valmar, 1)"

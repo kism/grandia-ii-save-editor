@@ -20,8 +20,8 @@ const ja: Record<string, string> = {
   'More info': 'くわしく',
   'Search saves': 'セーブデータを検索',
   'After: {event}': '後：{event}',
-  'Made with Claude Opus 5.5 and 5.6, tested with Dreamcast saves, cloud saves from a PC playthrough in 2015, and my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
-    'Claude Opus 5.5と5.6で作りました。ドリームキャストのセーブ、2015年にPCでプレイしたときのクラウドセーブ、今プレイしているアニバーサリーエディションのセーブでテストしています。今のプレイでは、セーブするたびにそのコピーを取っています。',
+  'Made with Claude Opus 5.5 and 5.6, tested with my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
+    'Claude Opus 5.5と5.6で作りました。今プレイしているアニバーサリーエディションのセーブでテストしています。セーブするたびにそのコピーを取っています。',
   'My Steam guide': '自分のSteamガイド',
   "Cofeiini's Steam guide": 'CofeiiniさんのSteamガイド',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
@@ -321,11 +321,13 @@ const ja: Record<string, string> = {
   'far too much EXP for {n} battles': '{n}回の戦闘にしてはEXPが多すぎます',
   Pickups: '拾えるアイテム',
   'Pickups ({n} of {total})': '拾ったアイテム（{n}/{total}）',
-  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
-    '宝箱と落ちているアイテムです。もらった物と店の商品はありません。',
+  "Chests and items lying about. Ticking one picks it up: it's added to your items or gold. Gifts and shop items aren't listed.":
+    '宝箱と落ちているアイテムです。チェックすると手に入り、アイテムかゴールドに加わります。もらった物と店の商品はありません。',
+  'Pick up all': 'すべて拾う',
+  'Pick up all: {place}': 'すべて拾う：{place}',
+  '{item} ({place})': '{item}（{place}）',
   'Missing only': 'まだの物だけ',
   '{n} Gold': '{n}ゴールド',
-  'Treasure Chest': '宝箱',
   '{place} (later visit)': '{place}（ふたたび）',
   '{n} of {total}': '{n}/{total}',
   Collected: '入手済み',

@@ -10,6 +10,9 @@ const close = () => {
   menu.value = undefined
 }
 
+// The warning has been read: ticking the box again doesn't bring it back (main.tsx remembers it with the options)
+export const warned = signal(false)
+
 const InfoWindow = () => (
   <Picker
     id="info"
@@ -25,7 +28,7 @@ const InfoWindow = () => (
   >
     <p>
       {t(
-        'Made with Claude Opus 5.5 and 5.6, tested with Dreamcast saves, cloud saves from a PC playthrough in 2015, and my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.',
+        'Made with Claude Opus 5.5 and 5.6, tested with my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.',
       )}
     </p>
     {language !== 'en' && (
@@ -107,7 +110,16 @@ const LookWindow = () => (
 )
 
 const DangerousWindow = () => (
-  <Picker id="dangerous" title={t('Dangerous edits')} close={t('OK')} open={menu.value === 'dangerous'} onClose={close}>
+  <Picker
+    id="dangerous"
+    title={t('Dangerous edits')}
+    close={t('OK')}
+    open={menu.value === 'dangerous'}
+    onClose={() => {
+      warned.value = true
+      close()
+    }}
+  >
     <p>
       {t(
         "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.",

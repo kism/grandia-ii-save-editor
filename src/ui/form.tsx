@@ -16,6 +16,7 @@ import {
   name,
   nameChanged,
   num,
+  POSITION,
   recover,
   rename,
   reset,
@@ -32,7 +33,7 @@ import { BOOKS, CHARACTERS, EGGS, FIELDS, type Field, formatFrames, ITEMS, limit
 import { language, t } from '../strings'
 import { Digit } from './digit'
 import { EquipmentButton } from './equipment'
-import { menu } from './menus'
+import { menu, warned } from './menus'
 import { NumberBox } from './number'
 import { ItemIcon } from './picker'
 import { PickupsButton } from './pickups'
@@ -294,6 +295,16 @@ const CharacterButtons = ({ who }: { who: string }) => (
 // The windows in order, each with its fields
 const WINDOWS = Map.groupBy([...FIELDS.keys()], (i) => windowOf(FIELDS[i]))
 const ORDER = [...new Set(['Metadata', ...WINDOWS.keys()])]
+// Short ones next to each other share a cell of the grid, one under the other (style.css .stack), so a row as tall as a
+// character's window leaves less empty. Always the same ones: filling the shortest column would move windows about
+const STACKS = [
+  ['Metadata', 'Currency'],
+  ['Weapons', 'Armor'],
+  ['Headgear', 'Footwear'],
+]
+const CELLS = ORDER.filter((group) => !STACKS.some(([, under]) => group === under)).map(
+  (group) => STACKS.find(([top]) => group === top) ?? [group],
+)
 
 const Window = ({ group }: { group: string }) => {
   const isChanged = useComputed(
@@ -313,7 +324,14 @@ const Window = ({ group }: { group: string }) => {
       </legend>
       <Actions group={group} isChanged={isChanged} />
       {group === 'Metadata' && <Metadata />}
-      {WINDOWS.get(group)?.map((i) => !isMax(i) && <Row key={i} i={i} />)}
+      {WINDOWS.get(group)?.map((i) => !isMax(i) && !POSITION.includes(i) && <Row key={i} i={i} />)}
+      {group === 'Metadata' && (
+        <div class="position">
+          {POSITION.map((i) => (
+            <Row key={i} i={i} />
+          ))}
+        </div>
+      )}
       {n >= 0 && <CharacterButtons who={group} />}
       {group === 'Metadata' && <MetadataButtons />}
     </fieldset>
@@ -369,8 +387,8 @@ const Options = () => (
       checked={dangerous.value}
       onChange={(on) => {
         setDangerous(on)
-        // Ticking it says what it risks
-        if (on) menu.value = 'dangerous'
+        // Ticking it says what it risks, once
+        if (on && !warned.value) menu.value = 'dangerous'
       }}
     />
     <Option
@@ -396,8 +414,15 @@ export const Form = () => (
   >
     <Options />
     <Toolbar groups={ORDER} />
-    {ORDER.map((group) => (
-      <Window key={group} group={group} />
-    ))}
+    {CELLS.map((cell) => {
+      const windows = cell.map((group) => <Window key={group} group={group} />)
+      return cell.length > 1 ? (
+        <div key={cell[0]} class="stack">
+          {windows}
+        </div>
+      ) : (
+        windows
+      )
+    })}
   </form>
 )

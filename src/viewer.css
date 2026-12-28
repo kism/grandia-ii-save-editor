@@ -8,16 +8,11 @@ body.viewer {
   display: none;
 }
 
-/* Beside the list of rooms while that shows, so the room is in the middle of what's left */
 #stage {
   position: fixed;
   inset: 0;
   touch-action: none;
   user-select: none;
-}
-
-body:has(#rooms-body:not([hidden])) #stage {
-  left: 406px;
 }
 
 #view {
@@ -131,6 +126,12 @@ body:has(#rooms-body:not([hidden])) #stage {
   color: #f86;
 }
 
+/* On the dev server, the running game's */
+#marks i.enemy {
+  border-radius: 0;
+  background: #f22;
+}
+
 [data-embed] #rooms {
   display: none;
 }
@@ -195,7 +196,6 @@ body:has(#rooms-body:not([hidden])) #stage {
   position: fixed;
   z-index: 1;
   box-sizing: border-box;
-  background: var(--window-fill);
 }
 
 #rooms {
@@ -301,6 +301,90 @@ body:has(#rooms-body:not([hidden])) #stage {
   margin-bottom: 6px;
 }
 
+/* Turning with the game's camera, while not following it */
+.option:has(:disabled),
+.option:has(:disabled):hover {
+  color: var(--text-off);
+  background: none;
+  cursor: default;
+}
+
+/* The game's compass (viewer.ts), while following the game, at the top right as there. Its parts are twice this size, for sharp screens */
+.viewer #compass {
+  position: fixed;
+  z-index: 1;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: min(340px, 66vw);
+  pointer-events: none;
+}
+
+.viewer #compass[hidden] {
+  display: none;
+}
+
+.compass-face {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  background: url("/ui/compass.png") center / contain;
+  /* Smooth, or its edges are jagged as it turns */
+  image-rendering: auto;
+}
+
+.compass-face i {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: center / contain no-repeat;
+}
+
+.compass-face .disc {
+  width: 45px;
+  height: 45px;
+  background-image: url("/ui/compass-disc.png");
+}
+
+.compass-face .ring {
+  width: 86px;
+  height: 86px;
+  background-image: url("/ui/compass-ring.png");
+}
+
+.compass-face .arrow {
+  width: 31px;
+  height: 58px;
+  background-image: url("/ui/compass-arrow.png");
+}
+
+.compass-face .bead {
+  width: 7px;
+  height: 7px;
+  background-image: url("/ui/compass-to.png");
+}
+
+.compass-face .bead.at {
+  background-image: url("/ui/compass-at.png");
+}
+
+/* In the game's box for it: its frame (22px of the picture on every side) goes over the padding at the corners */
+#compass-name:not(:empty) {
+  visibility: hidden;
+  padding: 2px 16px;
+  border: 13px solid transparent;
+  border-image: url("/ui/compass-frame.png") 54 / 32px;
+  background: var(--window-see-through);
+  line-height: 24px;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--text);
+  image-rendering: auto;
+}
+
 #here {
   right: 6px;
   bottom: 6px;
@@ -367,12 +451,10 @@ body:not([data-flat]) .keys.flat,
     white-space: pre-line;
   }
 
-  body:has(#rooms-body:not([hidden])) #stage {
-    left: 0;
-  }
-
+  /* Over the other window, whose words would show through */
   #rooms {
     z-index: 2;
+    background: var(--window-fill);
   }
 
   /* So the three stay on one line, icons and all */
@@ -394,6 +476,10 @@ body:not([data-flat]) .keys.flat,
   [data-embed] #here {
     top: 6px;
     bottom: auto;
+  }
+
+  .viewer #compass {
+    right: 1px;
   }
 
   [data-embed] .here-buttons {

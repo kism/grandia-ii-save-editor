@@ -14,7 +14,8 @@ ROOT = Path(__file__).parent.parent
 NAMES = json.loads((ROOT / 'src/room-names.json').read_text())
 
 # Map script (.mdt) header slots, each (count, offset)
-ENTRANCES, MODELS, TRIGGERS, ZONES, PLACED, EXITS = 1, 3, 4, 7, 19, 23
+ENTRANCES, MODELS, TRIGGERS, ZONES, TEXTS, PLACED, EXITS, FIELD = 1, 3, 4, 7, 15, 19, 23, 24
+LABELS = 0xD000  # the texts from here on are the names the compass shows
 SAVE_POINT, CHEST, GOLD = 6, 2, (4, 5)  # kinds of placed object; 0, 1 and 3 are items
 ITEM_KINDS = (0, 1, 3)
 
@@ -148,7 +149,9 @@ def archive(folder: Path) -> tuple[list[tuple[int, tuple[int, int]]], list[Path]
             at += 8 + size
         else:
             at += 1
-    return out, sorted((folder / f'textures_{folder.name}.pvl').glob('*.dds'))
+    # Not the copies for other languages (000.de.dds): the archive has one of each
+    files = (folder / f'textures_{folder.name}.pvl').glob('*.dds')
+    return out, sorted(f for f in files if '.' not in f.stem)
 
 
 def digest(path: Path) -> bytes:
@@ -163,10 +166,20 @@ def known_textures(folder: Path) -> list[tuple[int, Path, bytes]]:
 
 # Areas (an ID's top bits) where the models' own texture IDs below this are all one less than the archives'
 RENUMBERED = {0x5C: 0x5C4FFFA, 0x6C: 0x6C4FFFF}
-# Rooms whose archive is for some other version of them: which .dds file each ID is, from which parts of a picture its
-# surfaces use. A guess between like ones: 5C50's three glows, and 6C10's 31 and 32, and 8, 9, 10, 39 and 40
+# Rooms whose files are in another order than their archive, or whose archive is for some other version of them: which .dds
+# file each ID is, from which parts of a picture its surfaces use. A guess between like ones: 5C50's three glows, and
+# 6C10's 31 and 32, and 8, 9, 10, 39 and 40
 BY_HAND = {
+    '3c00': {0x43C00: 23, 0xA0010: 22, 0xC001F: 21}
+    | {0x3C4FFFD - n: file for n, file in enumerate((0, 1, 3, 4, 14, 10, 12, 13, 15))},
+    '3c02': {0x43C00: 28, 0x4F000: 16}
+    | {0x3C4FFFD - n: file for n, file in enumerate((0, 1, 4, 3, 15, 19, 18, 17, 7))},
+    '4c30': {0x4C4FFE9: 2},
+    '5420': {0x33090: 66},  # its own isn't water: the animation's next frame
+    '5c00': {0x30003: 14},
     '5c01': {0x5C4FFF5: 4, 0x5C4FFF9: 0, 0x5C4FFFA: 5, 0x5C4FFFB: 1},
+    '5c30': {0x5C4FFEA: 1, 0x5C4FFEB: 2, 0x5C4FFF1: 4, 0x5C4FFF2: 0},
+    '5c40': {0x5C4FFDF: 4},
     '5c50': {0x30000: 5, 0x5C4FFD6: 2, 0x5C4FFD7: 7, 0x5C4FFD8: 4, 0x5C4FFD9: 8, 0x5C4FFDA: 1, 0x5C4FFDB: 0},
     '6c10': {
         0x6C4FFFF - n: file
@@ -184,8 +197,6 @@ def texture_files(folder: Path, wanted: set[int], known: dict[int, dict[bytes, P
     taken from another room, else it's a frame of an animated texture with one frame here, the nearest ID nothing else
     uses."""
     ids, files = archive(folder)
-    if folder.name in BY_HAND:
-        return {i: files[BY_HAND[folder.name][i]] for i in wanted}
     if len(ids) == len(files):
         pairs = list(zip(range(len(ids)), range(len(files))))
     else:
@@ -223,7 +234,7 @@ def texture_files(folder: Path, wanted: set[int], known: dict[int, dict[bytes, P
             out[i] = next(iter(known[real[i]].values()))
         elif near := [n for n in own if abs(n - i) < 16 and (n in spare or n in used)]:
             out[i] = own[min(near, key=lambda n: (n not in spare, abs(n - i)))]
-    return out
+    return out | {i: files[n] for i, n in BY_HAND.get(folder.name, {}).items() if i in wanted}
 
 
 def dds(path: Path) -> np.ndarray:
@@ -237,12 +248,25 @@ def slot(d: bytes, n: int, size: int) -> list[bytes]:
     return [d[at + size * k : at + size * (k + 1)] for k in range(count)]
 
 
+def script_texts(d: bytes) -> dict[int, int]:
+    """Where each of the room's texts starts, by its number: a list of (u16 number, u16 which 8 bytes) up to an 0xFFFF."""
+    at, texts = struct.unpack_from('<I', d, TEXTS * 8 + 4)[0], {}
+    for k in range(at + 4, len(d) - 4, 4) if at else ():
+        n, block = struct.unpack_from('<2H', d, k)
+        if block == 0xFFFF:
+            break
+        texts[n] = at + struct.unpack_from('<I', d, at)[0] + block * 8
+    return texts
+
+
 def script(d: bytes) -> dict:
     """What a map script places in its room: doors in, exits, save point and pickups, and the (x, z) of more it uses."""
     out: dict = {'doors': [], 'exits': [], 'pickups': [], 'used': [], 'models': []}
-    for r in slot(d, MODELS, 48):  # u16 which of the .mnj's models, position, rotation in degrees
-        n, *v = struct.unpack_from('<H6x6f', r)
-        out['models'].append((n, v[:3], v[3:]))
+    # u16 which of the .mnj's models, u8 1 if it's walked on, u8 2 if it isn't drawn (a floor that's only to walk on, or
+    # something for a scene to show, often right where what it replaces is), position, rotation in degrees
+    for r in slot(d, MODELS, 48):
+        n, hidden, *v = struct.unpack_from('<H3xB2x6f', r)
+        out['models'].append((n, v[:3], v[3:], hidden == 2))
     for r in slot(d, TRIGGERS, 72):  # boxes, by two opposite corners
         x0, _, z0, x1, _, z1 = struct.unpack_from('<6f', r, 16)
         out['used'] += [(x0, z0), (x1, z1)]
@@ -266,6 +290,23 @@ def script(d: bytes) -> dict:
     for e in exits:
         if not any(NAMES[e['to']] == NAMES[o['to']] and math.dist(e['at'], o['at']) < 400 for o in out['exits']):
             out['exits'].append(e)
+    # What the compass can be set to, by number as the running game has it. Each is a little past its door, so the arrow is
+    # right at the door too: by the exit there, as the room it says is at times another. One only somewhere in the room, or
+    # to a room without a name, has the words the game shows instead. None are ones it leaves out
+    out['compass'], texts = [], script_texts(d)
+    for r in slot(d, EXITS, 24):
+        _, shown, label, to = struct.unpack_from('<4H', r)
+        to, at = f'{to:04X}', struct.unpack_from('<3f', r, 12)
+        near = sorted((e for e in out['exits'] if math.dist(e['at'], at) < 1000), key=lambda e: math.dist(e['at'], at))
+        if near and NAMES.get(to) not in [NAMES[e['to']] for e in near]:
+            to = near[0]['to']
+        words = re.match(rb'(?s).{0,80}?\x17\x80.(.+?)\x17\0', d[texts[LABELS + label] :]) if LABELS + label in texts else None
+        name = {'name': re.sub(r'[ @\x1f]+', ' ', words[1].decode('latin1')).strip()} if words else {}
+        out['compass'].append((({'to': to} if to in NAMES else name) | {'at': at}) if shown else None)
+    # Which way the jewel on its ring has north, in degrees back from the map's own
+    if at := struct.unpack_from('<I', d, FIELD * 8 + 4)[0]:
+        out['north'] = struct.unpack_from('<f', d, at + 16)[0]
+        out['wide'] = struct.unpack_from('<H', d, at)[0] > 1  # its disc shrinks from further off
     for r in slot(d, PLACED, 32):
         kind, *at = struct.unpack_from('<H3f', r, 2)
         items, bit = [i for i in struct.unpack_from('<3H', r, 24) if i], struct.unpack_from('<H', r, 30)[0]

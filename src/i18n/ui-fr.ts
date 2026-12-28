@@ -19,8 +19,8 @@ const fr: Record<string, string> = {
   'More info': "Plus d'infos",
   'Search saves': 'Chercher une sauvegarde',
   'After: {event}': 'Après : {event}',
-  'Made with Claude Opus 5.5 and 5.6, tested with Dreamcast saves, cloud saves from a PC playthrough in 2015, and my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
-    "Fait avec Claude Opus 5.5 et 5.6, testé avec des sauvegardes Dreamcast, les sauvegardes cloud d'une partie sur PC en 2015 et ma partie en cours sur l'Anniversary Edition, dont je garde une copie de chaque version de la sauvegarde.",
+  'Made with Claude Opus 5.5 and 5.6, tested with my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
+    "Fait avec Claude Opus 5.5 et 5.6, testé avec ma partie en cours sur l'Anniversary Edition, dont je garde une copie de chaque version de la sauvegarde.",
   'My Steam guide': 'Mon guide Steam',
   "Cofeiini's Steam guide": 'Le guide Steam de Cofeiini',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
@@ -321,11 +321,13 @@ const fr: Record<string, string> = {
   'far too much EXP for {n} battles': "beaucoup trop d'EXP pour {n} combats",
   Pickups: 'Objets à ramasser',
   'Pickups ({n} of {total})': 'Objets ramassés ({n} sur {total})',
-  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
-    "Les coffres et objets posés au sol, selon la sauvegarde. Les cadeaux et les objets de magasin n'y sont pas.",
+  "Chests and items lying about. Ticking one picks it up: it's added to your items or gold. Gifts and shop items aren't listed.":
+    "Les coffres et objets posés au sol. En cocher un le ramasse : il s'ajoute à vos objets ou à votre or. Les cadeaux et les objets de magasin n'y sont pas.",
+  'Pick up all': 'Tout ramasser',
+  'Pick up all: {place}': 'Tout ramasser : {place}',
+  '{item} ({place})': '{item} ({place})',
   'Missing only': 'Manquants seulement',
   '{n} Gold': '{n} Or',
-  'Treasure Chest': 'Coffre au trésor',
   '{place} (later visit)': '{place} (plus tard)',
   '{n} of {total}': '{n} sur {total}',
   Collected: 'Ramassé',
