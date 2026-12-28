@@ -2309,13 +2309,13 @@
     "name": "2x Guardian (Birthplace of the Gods, 2)"
   },
   {
-    "offset": 4303,
+    "offset": 4302,
     "mask": 2,
     "kind": "boss",
     "name": "2x Dual Fist (Birthplace of the Gods, 3)"
   },
   {
-    "offset": 4303,
+    "offset": 4302,
     "mask": 1,
     "kind": "boss",
     "name": "Valmar Magna (New Valmar, 1)"

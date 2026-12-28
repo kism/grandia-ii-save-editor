@@ -247,7 +247,8 @@ outside the game go in an `edited/` folder, which it skips):
   fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is
   `1 << (8 - n)`, checked against a playthrough). What's in its 23 plain "Treasure Chest"s (three items each, all of them
-  given) and two amounts of gold it has wrong are from `room-models.json`, which `tests/pickups.test.ts` holds it to.
+  given) and two amounts of gold it has wrong are from `room-models.json`, which `tests/pickups.test.ts` holds it to. It has the
+  Dual Fists and the single Valmar Magna a byte too far (0x10CF): #194 and the late saves in `reference/online-saves/` say 0x10CE.
   `scripts/diff-saves.ts` names changed bits with it, and `src/pickups.ts` matches the pickups to the game's item and room
   names for the Pickups window (Metadata's button; Hide spoilers leaves out places past the last one reached). Ticking one
   there picks it up (`editor.ts` `pickUp`, `picked`: its bit, and its items or gold within the limits); what the save was

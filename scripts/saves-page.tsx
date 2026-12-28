@@ -46,6 +46,8 @@ const IMPORTANT: Record<number, string> = {
   176: 'Leaving Cyrum Kingdom for the Raul Hills',
   187: 'Raul Hills cleared of items',
   190: 'Before the Birthplace of the Gods',
+  193: 'Before the Dual Fists',
+  194: 'Before the Guardians',
 }
 
 type Save = ReturnType<typeof saveInfo> & { name: string }

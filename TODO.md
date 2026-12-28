@@ -51,7 +51,7 @@ git's history of this file.
       34900 (0x8854, #170) and 36250 (0x8D9A, #171, gone).
 - [ ] The other joins in `JOINS` come from the guide: the map scripts that set each point could confirm them.
 - [ ] Which Roan does the game read? King Roan's EXP, level and stats match Roan's in every save, before he joined (#174) and
-      since, to #190; move levels did too until then. Moves, skills and gear are now his own, and Roan's stay as they
+      since, to #197; move levels did too until then. Moves, skills and gear are now his own, and Roan's stay as they
       were. If the game copies one over the other, the editor should change both together (Game rules) or say which
       counts.
 - [ ] Describe the other 244 story points (`src/story.json`): the text the script shows around each `09 08 00` write might
@@ -62,23 +62,15 @@ git's history of this file.
 
 ## Unknown bytes
 
-- [ ] 0x10A4-0x10AF, beaten field enemies: one bit each, fixed per enemy rather than by the order beaten (#54), as many bits
-      as fights in the Raul Hills (20, #85-#89), the Underground Plant (20) and on Grail Mountain Road (16, #124). Cleared on
-      leaving the dungeon, but they last from room to room in some: the St. Heim Mountains (#66-#71), the Raul Hills
-      (#85-#87). Not from Aira's Space 1 to 2 (#61), and in the Raul Hills' special stage going into the maze and back
-      clears Raul Hills 2's, bringing its enemies back (#181-#188). Which bytes does a room get? Four each, 0x10A4 + room / 4
-      in the St. Heim Mountains and the Underground Plant (#104-#106), but one row lower on Valmar's Moon (rooms 32 and 48 at
-      0x10A8 and 0x10AC, #169-#170), and in the Raul Hills room 0 has 0x10A8 and room 16 probably 0x10A4.
-- [ ] 0x10C4-0x10C6, cleared the same way: switches, very likely. It gained bits with no fights: round the three pillars in
-      Demon's Law (four, #144) and fetching two chests there (two, #146), and one toggle in Valmar's Body cleared 0x10C4 bit
-      2 (#155). To settle it: flip that switch back and save, and see bit 2 return. In the Raul Hills bit 6 lasted from #177
-      until leaving for Cyrum (#189). Against it: at #61 two of its bits (0x10C4 0x90) seemed to be beaten enemies, six
-      fights with only four bits in 0x10A4-0x10A7.
-- [ ] 0x2D0 rose at #2, #10 (a fight with no EXP), Beast Man (#28), once per Liligue tutorial fight (#30), Melfice's in Cyrum
-      (#108) and the Tio Clone's (#147, which pays EXP and coins), but not at the Minotaur, Valmar's Tongue (#36), the Eyeball
-      Bats (#55), Valmar's Eye (#63), Crimson Tails (#117), the Leck Guarder (#142), the Naga Queens (#145), the Valmar Fly
-      and Youngs (#171) or random fights. Fights that end by event rather than a win? Melfice's does: did Beast Man's and the
-      Tio Clone's end in a cutscene?
+- [ ] 0x10C4-0x10C7, cleared on leaving a dungeon as the beaten enemies are: switches and doors, very likely. No enemy's number
+      reaches them, and bits go off as well as on inside one dungeon: 0x10C4 bit 2 after one toggle in Valmar's Body (#155), and
+      several in the Birthplace of the Gods (#196). There 0x10C5 bit 5 is the yellow orb, by when it went on (#194) and off
+      (#197). To settle it: from #197, light the yellow orb again and save, and see bit 5 return. In the Raul Hills bit 6 of
+      0x10C4 lasted from #177 until leaving for Cyrum (#189).
+- [ ] 0x2D0 counts fights run from (#193, where Kieran ran from one), and some story fights: #2, #10 (no EXP), Beast Man (#28),
+      each Liligue tutorial fight (#30), Melfice's in Cyrum (#108) and the Tio Clone's (#147, which pays EXP and coins). It
+      doesn't rise for other bosses or random fights won. So fights that end some other way than a win? Melfice's does: did
+      Beast Man's and the Tio Clone's end in a cutscene?
 - [ ] `flags.json` 0x10D0 bit 0, the guide's "Approached Valmar's Tongue (New Valmar, Room of Chaos)", was set in
       Liligue Cave before the first Valmar's Tongue (#35). Wrong location in the guide, or shared with the rematch?
 - [ ] Gifts, which the guide's Collected Items leave out: Agear's Poff Nut is probably 0xF36 bit 1 or 0x10D5 bit 3 (#26). Both
@@ -87,8 +79,8 @@ git's history of this file.
       son's in Cyrum (#93) with 0xF37 bit 7 and 0xF3A bit 7: a run of flags for people talked to or helped?
 - [ ] 0x302 (0 -> 0x11) and 0x58C (Mareg's block +0x68, 0 -> 6) changed for the first time at #71; 0x302 went
       to 0x01 at #87, back at #88, 0x01 again at #97, 0x11 at #104, 0x01 at #107, 0x11 at #132, 0x01 at #142,
-      0x11 at #154, 0x01 at #156, 0x04, a new value, at #170, 0x01 at #177, 0x14, another, at #179 and 0x01 at
-      #180. What are they?
+      0x11 at #154, 0x01 at #156, 0x04, a new value, at #170, 0x01 at #177, 0x14, another, at #179, 0x01 at
+      #180 and 0x11 at #197. What are they?
 - [ ] 0xFB9, 0xFCD, 0xFD7-0xFD8 and 0xFFE are set in Mirumu and cleared in Lumir Forest (#43, #45, #46), and 0xFC0
       and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? #111 (load
       #110, save at once) moved 0xFD8, so loading or time sets it, not play. 0xFDC joins them in Garlan (2,
@@ -104,7 +96,8 @@ git's history of this file.
       in Nanan the walnut game's (1 after the first, #135, 5 after the fifth, #137), 0 on arriving there (#132). 0xEC6
       went 01 -> 02 along the way in Cyrum, held 0x14-0x46 in earlier areas, went to 0x14 on leaving Cyrum (#115), to 02
       with the first walnut win and stayed 02 after Nanan (#138-#150). What is it?
-- [ ] 0x2B4 (u16) is probably the music playing: 0xFFFF none, 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits.
+- [ ] 0x2B4 (u16) is probably the music playing: 0xFFFF none, 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits,
+      0x0706 all through the Birthplace of the Gods (#191-#197).
 - [ ] Does a Seed of Life raise current HP when below full too? It adds 10 to both, but each was used at full HP (#69, #88,
       #98).
 
@@ -131,6 +124,11 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 
 ## Known, but not in the code
 
+- 0x10A4-0x10B5, beaten field enemies: enemy n is 0x10A4 + n / 8, bit 7 - n % 8. n is in the room's map script: header slot 9,
+  120 bytes an enemy, u16 at +8 (0 has no bit). Every bit set in #1-#197 is an enemy of the area it was saved in. A room's numbers
+  usually start at 1, 0x21, 0x41 and so on, in no fixed order (Raul Hills 1 has 0x21-0x37, Raul Hills 2 1-0x15), so rooms with
+  their own keep them until you leave the dungeon. Walk-up bosses can have one too: the Guardians 0x27, the Dual Fists 0x47. In
+  the Raul Hills' special stage, going into the maze and back clears them (#181-#188).
 - 0x2EC is the camera's tilt (65536 a turn: 0x888 is 12 degrees down, in inns, and 0x16C1 32, outdoors) and 0x2F0 its turn,
   signed. The game's save code (0x5FF850) copies them from 0x681FC4 and 0x681FC8. Moving to another room works without
   setting them.
