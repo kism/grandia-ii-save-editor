@@ -37,7 +37,7 @@ and keep those two from git if the font didn't change.
 Add `--all OUT_DIR` to dump every `/WINDOW` texture as PNG when picking new ones.
 
 `uv run scripts/extract-models.py "<PC install>"` (about two minutes) makes
-the /maps page's 3D models from the PC version's files: `public/room-models/` (91 MB, LFS) and `src/room-models.json`. That art is the
+the /maps page's 3D models from the PC version's files: `public/room-models/` (95 MB, LFS), `public/skies/` and `src/room-models.json`. That art is the
 publishers' too.
 
 `scripts/run-ci-local.sh` runs everything the workflows do, in order, and formats while it's at it.

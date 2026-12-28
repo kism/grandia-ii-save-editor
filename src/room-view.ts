@@ -44,27 +44,58 @@ void main() {
   gl_FragDepth = (ahead - layer * 0.025) / 131072.0;
 }`
 
+// The sky, on one triangle over the whole view: a picture that goes around SKY_TIMES, as on the inside of a tube, its land
+// meeting its air level with the eye. Above and below it the edge's colour goes on (extract-models.py sky)
+const SKY_VERTEX = `#version 300 es
+uniform mat4 camera;
+uniform vec3 right, up;
+out vec3 towards;
+void main() {
+  vec2 at = vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1);
+  vec3 ahead = cross(up, right);
+  // Back from where the camera's matrix puts each way it could look
+  float across = (at.x - (camera * vec4(ahead, 0)).x) / (camera * vec4(right, 0)).x;
+  towards = ahead + right * across + up * at.y / (camera * vec4(up, 0)).y;
+  gl_Position = vec4(at, 0, 1);
+}`
+const SKY_FRAGMENT = `#version 300 es
+precision highp float;
+in vec3 towards;
+uniform sampler2D image;
+uniform float horizon;
+out vec4 result;
+const float times = 6.0 / 6.2831853;
+void main() {
+  result = vec4(texture(image, vec2(atan(towards.x, -towards.z), -towards.y / length(towards.xz)) * times + vec2(0, horizon)).rgb, 1);
+}`
+
 type Part = { vao: WebGLVertexArrayObject; count: number; type: number; material: Material; middle: Vec }
 export type View = { camera: number[]; at: Vec; right: Vec; up: Vec }
 
 export const roomView = (canvas: HTMLCanvasElement) => {
   const gl = canvas.getContext('webgl2', { alpha: false })
   if (!gl) return undefined
-  const program = gl.createProgram()
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type) as WebGLShader
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(program, shader)
+  const build = (vertex: string, fragment: string) => {
+    const program = gl.createProgram()
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, vertex],
+      [gl.FRAGMENT_SHADER, fragment],
+    ] as const) {
+      const shader = gl.createShader(type) as WebGLShader
+      gl.shaderSource(shader, source)
+      gl.compileShader(shader)
+      gl.attachShader(program, shader)
+    }
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error(gl.getProgramInfoLog(program) ?? 'WebGL')
+    return program
   }
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
-    throw new Error(gl.getProgramInfoLog(program) ?? 'WebGL')
-  gl.useProgram(program)
+  const program = build(VERTEX, FRAGMENT)
+  const skyProgram = build(SKY_VERTEX, SKY_FRAGMENT)
   const u = (name: string) => gl.getUniformLocation(program, name)
+  const inSky = (name: string) => gl.getUniformLocation(skyProgram, name)
+  const skyWhere = { camera: inSky('camera'), right: inSky('right'), up: inSky('up'), horizon: inSky('horizon') }
   const where = {
     ...{ camera: u('camera'), uvUnit: u('uvUnit'), factor: u('factor') },
     ...{
@@ -83,6 +114,7 @@ export const roomView = (canvas: HTMLCanvasElement) => {
   let parts: Part[] = []
   let textures: WebGLTexture[] = []
   let buffers: WebGLBuffer[] = []
+  let sky: { picture: WebGLTexture; horizon: number } | undefined
 
   const texture = (image: ImageBitmap | undefined, wrap: number) => {
     const t = gl.createTexture()
@@ -102,6 +134,8 @@ export const roomView = (canvas: HTMLCanvasElement) => {
     for (const p of parts) gl.deleteVertexArray(p.vao)
     for (const b of buffers) gl.deleteBuffer(b)
     for (const t of textures) gl.deleteTexture(t)
+    if (sky) gl.deleteTexture(sky.picture)
+    sky = undefined
     parts = []
     buffers = []
     textures = []
@@ -161,11 +195,35 @@ export const roomView = (canvas: HTMLCanvasElement) => {
     return true
   }
 
+  // Where its land ends, from the top. After load, which clears the last room's
+  const setSky = (image: ImageBitmap, horizon: number) => {
+    const picture = texture(image, gl.REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    // No smaller copies: where it comes full circle they'd show as a line
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    sky = { picture, horizon }
+  }
+
   const draw = ({ camera, at, right, up }: View) => {
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.depthMask(true)
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    if (sky) {
+      gl.useProgram(skyProgram)
+      gl.bindVertexArray(null)
+      gl.disable(gl.BLEND)
+      gl.disable(gl.DEPTH_TEST)
+      gl.disable(gl.CULL_FACE)
+      gl.bindTexture(gl.TEXTURE_2D, sky.picture)
+      gl.uniformMatrix4fv(skyWhere.camera, false, camera)
+      gl.uniform3fv(skyWhere.right, right)
+      gl.uniform3fv(skyWhere.up, up)
+      gl.uniform1f(skyWhere.horizon, sky.horizon)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      gl.enable(gl.DEPTH_TEST)
+    }
+    gl.useProgram(program)
     gl.uniformMatrix4fv(where.camera, false, camera)
     gl.uniform3fv(where.right, right)
     gl.uniform3fv(where.up, up)
@@ -191,5 +249,5 @@ export const roomView = (canvas: HTMLCanvasElement) => {
     }
   }
 
-  return { load, clear, draw }
+  return { load, setSky, clear, draw }
 }

@@ -32,6 +32,13 @@ from PIL import Image
 
 ROOT = Path(__file__).parent.parent
 
+# The towns' skies, which the game has none for, as its camera looks down there: the ones behind its battles
+# (fieldtex/textures_<n>), chosen by eye. A place's own two versions may differ
+SKIES = {
+    **{'2000': 138, '2001': 140, '3000': 150, '3C00': 150, '3C02': 150, '4C00': 134, 'D802': 134},
+    **{'5800': 130, '5850': 130, '6400': 154, '6402': 154, '6408': 154, '7000': 154, '7C00': 146, '8C00': 128},
+}
+
 USE_ALPHA, DOUBLE_SIDED, ENVIRONMENT = 8, 16, 64  # a strip's flags
 ROUND_SHADOW = 0x30002  # the one picture that needs its holes without the flag: 4020's glow would lie on a black octagon
 # Whole numbers, as KHR_mesh_quantization has them, for a normal or a baked colour and the texture. Not for positions: some
@@ -73,6 +80,17 @@ def webp(rgba: np.ndarray, solid: bool) -> bytes:
         image = image.convert('RGB')
     image.save(out, 'WEBP', quality=90, method=6)
     return out.getvalue()
+
+
+def sky(rgba: np.ndarray) -> bytes:
+    """One that ends in a plain colour above and below, for the viewer to go on with to straight up and down. The one below
+    is dark, for a town seen from above to stand out on."""
+    out = rgba[..., :3].astype(float)
+    # The colour alone at the very edge, where what WebP makes of it would show as streaks, then more and more picture
+    there = np.r_[np.zeros(16), np.linspace(0, 1, 40)][:, None, None]
+    for rows, light in ((slice(0, 56), 1), (slice(None, -57, -1), 0.35)):
+        out[rows] = out[rows] * there + out[rows][0].mean(0) * light * (1 - there)
+    return webp(np.round(out).astype(np.uint8), False)
 
 
 def alpha_mode(rgba: np.ndarray | None, flags: int, adds: bool, see_through: bool) -> str:
@@ -274,6 +292,8 @@ def room(folder: Path, known_ids: dict) -> tuple[str, dict, bytes, list[str]] | 
     place = lambda at: [round(float(v), 1) for v in at]
     out = {'doors': [place(p) for p in info['doors']], 'exits': [e | {'at': place(e['at'])} for e in info['exits']]}
     out['pickups'] = [p | {'at': place(p['at'])} for p in info['pickups']]
+    if key in SKIES:
+        out['sky'] = SKIES[key]
     if 'save' in info:
         out['save'] = place(info['save'])
     # Where to look at first: what the room uses, or all of it if that's next to nothing, as (middle, how far it reaches)
@@ -328,6 +348,13 @@ def main() -> None:
             print(key, f'{len(model) // 1024} KB', '; '.join(notes))
     print(f'{len(found)} rooms, {len(written)} models, {total / 1e6:.1f} MB')
     if not a.out:
+        skies = ROOT / 'public/skies'
+        skies.mkdir(exist_ok=True)
+        for old in skies.glob('*.webp'):
+            old.unlink()
+        for n in set(SKIES.values()):
+            picture = a.pc / f'content/data/afs/fieldtex/textures_{n}/000.dds'
+            (skies / f'{n}.webp').write_bytes(sky(room_files.dds(picture)))
         (ROOT / 'src/room-models.json').write_text(json.dumps(found) + '\n')
 
 

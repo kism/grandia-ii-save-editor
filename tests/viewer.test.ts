@@ -128,6 +128,11 @@ it('knows which of two surfaces at the same height is in front, or they flicker'
   expect(front.some((m) => m.extensions?.KHR_materials_unlit)).toBe(true)
 })
 
+it('has every sky it names', () => {
+  const skies = rooms.flatMap(([, { sky }]) => sky ?? [])
+  expect(new Set(skies.map((n) => `${n}.webp`))).toEqual(new Set(readdirSync('public/skies')))
+})
+
 it('refuses half a model', async () => {
   const file = await read('2030')
   expect(() => parseGlb(file.slice(0, -10))).toThrow('Not a whole .glb file')

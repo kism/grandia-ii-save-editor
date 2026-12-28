@@ -11,6 +11,7 @@ type RoomModel = {
   exits: { to: string; at: number[] }[]
   pickups: { at: number[]; bit: number }[]
   save?: number[]
+  sky?: number
 }
 export const MODELS = models as Record<string, RoomModel>
 

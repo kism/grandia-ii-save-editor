@@ -31,6 +31,7 @@ type Room = {
   exits: { to: string; at: number[] }[]
   pickups: { at: number[]; bit: number; items?: number[]; gold?: number }[]
   save?: number[]
+  sky?: number // one of public/skies/, for the towns
 }
 const ROOMS = models as Record<string, Room>
 const START = '2000'
@@ -289,6 +290,16 @@ const fetchModel = async ({ model, size }: Room, signal: AbortSignal) => {
   return unzip(new Uint8Array(await new Blob(chunks).arrayBuffer()))
 }
 
+// After the room, which does without if it won't load. The sea's horizon is lower in its picture than the others' land
+const showSky = async (n: number, signal: AbortSignal) => {
+  const response = await fetch(`/skies/${n}.webp`, { signal }).catch(() => undefined)
+  if (!response?.ok) return
+  const image = await createImageBitmap(await response.blob())
+  if (signal.aborted) return
+  view?.setSky(image, n === 154 ? 0.82 : 0.7)
+  draw()
+}
+
 const start = ({ view: [x, y, z, reach, tilt] }: Room) => overview([x, y, z], reach, tilt)
 
 const go = async () => {
@@ -325,6 +336,7 @@ const go = async () => {
   try {
     const got = await fetchModel(now, signal)
     if (!(await view.load(parseGlb(got), () => !signal.aborted))) return
+    if (now.sky) showSky(now.sky, signal)
     status.textContent = ''
     // So the keys fly it at once
     if (host) canvas.focus({ preventScroll: true })
