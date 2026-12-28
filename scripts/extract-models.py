@@ -33,6 +33,7 @@ ROOT = Path(__file__).parent.parent
 
 USE_ALPHA, DOUBLE_SIDED, ENVIRONMENT = 8, 16, 64  # a strip's flags
 ROUND_SHADOW = 0x30002  # the one picture that needs its holes without the flag: 4020's glow would lie on a black octagon
+LEVEL = {('8060', 3), ('9410', 17)}  # grass and a glow exactly level with the ground, where they'd flicker: lifted a little
 # Whole numbers, as KHR_mesh_quantization has them, for a normal or a baked colour and the texture. Not for positions: some
 # paths are only 0.05 above the ground, and across a whole room those would come out at its height. Rounded, to zip well
 VERTEX = np.dtype([('at', '<f4', 3), ('shade', 'u1', 4), ('uv', '<i2', 2)])
@@ -217,13 +218,12 @@ def room(folder: Path, known_ids: dict) -> tuple[str, dict, bytes, list[str]] | 
     if len(d) < 0x100 or b'NJCM' not in data:
         return None
     info, models, tris = room_files.script(d), room_files.room_models(data), []
-    for part, (n, at, turn, underfoot) in enumerate(info['models']):
-        if n >= len(models) or models[n][0]:
+    all_hidden = all(hidden for *_, hidden in info['models'])  # 5C01, which a scene shows whole
+    for part, (n, at, turn, hidden) in enumerate(info['models']):
+        if n >= len(models) or models[n][0] or (hidden and not all_hidden):
             continue
-        # Only there to be walked on, though it has textures: in Durham Cave 1, right where the real floor is, so they'd
-        # flicker. A few with light baked in are real, and shown by a scene
-        if underfoot and not any(colours[0] for *_, colours, _ in models[n][1]):
-            continue
+        if (folder.name, part) in LEVEL:
+            at = (at[0], at[1] + 0.05, at[2])
         m = room_files.matrix(at, [t * 65536 / 360 for t in turn], (1, 1, 1), False)
         for points, uvs, used, normals, colours, material in models[n][1]:
             if used is not None:
