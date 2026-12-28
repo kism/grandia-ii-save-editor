@@ -10,6 +10,9 @@ const close = () => {
   menu.value = undefined
 }
 
+// The warning has been read: ticking the box again doesn't bring it back (main.tsx remembers it with the options)
+export const warned = signal(false)
+
 const InfoWindow = () => (
   <Picker
     id="info"
@@ -107,7 +110,16 @@ const LookWindow = () => (
 )
 
 const DangerousWindow = () => (
-  <Picker id="dangerous" title={t('Dangerous edits')} close={t('OK')} open={menu.value === 'dangerous'} onClose={close}>
+  <Picker
+    id="dangerous"
+    title={t('Dangerous edits')}
+    close={t('OK')}
+    open={menu.value === 'dangerous'}
+    onClose={() => {
+      warned.value = true
+      close()
+    }}
+  >
     <p>
       {t(
         "Unticking Game rules lifts the game's limits: values past what the game allows can crash it or behave oddly.",

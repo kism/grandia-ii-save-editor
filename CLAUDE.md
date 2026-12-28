@@ -155,6 +155,8 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   (non hand-picked) items. "Hide spoilers" keeps out of those the characters not met yet, from the story as loaded (`met`;
   `save.ts` `metCharacters`, `JOINS`); only one Roan shows (neither between his goodbye and King Roan's return). Both
   re-evaluate on load and toggle, not while typing, so rows don't vanish mid-edit.
+- The four options, and that the dangerous edits warning has been read, are remembered in a cookie (`options`, `main.tsx`) that lapses a week after the last visit to the editor; the looks and
+  language are in `localStorage`, for good.
 
 ### Bundled saves
 

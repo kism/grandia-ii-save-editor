@@ -330,6 +330,27 @@ fieldset input {
   text-shadow: none;
 }
 
+/* X, Y and Z share a line: a third each, the box filling what its letter leaves. A longer number is cut short until
+   it's clicked */
+.position {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5em;
+}
+
+.position label {
+  gap: 0.25em;
+}
+
+.position input {
+  flex: 1;
+  width: 0;
+  max-width: none;
+  text-overflow: ellipsis;
+  appearance: textfield;
+}
+
 /* A whole number as the game's menus show one (ui/number.tsx Digits): bare, in its tall grey digits, with no box unless
    invalid (:where keeps this under :invalid) or focused, where the button's navy fill shows how wide the value can
    go. An item count is a digit wider for its x */
@@ -752,6 +773,7 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   padding-block: 0;
 }
 
+.position input::-webkit-inner-spin-button,
 .spin input::-webkit-inner-spin-button,
 .spin input::-webkit-outer-spin-button {
   appearance: none;
@@ -1242,7 +1264,8 @@ dialog.picker * {
   border-right: 2px solid var(--teal);
 }
 
-#pickups-list label span span {
+/* Not the icon in it: any taller and it shows the sheet's next row */
+#pickups-list label > span > span {
   display: flex;
   align-items: center;
   gap: 0.75em;
@@ -1458,6 +1481,8 @@ fieldset:has(> legend[data-face]) > .window-actions {
   height: 48px;
   display: grid;
   grid-template-columns: repeat(2, auto);
+  /* The two rows fill the bar */
+  row-gap: 0;
   justify-content: end;
   align-content: center;
 }

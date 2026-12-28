@@ -16,6 +16,7 @@ import {
   name,
   nameChanged,
   num,
+  POSITION,
   recover,
   rename,
   reset,
@@ -32,7 +33,7 @@ import { BOOKS, CHARACTERS, EGGS, FIELDS, type Field, formatFrames, ITEMS, limit
 import { language, t } from '../strings'
 import { Digit } from './digit'
 import { EquipmentButton } from './equipment'
-import { menu } from './menus'
+import { menu, warned } from './menus'
 import { NumberBox } from './number'
 import { ItemIcon } from './picker'
 import { PickupsButton } from './pickups'
@@ -323,7 +324,14 @@ const Window = ({ group }: { group: string }) => {
       </legend>
       <Actions group={group} isChanged={isChanged} />
       {group === 'Metadata' && <Metadata />}
-      {WINDOWS.get(group)?.map((i) => !isMax(i) && <Row key={i} i={i} />)}
+      {WINDOWS.get(group)?.map((i) => !isMax(i) && !POSITION.includes(i) && <Row key={i} i={i} />)}
+      {group === 'Metadata' && (
+        <div class="position">
+          {POSITION.map((i) => (
+            <Row key={i} i={i} />
+          ))}
+        </div>
+      )}
       {n >= 0 && <CharacterButtons who={group} />}
       {group === 'Metadata' && <MetadataButtons />}
     </fieldset>
@@ -379,8 +387,8 @@ const Options = () => (
       checked={dangerous.value}
       onChange={(on) => {
         setDangerous(on)
-        // Ticking it says what it risks
-        if (on) menu.value = 'dangerous'
+        // Ticking it says what it risks, once
+        if (on && !warned.value) menu.value = 'dangerous'
       }}
     />
     <Option

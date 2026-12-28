@@ -122,6 +122,28 @@ fieldset input {
   width: calc(var(--digits, 8) * 1ch + 1.5em);
 }
 
+/* X, Y and Z share a line; a longer number is cut short until it's clicked */
+.position {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5em;
+}
+
+.position label {
+  gap: 0.25em;
+}
+
+.position input {
+  flex: 1;
+  width: 0;
+  text-overflow: ellipsis;
+  appearance: textfield;
+}
+
+.position input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
 #name {
   flex: 1 1 auto;
   min-width: 0;
@@ -440,7 +462,7 @@ fieldset.changed > legend {
   border-right: 1px solid #888;
 }
 
-#pickups-list label span span {
+#pickups-list label > span > span {
   display: flex;
   gap: 0.25em;
 }

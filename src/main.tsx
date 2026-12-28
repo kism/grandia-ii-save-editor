@@ -5,11 +5,11 @@ import { effect } from '@preact/signals'
 import { render } from 'preact'
 import './look'
 import './tooltip'
-import { save, unsaved } from './editor'
+import { dangerous, gameRules, hideSpoilers, save, showEverything, unsaved } from './editor'
 import { bundledFile, open } from './files'
 import { icon, isPc } from './save'
 import { App } from './ui/app'
-import { menu } from './ui/menus'
+import { menu, warned } from './ui/menus'
 import { savesOpen } from './ui/saves'
 import { Windows } from './ui/windows'
 
@@ -32,6 +32,22 @@ addEventListener('focusin', (e) => {
 addEventListener('click', (e) => {
   if (e.target === justFocused && selectable(e.target)) e.target.select()
   justFocused = null
+})
+
+// The four options and whether their warning has been read, a 0 or 1 each, in a cookie for its expiry: a week after the last visit, as each one writes it again
+const OPTIONS = [showEverything, hideSpoilers, dangerous, gameRules, warned]
+const kept = document.cookie.match(/(?:^|; )options=([01]{5})(?:;|$)/)?.[1]
+if (kept) {
+  OPTIONS.forEach((option, i) => {
+    option.value = kept[i] === '1'
+  })
+  // Only dangerous edits let the rules go
+  if (!dangerous.value) gameRules.value = true
+}
+effect(() => {
+  const now = OPTIONS.map((option) => (option.value ? 1 : 0)).join('')
+  // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API isn't in every browser, and only answers later
+  document.cookie = `options=${now}; max-age=${7 * 24 * 60 * 60}; path=/; samesite=lax`
 })
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T

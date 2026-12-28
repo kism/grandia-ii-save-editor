@@ -95,7 +95,7 @@ export const canRecover = (c: string) => STATS.some((stat) => num(index(c, stat)
 
 const AREA = index('Location', 'Area')
 const ROOM = index('Location', 'Room')
-const POSITION = ['X', 'Y', 'Z'].map((axis) => index('Location', axis))
+export const POSITION = ['X', 'Y', 'Z'].map((axis) => index('Location', axis))
 
 // What's wrong with a field beyond its own limits, for setCustomValidity: '' when nothing is
 const problems = new Map<number, () => string>()

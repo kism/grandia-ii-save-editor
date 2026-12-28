@@ -870,6 +870,10 @@ test('with game limits on, level, exp and remaining exp move together; HP shows 
   const recover = ryudo.getByRole('button', { name: 'Recover Ryudo' })
   await expect(hp).toHaveJSProperty('readOnly', true)
   await ryudo.getByLabel('Max HP').fill('3316')
+  // Inside the title bar, not over its edge
+  const bar = await ryudo.locator('.window-actions').boundingBox()
+  const button = await recover.boundingBox()
+  expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0) + 0.5)
   await recover.click()
   await expect(hp).toHaveValue('3316')
   await expect(recover).toBeHidden()
@@ -974,6 +978,39 @@ test('story progress: named in Metadata, editable with dangerous edits, and put 
   expect([...(await download()).subarray(0xebc, 0xebe)]).toEqual([0x9a, 0x4c])
 })
 
+test('the options are remembered until a week after the last visit', async ({ page, context }) => {
+  const options = ['Show everything', 'Hide spoilers', 'Allow dangerous edits', 'Game rules']
+  const ticked = () => Promise.all(options.map((name) => page.getByLabel(name).isChecked()))
+  const daysLeft = async () => {
+    const cookie = (await context.cookies()).find(({ name }) => name === 'options')
+    return ((cookie?.expires ?? 0) - Date.now() / 1000) / 86400
+  }
+  await openSave(page)
+  expect(await ticked()).toEqual([false, true, false, true])
+  await page.getByLabel('Show everything').check()
+  await page.getByLabel('Hide spoilers').uncheck()
+  await liftRules(page)
+  // As if last here six days ago: still as left, and the week starts again
+  const [cookie] = await context.cookies()
+  await context.addCookies([{ ...cookie, expires: Date.now() / 1000 + 86400 }])
+  expect(await daysLeft()).toBeLessThan(1.1)
+  await page.goto('/')
+  await openSave(page)
+  expect(await ticked()).toEqual([true, false, true, false])
+  await expect(page.getByLabel('X', { exact: true })).toBeVisible()
+  expect(await daysLeft()).toBeGreaterThan(6.9)
+  // So is the warning
+  await page.getByLabel('Allow dangerous edits').uncheck()
+  await page.getByLabel('Allow dangerous edits').check()
+  await expect(page.getByRole('dialog', { name: 'Dangerous edits' })).toBeHidden()
+  // Lapsed
+  await context.clearCookies()
+  await page.goto('/')
+  await openSave(page)
+  expect(await ticked()).toEqual([false, true, false, true])
+  await allowDangerous(page)
+})
+
 test('location is named in Metadata, and moved with dangerous edits', async ({ page }) => {
   await openSave(page)
   const location = page.locator('fieldset[data-group="Metadata"]')
@@ -986,13 +1023,19 @@ test('location is named in Metadata, and moved with dangerous edits', async ({ p
   await allowDangerous(page)
   await expect(search).toBeVisible()
   const name = page.getByLabel('Save Point Name')
-  // The player position (floats) is there too, and goes back as loaded when it's unticked
+  // The player position (floats) is there too, on one line, and goes back as loaded when it's unticked
+  const boxes = await Promise.all(
+    ['X', 'Y', 'Z'].map((axis) => location.getByLabel(axis, { exact: true }).boundingBox()),
+  )
+  expect(new Set(boxes.map((box) => box?.y)).size).toBe(1)
   await x.fill('-12.5')
   expect(await x.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(true)
   await page.getByLabel(/Allow dangerous edits/).uncheck()
   await expect(search).toBeHidden()
   await expect(x).toBeHidden()
-  await allowDangerous(page)
+  // The warning has been read, so it doesn't come back
+  await page.getByLabel(/Allow dangerous edits/).check()
+  await expect(page.getByRole('dialog', { name: 'Dangerous edits' })).toBeHidden()
   await expect(x).toHaveValue('0')
   await expect(page.getByRole('button', { name: 'Download edited save' })).not.toHaveClass(/changed/)
   // "Search locations" opens a centred box: every room, filtered by every word typed; picking one moves there,
@@ -1324,6 +1367,8 @@ test('Pickups lists what the save has collected and missed, sparing places not r
   await openSave(page, save, 'PICKUPS.VMS')
   await page.getByRole('button', { name: 'Pickups (3 of 375)' }).click()
   const list = page.locator('#pickups-list')
+  // Its cell of the sheet and no more, or the next row's picture shows under it
+  await expect(list.locator('.item-icon').first()).toHaveCSS('height', '26px')
   await expect(list.locator('h3')).toHaveText(['WITT FOREST PATH2 of 4', 'THE BLACK FOREST 11 of 1'])
   await expect(list.locator('li').first()).toHaveText('Wound Salve')
   await expect(list.getByRole('checkbox').first()).toBeChecked()
