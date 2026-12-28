@@ -21,7 +21,6 @@ export type Material = {
   extras?: { add?: true; env?: true }
 }
 export type Gltf = {
-  nodes: { translation: number[]; scale: number[] }[]
   meshes: { primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[]
   materials: Material[]
   samplers: { wrapS: number }[]

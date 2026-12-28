@@ -7,18 +7,20 @@ layout(location = 0) in vec3 position;
 layout(location = 1) in vec4 shade; // a normal, or a colour with the light baked in
 layout(location = 2) in vec2 uv;
 uniform mat4 camera;
-uniform vec3 middle, right, up;
-uniform float unit, uvUnit;
+uniform vec3 right, up;
+uniform float uvUnit;
 uniform bool baked, mirror;
 uniform vec4 factor;
 out vec4 colour;
 out vec2 at;
+out float ahead;
 // ponytail: one soft light for every room; the game sets its own for each, in its map scripts' slot 25
 const vec3 sun = vec3(0.33, 0.85, 0.41);
 // The game brightens the baked colours too: by eye, against its own screenshot of Carbo's church
 const float bright = 1.5;
 void main() {
-  gl_Position = camera * vec4(middle + unit * position, 1);
+  gl_Position = camera * vec4(position, 1);
+  ahead = gl_Position.w;
   vec3 normal = normalize(shade.xyz + vec3(0, 1e-6, 0));
   colour = factor * (baked ? vec4(min(shade.rgb * bright, 1.0), shade.a) : vec4(vec3(0.62 + 0.38 * dot(normal, sun)), 1));
   at = mirror ? vec2(dot(normal, right), -dot(normal, up)) * 0.5 + 0.5 : uv * uvUnit;
@@ -27,6 +29,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec4 colour;
 in vec2 at;
+in float ahead;
 uniform sampler2D image;
 uniform bool cutout, solid;
 out vec4 result;
@@ -34,6 +37,9 @@ void main() {
   result = texture(image, at) * colour;
   if (cutout && result.a < 0.5) discard;
   if (solid) result.a = 1.0;
+  // Paths lie as little as 0.05 above the ground. The usual depth is nearly all spent close to the camera, too coarse to
+  // tell them apart from further off, where they'd flicker. Plain distance is as fine everywhere: 1/128 in 24 bits
+  gl_FragDepth = ahead / 131072.0;
 }`
 
 type Part = { vao: WebGLVertexArrayObject; count: number; type: number; material: Material; middle: Vec }
@@ -58,7 +64,7 @@ export const roomView = (canvas: HTMLCanvasElement) => {
   gl.useProgram(program)
   const u = (name: string) => gl.getUniformLocation(program, name)
   const where = {
-    ...{ camera: u('camera'), middle: u('middle'), unit: u('unit'), uvUnit: u('uvUnit'), factor: u('factor') },
+    ...{ camera: u('camera'), uvUnit: u('uvUnit'), factor: u('factor') },
     ...{
       right: u('right'),
       up: u('up'),
@@ -120,9 +126,6 @@ export const roomView = (canvas: HTMLCanvasElement) => {
       gl.bufferData(target, view(n), gl.STATIC_DRAW)
       buffers.push(b)
     }
-    const [{ translation, scale }] = gltf.nodes
-    gl.uniform3fv(where.middle, translation)
-    gl.uniform1f(where.unit, scale[0])
     parts = gltf.meshes[0].primitives.map(({ attributes, indices, material }) => {
       const vao = gl.createVertexArray()
       gl.bindVertexArray(vao)
@@ -148,7 +151,7 @@ export const roomView = (canvas: HTMLCanvasElement) => {
       const index = gltf.accessors[indices]
       buffer(index.bufferView, gl.ELEMENT_ARRAY_BUFFER)
       const { min = [], max = [] } = position
-      const middle = [0, 1, 2].map((i) => translation[i] + (scale[0] * (min[i] + max[i])) / 2) as Vec
+      const middle = [0, 1, 2].map((i) => (min[i] + max[i]) / 2) as Vec
       return { vao, count: index.count, type: index.componentType, material: gltf.materials[material], middle }
     })
     gl.bindVertexArray(null)

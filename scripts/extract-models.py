@@ -32,8 +32,10 @@ from PIL import Image
 ROOT = Path(__file__).parent.parent
 
 USE_ALPHA, DOUBLE_SIDED, ENVIRONMENT = 8, 16, 64  # a strip's flags
-# Whole numbers, as KHR_mesh_quantization has them: a position across the whole room, and a normal or a baked colour
-VERTEX = np.dtype([('at', '<i2', 4), ('shade', 'u1', 4), ('uv', '<i2', 2)])
+# Whole numbers, as KHR_mesh_quantization has them, for a normal or a baked colour and the texture. Not for positions: some
+# paths are only 0.05 above the ground, and across a whole room those would come out at its height. Rounded, to zip well
+VERTEX = np.dtype([('at', '<f4', 3), ('shade', 'u1', 4), ('uv', '<i2', 2)])
+STEPS = (8, 128, 8)  # to a unit, for x, y and z
 
 
 # The world maps: pictures with no model, so each is a flat one here. Its name from its banner, and the places the game's
@@ -92,9 +94,6 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
         # Solid parts merge across the room; see-through ones stay apart, for the viewer to draw the far ones first
         key = (used, mode, baked, adds, clamp, bool(flags & DOUBLE_SIDED), env, factor)
         groups.setdefault((*key, part if mode == 'BLEND' else -1), []).append((points, normals, colours, uvs))
-    corners = np.array([t[1] for t in tris])
-    middle = (corners.min((0, 1)) + corners.max((0, 1))) / 2
-    unit = float(np.abs(corners - middle).max()) / 32767
     uv_unit = float(max(1, np.abs([t[2] for t in tris]).max())) / 32767
 
     binary, views, accessors, primitives, materials = bytearray(), [], [], [], {}
@@ -109,7 +108,7 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
     for key, group in groups.items():
         baked = key[2]
         v = np.zeros((len(group), 3), VERTEX)
-        v['at'][..., :3] = np.round((np.array([g[0] for g in group]) - middle) / unit)
+        v['at'] = np.round(np.array([g[0] for g in group]) * STEPS) / STEPS
         if baked:
             v['shade'] = np.array([g[2] for g in group])[..., [2, 1, 0, 3]]
         else:
@@ -125,12 +124,12 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
             continue
         short = len(unique) < 65535
         buffer, first, n = view(unique.tobytes(), byteStride=VERTEX.itemsize, target=34962), len(accessors), len(unique)
-        lo, hi = ([int(i) for i in m(unique['at'][:, :3], axis=0)] for m in (np.min, np.max))
+        lo, hi = ([float(i) for i in m(unique['at'], axis=0)] for m in (np.min, np.max))
         accessors += [
-            {'bufferView': buffer, 'componentType': 5122, 'count': n, 'type': 'VEC3', 'min': lo, 'max': hi},
-            {'bufferView': buffer, 'byteOffset': 8, 'componentType': 5121 if baked else 5120, 'normalized': True}
+            {'bufferView': buffer, 'componentType': 5126, 'count': n, 'type': 'VEC3', 'min': lo, 'max': hi},
+            {'bufferView': buffer, 'byteOffset': 12, 'componentType': 5121 if baked else 5120, 'normalized': True}
             | {'count': n, 'type': 'VEC4' if baked else 'VEC3'},
-            {'bufferView': buffer, 'byteOffset': 12, 'componentType': 5122, 'count': n, 'type': 'VEC2'},
+            {'bufferView': buffer, 'byteOffset': 16, 'componentType': 5122, 'count': n, 'type': 'VEC2'},
             {
                 'bufferView': view(index.astype('<u2' if short else '<u4').tobytes(), target=34963),
                 'componentType': 5123 if short else 5125,
@@ -170,7 +169,7 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
         'extensionsRequired': needed,
         'scene': 0,
         'scenes': [{'nodes': [0]}],
-        'nodes': [{'mesh': 0, 'translation': [float(v) for v in middle], 'scale': [unit] * 3}],
+        'nodes': [{'mesh': 0}],
         'meshes': [{'primitives': primitives}],
         'materials': [material(*k) for k in materials],
         'samplers': [{'wrapS': w, 'wrapT': w, 'magFilter': 9729, 'minFilter': 9987} for w in (10497, 33071)],

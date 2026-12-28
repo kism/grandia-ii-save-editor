@@ -108,6 +108,19 @@ it('reads the models: whole triangles, of corners and pictures that are there', 
   }
 })
 
+it('keeps a path apart from the ground it lies on, or they flicker', async () => {
+  const { gltf, view } = parseGlb(await read('4C00'))
+  const heights = gltf.meshes[0].primitives.flatMap(({ attributes }) => {
+    const { bufferView, count } = gltf.accessors[attributes.POSITION]
+    const [bytes, stride] = [view(bufferView), gltf.bufferViews[bufferView].byteStride ?? 0]
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    return Array.from({ length: count }, (_, i) => v.getFloat32(i * stride + 4, true))
+  })
+  // Mirumu's: the ground at 0, its paths a tenth of a unit up
+  expect(heights).toContain(0)
+  expect(heights.some((y) => y > 0.05 && y < 0.15)).toBe(true)
+})
+
 it('refuses half a model', async () => {
   const file = await read('2030')
   expect(() => parseGlb(file.slice(0, -10))).toThrow('Not a whole .glb file')
