@@ -290,13 +290,14 @@ const fetchModel = async ({ model, size }: Room, signal: AbortSignal) => {
   return unzip(new Uint8Array(await new Blob(chunks).arrayBuffer()))
 }
 
-// After the room, which does without if it won't load. The sea's horizon is lower in its picture than the others' land
+// After the room, which does without if it won't load. The sea's horizon is lower in its picture than the others' land,
+// and the clouds' higher
 const showSky = async (n: number, signal: AbortSignal) => {
   const response = await fetch(`/skies/${n}.webp`, { signal }).catch(() => undefined)
   if (!response?.ok) return
   const image = await createImageBitmap(await response.blob())
   if (signal.aborted) return
-  view?.setSky(image, n >= 154 ? 0.82 : 0.7)
+  view?.setSky(image, { 158: 0.6, 159: 0.93 }[n] ?? (n >= 154 ? 0.82 : 0.7))
   draw()
 }
 

@@ -51,6 +51,8 @@ SKIES = {
         150: '3000 3800 3810 3820 3C00 3C02 3C04 3C06 9000 9010 9020 9030',  # cliffs: Agear, Liligue, the Great Rift
         154: '6400 6402 6408 6800 68B0 68C0 7000 7400 7800 7820 7830 9400',  # the sea: Cyrum, Ceceile Reef
         157: 'A000',
+        158: '5020',  # broken pillars in the clouds, and eyes over a red sea, as Aira's Space has
+        159: '5030',
     }.items()
     for room in rooms.split()
 }
