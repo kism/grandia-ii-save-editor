@@ -294,6 +294,16 @@ const CharacterButtons = ({ who }: { who: string }) => (
 // The windows in order, each with its fields
 const WINDOWS = Map.groupBy([...FIELDS.keys()], (i) => windowOf(FIELDS[i]))
 const ORDER = [...new Set(['Metadata', ...WINDOWS.keys()])]
+// Short ones next to each other share a cell of the grid, one under the other (style.css .stack), so a row as tall as a
+// character's window leaves less empty. Always the same ones: filling the shortest column would move windows about
+const STACKS = [
+  ['Metadata', 'Currency'],
+  ['Weapons', 'Armor'],
+  ['Headgear', 'Footwear'],
+]
+const CELLS = ORDER.filter((group) => !STACKS.some(([, under]) => group === under)).map(
+  (group) => STACKS.find(([top]) => group === top) ?? [group],
+)
 
 const Window = ({ group }: { group: string }) => {
   const isChanged = useComputed(
@@ -396,8 +406,15 @@ export const Form = () => (
   >
     <Options />
     <Toolbar groups={ORDER} />
-    {ORDER.map((group) => (
-      <Window key={group} group={group} />
-    ))}
+    {CELLS.map((cell) => {
+      const windows = cell.map((group) => <Window key={group} group={group} />)
+      return cell.length > 1 ? (
+        <div key={cell[0]} class="stack">
+          {windows}
+        </div>
+      ) : (
+        windows
+      )
+    })}
   </form>
 )

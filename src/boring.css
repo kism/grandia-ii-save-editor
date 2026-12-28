@@ -72,6 +72,13 @@ form:not([hidden]) {
   align-items: start;
 }
 
+/* Two short windows sharing a cell (ui/form.tsx STACKS), as far apart as the cells are */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1em;
+}
+
 .toolbar {
   grid-column: 1 / -1;
   position: sticky;

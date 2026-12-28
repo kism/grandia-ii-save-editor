@@ -113,9 +113,9 @@ git's history of this file.
       flag (`flags.json`) allows, pickups ticked in areas not reached, and what Seeds can add in total (steps of 10 and 3
       seen). The online saves that look genuine (`reference/online-saves/`), many of them late, give ranges without waiting
       for this playthrough.
-- [ ] Masonry layout: a grid row is as tall as its tallest window, so the page is long (about 5,100px with a late save). CSS
-      columns would pack them but flow top to bottom (characters down one column); wait for `grid-lanes`/masonry, or order
-      the windows by hand.
+- [ ] Once browsers have `grid-lanes` (CSS masonry): try it in place of the windows that share a cell (`STACKS` in
+      `ui/form.tsx`). Filling the shortest column would make a late save's windows up to 9% shorter, and a quarter with Show
+      everything on, but windows change column as others grow.
 - [ ] Item descriptions on touch screens, where tooltips don't show: on tap?
 
 Left out on purpose: plot events (edited), party members and boss flags (the guide says they soft-lock or crash), the name at

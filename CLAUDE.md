@@ -120,6 +120,8 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   `.toolbar`, with Changes (n), a window listing each edited field as loaded -> now with a per-row Reset, and Issues (n), a
   list of every `:invalid` field, asked of the page once drawn, that focuses it on click (the browser's own bubble shows
   only the first, maybe off screen).
+- Short windows next to each other share a grid cell (`STACKS` in `form.tsx`: Metadata over Currency, Weapons over Armor, Headgear
+  over Footwear), so the page's order stays that of `FIELDS`.
 - Values set through a picker (`slot`, `picker`) have no row, unless the value is invalid, so the browser's validation can
   point at it.
 - Pickers are modal `<dialog class="picker">`s sharing `Picker` (`ui/picker.tsx`: styles, closing and `showArrows`; `SearchList` for the searchable ones) (the game shows

@@ -644,8 +644,7 @@ test("a row pointed at by its name gets the game's selection bar, but not while 
 }) => {
   await openSave(page)
   const row = page.locator('fieldset[data-group="Currency"] label').first()
-  const box = await row.boundingBox()
-  await page.mouse.move((box?.x ?? 0) + 3, (box?.y ?? 0) + 10)
+  await row.hover({ position: { x: 3, y: 10 } })
   await expect(row).toHaveCSS('background-image', /linear-gradient/)
   await row.locator('input').hover()
   await expect(row).toHaveCSS('background-image', 'none')
@@ -1286,6 +1285,32 @@ test('notes signs of an edited save, sparing spoilers, and still downloads it', 
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download edited save' }).click()
   await download
+})
+
+test('short windows share a cell, in the same order', async ({ page }) => {
+  await openSave(page)
+  const at = async (group: string) =>
+    (await page.locator(`fieldset[data-group="${group}"]`).boundingBox()) as { x: number; y: number; height: number }
+  const [metadata, currency, ryudo] = [await at('Metadata'), await at('Currency'), await at('Ryudo')]
+  expect(currency.x).toBe(metadata.x)
+  expect(ryudo.y).toBe(metadata.y)
+  expect(ryudo.x).toBeGreaterThan(metadata.x)
+  // As far under as one row of cells is under the next
+  const gap = currency.y - metadata.y - metadata.height
+  expect(gap).toBeGreaterThan(0)
+  expect(gap).toBeLessThan(50)
+  const groups = page.locator('#editor fieldset')
+  expect((await groups.evaluateAll((all) => all.map((f) => (f as HTMLElement).dataset.group))).slice(-9)).toEqual([
+    'Consumables',
+    'Weapons',
+    'Armor',
+    'Headgear',
+    'Footwear',
+    'Accessories',
+    'Valuables',
+    'Books',
+    'Eggs',
+  ])
 })
 
 test('Pickups lists what the save has collected and missed, sparing places not reached, and picks up the rest', async ({
