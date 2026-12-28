@@ -137,7 +137,7 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   while HP, MP or SP is below full): each to its stored max plus equipped Life Up, Magic Power or Special Power
   (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
 - "View location" (Metadata; `ViewWindow` in `ui/places.tsx`) shows the room as edited in 3D, with where the
-  player is and the items collected (as loaded) struck through. It is `/maps` in a frame, in the editor's language and without its list
+  player is and the items collected struck through. It is `/maps` in a frame, in the editor's language and without its list
   (`viewer.ts` `host`), which reads the save's part (`pickups.ts` `progress`) off the frame's `data-save`, so nothing of it is in an address.
 - "Allow dangerous edits" (`#dangerous`, off by default) adds Search locations, Search story and X/Y/Z to Metadata, which always
   names the location and story, and unlocks "Game rules" (`#game-rules`). Area and room are only ever set together, by
@@ -236,9 +236,12 @@ outside the game go in an `edited/` folder, which it skips):
 - `flags.json` is the exception, not from the game: the guide's "Collected Items" (375 pickups) and "Bosses" (15
   fights started by walking up to the boss; the guide doesn't say which are optional), one bit each from 0x1004,
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is
-  `1 << (8 - n)`, checked against a playthrough). `scripts/diff-saves.ts` names
-  changed bits with it, and `src/pickups.ts` matches the pickups to the game's item and room names for the Pickups
-  window (Metadata's button; view only, as loaded; Hide spoilers leaves out places past the last one reached).
+  `1 << (8 - n)`, checked against a playthrough). What's in its 23 plain "Treasure Chest"s (three items each, all of them
+  given) and two amounts of gold it has wrong are from `room-models.json`, which `tests/pickups.test.ts` holds it to.
+  `scripts/diff-saves.ts` names changed bits with it, and `src/pickups.ts` matches the pickups to the game's item and room
+  names for the Pickups window (Metadata's button; Hide spoilers leaves out places past the last one reached). Ticking one
+  there picks it up (`editor.ts` `pickUp`, `picked`: its bit, and its items or gold within the limits); what the save was
+  loaded with can't be put back. They aren't `FIELDS`, so anything that counts edits goes by `edits`, not `changed`.
 
 Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and Cofeiini's Steam guide (a copy in
 `dump/other_steam_save_guide.txt`). Known deviations from the guide: Tio's current
@@ -253,6 +256,8 @@ questions about the data, and things to try in game, are in TODO.md.
   `SPECK` pixels;
   the editor's shot over black and over white), so only opaque parts show (`SHOTS`: frame set, crop box, how to open
   the editor's part). The aim is a closer look, not 1:1.
+- The game's colours, measured from `reference/`, are variables at the top of `style.css` (`--text`, `--text-off`, `--teal`, `--navy`,
+  the window fills, the selection bar): use those rather than a new hex.
 - The theme is built from the game's own art in `public/ui/` (window frame, stone fill, portraits via
   `legend[data-face]`, icons). The font is 24px pixel squares: keep text sizes at multiples of 24px.
 - `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays

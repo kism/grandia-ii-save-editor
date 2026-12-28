@@ -321,11 +321,13 @@ const ja: Record<string, string> = {
   'far too much EXP for {n} battles': '{n}回の戦闘にしてはEXPが多すぎます',
   Pickups: '拾えるアイテム',
   'Pickups ({n} of {total})': '拾ったアイテム（{n}/{total}）',
-  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
-    '宝箱と落ちているアイテムです。もらった物と店の商品はありません。',
+  "Chests and items lying about. Ticking one picks it up: it's added to your items or gold. Gifts and shop items aren't listed.":
+    '宝箱と落ちているアイテムです。チェックすると手に入り、アイテムかゴールドに加わります。もらった物と店の商品はありません。',
+  'Pick up all': 'すべて拾う',
+  'Pick up all: {place}': 'すべて拾う：{place}',
+  '{item} ({place})': '{item}（{place}）',
   'Missing only': 'まだの物だけ',
   '{n} Gold': '{n}ゴールド',
-  'Treasure Chest': '宝箱',
   '{place} (later visit)': '{place}（ふたたび）',
   '{n} of {total}': '{n}/{total}',
   Collected: '入手済み',

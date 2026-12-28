@@ -323,11 +323,13 @@ const de: Record<string, string> = {
   'far too much EXP for {n} battles': 'viel zu viel EXP für {n} Kämpfe',
   Pickups: 'Fundstücke',
   'Pickups ({n} of {total})': 'Fundstücke ({n} von {total})',
-  "Chests and items lying about, as the save has them. Gifts and shop items aren't listed.":
-    'Truhen und herumliegende Gegenstände laut Spielstand. Geschenke und Ladenware stehen nicht dabei.',
+  "Chests and items lying about. Ticking one picks it up: it's added to your items or gold. Gifts and shop items aren't listed.":
+    'Truhen und herumliegende Gegenstände. Ein Haken hebt sie auf: Sie kommen zu deinen Items oder deinem Gold. Geschenke und Ladenware stehen nicht dabei.',
+  'Pick up all': 'Alles aufheben',
+  'Pick up all: {place}': 'Alles aufheben: {place}',
+  '{item} ({place})': '{item} ({place})',
   'Missing only': 'Nur fehlende',
   '{n} Gold': '{n} Gold',
-  'Treasure Chest': 'Schatztruhe',
   '{place} (later visit)': '{place} (späterer Besuch)',
   '{n} of {total}': '{n} von {total}',
   Collected: 'Gefunden',

@@ -1,17 +1,31 @@
 // Changes (n): each edited field as loaded -> now, with its own Reset
 import { signal } from '@preact/signals'
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
-import { changed, loaded, loadedName, name, nameChanged, rename, resetField, values } from '../editor'
+import {
+  changed,
+  edits,
+  loaded,
+  loadedName,
+  name,
+  nameChanged,
+  picked,
+  putBack,
+  rename,
+  resetField,
+  values,
+} from '../editor'
+import { PLACES } from '../pickups'
 import { t } from '../strings'
 import { fieldName } from './number'
 import { onListScroll, Picker } from './picker'
+import { namesOf } from './pickups'
 
 export const changesOpen = signal(false)
 const close = () => {
   changesOpen.value = false
 }
 
-// The save point's name first
+// The save point's name first, then the fields, and what was picked up, whose Reset puts it back
 const changes = () => [
   ...(nameChanged.value
     ? [
@@ -30,6 +44,16 @@ const changes = () => [
     from: loaded[i].value,
     to: values[i].value,
     reset: () => resetField(i),
+  })),
+  ...[...picked.value.keys()].map((p) => ({
+    key: `${p.offset}:${p.mask}`,
+    field: t('{item} ({place})', {
+      item: namesOf(p).join(', '),
+      place: t(PLACES.find(({ pickups }) => pickups.includes(p))?.room ?? ''),
+    }),
+    from: t('Missing'),
+    to: t('Collected'),
+    reset: () => putBack(p),
   })),
 ]
 
@@ -66,7 +90,7 @@ const List = () => {
 }
 
 export const ChangesWindow = () => {
-  const none = !changed.value.length && !nameChanged.value
+  const none = !edits.value
   useEffect(() => {
     if (none) close()
   }, [none])

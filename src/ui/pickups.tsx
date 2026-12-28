@@ -1,25 +1,52 @@
-// Pickups: the chests and items lying about, by place (pickups.ts), as the save was loaded. View only. Hide spoilers leaves
-// out the places after the last one reached, but says how many
+// Pickups: the chests and items lying about, by place (pickups.ts), and picking up what's missing (editor.ts pickUp). What
+// the save was loaded with stays. Hide spoilers leaves out the places after the last one reached, but says how many
 import { signal } from '@preact/signals'
-import { hideSpoilers, save } from '../editor'
+import { collected, hideSpoilers, picked, pickUp, putBack, save } from '../editor'
 import { type Pickup, PLACES, placesReached, taken } from '../pickups'
+import { itemByRecord } from '../save'
 import { language, t } from '../strings'
 import { ItemIcon, onListScroll, Picker } from './picker'
 
 const isOpen = signal(false)
 const missingOnly = signal(false)
 
-const nameOf = ({ item, gold }: Pickup) =>
-  item ? t(item.name) : gold ? t('{n} Gold', { n: gold.toLocaleString(language) }) : t('Treasure Chest')
+const itemsOf = (p: Pickup) => p.items.flatMap((record) => itemByRecord(record) ?? [])
+const goldOf = ({ gold }: Pickup) => (gold ? [t('{n} Gold', { n: gold.toLocaleString(language) })] : [])
+export const namesOf = (p: Pickup) => [...itemsOf(p).map((item) => t(item.name)), ...goldOf(p)]
+
+// A chest's three items share its checkbox
+const Row = ({ view, p }: { view: DataView; p: Pickup }) => (
+  <li class={picked.value.has(p) ? 'changed' : collected(p) ? '' : 'missing'}>
+    <label>
+      <span>
+        {itemsOf(p).map((item) => (
+          <span>
+            <ItemIcon icon={item.icon} />
+            {t(item.name)}
+          </span>
+        ))}
+        {goldOf(p)}
+      </span>
+      <input
+        type="checkbox"
+        aria-label={namesOf(p).join(', ')}
+        disabled={taken(view, p)}
+        checked={collected(p)}
+        onChange={(e) => (e.currentTarget.checked ? pickUp([p]) : putBack(p))}
+      />
+    </label>
+  </li>
+)
 
 const Places = ({ view }: { view: DataView }) => {
   const reached = hideSpoilers.value ? placesReached(view) : PLACES.length
   const hidden = PLACES.length - reached
+  // Missing only goes by the save as loaded, so a row doesn't vanish as it's ticked
   const places = PLACES.slice(0, reached)
-    .map((place) => ({ ...place, got: place.pickups.filter((p) => taken(view, p)).length }))
-    .filter(({ got, pickups }) => !missingOnly.value || got < pickups.length)
+    .map((place) => ({ ...place, shown: place.pickups.filter((p) => !missingOnly.value || !taken(view, p)) }))
+    .filter(({ shown }) => shown.length)
   return (
-    // Nothing in it takes focus, so the list does, to scroll from the keyboard
+    // Where all is collected nothing in it takes focus, so the list does, to scroll from the keyboard
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's controls
     <div
       id="pickups-list"
@@ -30,25 +57,39 @@ const Places = ({ view }: { view: DataView }) => {
       aria-label={t('Pickups')}
       onScroll={onListScroll}
     >
-      {places.map(({ room, later, pickups, got }) => (
-        <>
-          <h3>
-            <span>{later ? t('{place} (later visit)', { place: t(room) }) : t(room)}</span>
-            <span>{t('{n} of {total}', { n: got, total: pickups.length })}</span>
-          </h3>
-          <ul>
-            {pickups
-              .filter((p) => !missingOnly.value || !taken(view, p))
-              .map((p) => (
-                <li class={taken(view, p) ? '' : 'missing'}>
-                  {p.item && <ItemIcon icon={p.item.icon} />}
-                  <span>{nameOf(p)}</span>
-                  <small>{taken(view, p) ? t('Collected') : t('Missing')}</small>
-                </li>
+      {places.map(({ room, later, pickups, shown }) => {
+        const name = later ? t('{place} (later visit)', { place: t(room) }) : t(room)
+        const got = pickups.filter(collected).length
+        return (
+          <>
+            <div class="pickups-place">
+              <h3>
+                <span>{name}</span>
+                <span>{t('{n} of {total}', { n: got, total: pickups.length })}</span>
+              </h3>
+              {got < pickups.length && (
+                <button
+                  type="button"
+                  class="change-reset"
+                  aria-label={t('Pick up all: {place}', { place: name })}
+                  onClick={(e) => {
+                    // The button goes, so its focus goes to the list
+                    e.currentTarget.closest<HTMLElement>('.picker-list')?.focus({ preventScroll: true })
+                    pickUp(pickups)
+                  }}
+                >
+                  {t('Pick up all')}
+                </button>
+              )}
+            </div>
+            <ul>
+              {shown.map((p) => (
+                <Row view={view} p={p} />
               ))}
-          </ul>
-        </>
-      ))}
+            </ul>
+          </>
+        )
+      })}
       {!places.length && <p>{t('Nothing missing')}</p>}
       {hidden > 0 && <p>{t('Places not reached yet, hidden as spoilers: {n}', { n: hidden })}</p>}
     </div>
@@ -66,7 +107,11 @@ export const PickupsWindow = () => (
   >
     {() => (
       <>
-        <p>{t("Chests and items lying about, as the save has them. Gifts and shop items aren't listed.")}</p>
+        <p>
+          {t(
+            "Chests and items lying about. Ticking one picks it up: it's added to your items or gold. Gifts and shop items aren't listed.",
+          )}
+        </p>
         <label class="option">
           <input
             type="checkbox"
@@ -86,7 +131,6 @@ export const PickupsWindow = () => (
 
 // Metadata's button
 export const PickupsButton = () => {
-  const view = save.value
   const all = PLACES.flatMap((p) => p.pickups)
   return (
     <button
@@ -96,7 +140,7 @@ export const PickupsButton = () => {
         isOpen.value = true
       }}
     >
-      {t('Pickups ({n} of {total})', { n: view ? all.filter((p) => taken(view, p)).length : 0, total: all.length })}
+      {t('Pickups ({n} of {total})', { n: all.filter(collected).length, total: all.length })}
     </button>
   )
 }

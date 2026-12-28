@@ -349,8 +349,8 @@ test("the Language menu: the game's own names in French and Japanese, remembered
   // Japanese names show as text, not the drawn English ones
   await expect(page.locator('legend[data-face="ryudo"]')).toHaveText(/リュード/)
   await expect(page.locator('legend[data-face="ryudo"]')).not.toHaveCSS('--name-row', /./)
-  // The Japanese glyphs are their own font and atlas, loaded only for Japanese
-  expect(await page.evaluate(() => document.fonts.check('24px Grandia', 'リュード'))).toBe(true)
+  // The Japanese glyphs are their own font and atlas, loaded only for Japanese, a moment after the text first shows
+  await expect.poll(() => page.evaluate(() => document.fonts.check('24px Grandia', 'リュード'))).toBe(true)
 
   await page.getByRole('button', { name: '言語' }).click()
   await page.getByRole('radio', { name: 'English' }).click()
@@ -1288,7 +1288,9 @@ test('notes signs of an edited save, sparing spoilers, and still downloads it', 
   await download
 })
 
-test('Pickups lists what the save has collected and missed, sparing places not reached', async ({ page }) => {
+test('Pickups lists what the save has collected and missed, sparing places not reached, and picks up the rest', async ({
+  page,
+}) => {
   // Two of Witt Forest Path's four, and one of the Black Forest 1's one
   const save = vms((v) => {
     v.setUint8(0x1004, 0x60)
@@ -1298,13 +1300,38 @@ test('Pickups lists what the save has collected and missed, sparing places not r
   await page.getByRole('button', { name: 'Pickups (3 of 375)' }).click()
   const list = page.locator('#pickups-list')
   await expect(list.locator('h3')).toHaveText(['WITT FOREST PATH2 of 4', 'THE BLACK FOREST 11 of 1'])
-  await expect(list.locator('li').first()).toHaveText('Wound SalveCollected')
-  await expect(list.locator('li.missing')).toHaveText(['Blizzard CharmMissing', 'Treasure ChestMissing'])
+  await expect(list.locator('li').first()).toHaveText('Wound Salve')
+  await expect(list.getByRole('checkbox').first()).toBeChecked()
+  await expect(list.getByRole('checkbox').first()).toBeDisabled()
+  await expect(list.locator('li.missing')).toHaveText(['Blizzard Charm', "Wound SalveHand GrenadeYomi's Elixir"])
   await expect(list).toContainText('Places not reached yet, hidden as spoilers: 59')
   await page.getByLabel('Missing only').check()
   await expect(list.locator('h3')).toHaveCount(1)
   await expect(list.locator('li')).toHaveCount(2)
+
+  // Picking up: the row stays, the counts follow, and Changes has it with what it gave
+  const chest = list.getByRole('checkbox', { name: "Wound Salve, Hand Grenade, Yomi's Elixir" })
+  await chest.check()
+  await expect(list.locator('h3')).toHaveText('WITT FOREST PATH3 of 4')
+  await chest.uncheck()
+  await expect(page.locator('#changes')).toBeHidden()
+  await list.getByRole('button', { name: 'Pick up all: WITT FOREST PATH' }).click()
+  await expect(list).toBeFocused()
+  await expect(list.locator('h3')).toHaveText('WITT FOREST PATH4 of 4')
+  await expect(list.getByRole('checkbox', { checked: true })).toHaveCount(2)
   await page.locator('#pickups-dialog .picker-close').click()
+  // One the item windows only show with Show everything
+  await page.getByLabel('Show everything').check()
+  await expect(page.getByLabel('Hand Grenade', { exact: true })).toHaveValue('1')
+  await page.getByRole('button', { name: 'Changes (6)' }).click()
+  await page.getByRole('button', { name: 'Reset Blizzard Charm (WITT FOREST PATH)' }).click()
+  await expect(page.locator('#changes-list li').last()).toContainText('(WITT FOREST PATH): Missing -> Collected')
+  await page.locator('#changes-dialog .picker-close').click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download').click()])
+  const bytes = await readFile(await download.path())
+  expect(bytes[0x1004]).toBe(0x68)
+  await page.locator('#reset').click()
+  await expect(page.locator('#changes')).toBeHidden()
 
   // Every place with spoilers on show, and another save's own counts
   await page.getByLabel('Hide spoilers').uncheck()

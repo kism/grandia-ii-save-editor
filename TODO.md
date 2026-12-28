@@ -36,6 +36,8 @@ git's history of this file.
       at any point with enough coins. The lock is the story counter, not a boss flag: a move's slot holds the story point it
       opens at in bytes 2-3 (all five that have one hold an exact point; Sky Dragon Slash's is 28600, opened between
       #126 and #127 with its slot unchanged). Set only the story of a copy of #126 to 28600 and see if it opens.
+- [ ] Pick a chest up in the editor (Pickups, in Metadata), load the save beside it: it should be open already, and its three
+      items in the bag. The bit and the counts are as the game leaves them, but no edited save has been tried.
 - [ ] Put a missed or one-time chest back by clearing its bit (`src/flags.json`): does the game give it again?
 
 ## Story and characters
@@ -106,7 +108,6 @@ git's history of this file.
 
 ## Editor
 
-- [ ] Pickups window: show what the guide's 23 plain "Treasure Chest"s hold (`pickups` in `src/room-models.json`, by bit).
 - [ ] Edited saves `src/unusual.ts` still misses: extra coins (`gamespot/grandia-ii.1407.dci` has exactly 99,999 SC, but up to
       82,449 looks genuine), extra items, and stats above the level's. Look at items held before the story or their pickup's
       flag (`flags.json`) allows, pickups ticked in areas not reached, and what Seeds can add in total (steps of 10 and 3

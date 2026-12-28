@@ -26,7 +26,7 @@ media.addEventListener('change', () => {
 export async function open(file: File, options: editor.OpenOptions = {}) {
   const { local, replaced } = options
   if (
-    (replaced ? editor.changed.value.length > 0 || editor.nameChanged.value : editor.unsaved.value) &&
+    (replaced ? editor.edits.value > 0 : editor.unsaved.value) &&
     !confirm(
       t("Discard your changes to {file}? They haven't been downloaded.", { file: editor.original.value?.name ?? '' }),
     )

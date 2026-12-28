@@ -1,7 +1,7 @@
 // Search locations and Search story, under "Allow dangerous edits": the rooms the disc has a map for, and the points the
 // scripts set
 import { signal } from '@preact/signals'
-import { edit, index, moveTo, num, save } from '../editor'
+import { edit, index, moveTo, num, picked, save } from '../editor'
 import { progress, roomKey } from '../pickups'
 import { AREAS, hex, ROOMS, roomExists, roomName, roomPosition, STORY, storyPoint } from '../save'
 import { language, t } from '../strings'
@@ -83,7 +83,7 @@ export const LocationWindow = () => (
   </Picker>
 )
 
-// View location: the room in 3D, where the player is in it, and its items, those collected (as loaded) struck through. It's
+// View location: the room in 3D, where the player is in it, and its items, those collected struck through. It's
 // the /maps page in a frame, which reads data-save off it (viewer.ts host): nothing of the save goes in an address
 export const viewOpen = signal(false)
 export const ViewWindow = () => (
@@ -105,7 +105,7 @@ export const ViewWindow = () => (
           <iframe
             src={`/maps?lang=${language}#${room}`}
             aria-label={t('The room in 3D')}
-            data-save={save.value && JSON.stringify({ ...progress(save.value), room, at })}
+            data-save={save.value && JSON.stringify({ ...progress(save.value, picked.value.keys()), room, at })}
           />
         </>
       )
