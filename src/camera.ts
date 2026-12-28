@@ -11,16 +11,18 @@ export const axes = ({ turn, tilt }: Camera): { right: Vec; up: Vec; ahead: Vec 
 }
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
-// World to clip space, by columns as WebGL takes it, with nothing too far to see
-export const matrix = (camera: Camera, aspect: number): number[] => {
+// World to clip space, by columns as WebGL takes it, with nothing too far to see. `covered` is how much of the width, from
+// the left, a window is over: the aspect is the rest's, and what's looked at is in the middle of that
+export const matrix = (camera: Camera, aspect: number, covered = 0): number[] => {
   const { right, up, ahead } = axes(camera)
   // FOV is the shorter side's, so a tall phone sees as much across as a wide screen does down
   const zoom = 1 / Math.tan(FOV / 2)
   const [sx, sy] = aspect > 1 ? [zoom / aspect, zoom] : [zoom, zoom * aspect]
   const [r, u, a] = [right, up, ahead].map((v) => dot(v, camera.at))
+  const across = (x: number, w: number) => x * sx * (1 - covered) + w * covered
   return [
-    ...[0, 1, 2].flatMap((i) => [right[i] * sx, up[i] * sy, ahead[i], ahead[i]]),
-    ...[-r * sx, -u * sy, -a - 2 * NEAR, -a],
+    ...[0, 1, 2].flatMap((i) => [across(right[i], ahead[i]), up[i] * sy, ahead[i], ahead[i]]),
+    ...[across(-r, -a), -u * sy, -a - 2 * NEAR, -a],
   ]
 }
 

@@ -8,16 +8,11 @@ body.viewer {
   display: none;
 }
 
-/* Beside the list of rooms while that shows, so the room is in the middle of what's left */
 #stage {
   position: fixed;
   inset: 0;
   touch-action: none;
   user-select: none;
-}
-
-body:has(#rooms-body:not([hidden])) #stage {
-  left: 406px;
 }
 
 #view {
@@ -201,7 +196,6 @@ body:has(#rooms-body:not([hidden])) #stage {
   position: fixed;
   z-index: 1;
   box-sizing: border-box;
-  background: var(--window-fill);
 }
 
 #rooms {
@@ -373,12 +367,10 @@ body:not([data-flat]) .keys.flat,
     white-space: pre-line;
   }
 
-  body:has(#rooms-body:not([hidden])) #stage {
-    left: 0;
-  }
-
+  /* Over the other window, whose words would show through */
   #rooms {
     z-index: 2;
+    background: var(--window-fill);
   }
 
   /* So the three stay on one line, icons and all */

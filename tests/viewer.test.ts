@@ -134,6 +134,16 @@ it('refuses half a model', async () => {
   expect(() => parseGlb(new TextEncoder().encode('version https://git-lfs.github.com/spec/v1'))).toThrow()
 })
 
+it('looks at the middle of what the list of rooms leaves', () => {
+  const camera: Camera = { at: [10, 20, 30], turn: 0.7, tilt: -0.4 }
+  const place = [120, -60, -200] as [number, number, number]
+  const beside = project(matrix(camera, 1.5), place)
+  const over = project(matrix(camera, 1.5, 0.25), place)
+  expect(over?.x).toBeCloseTo(0.25 + 0.75 * (beside?.x ?? 0))
+  expect(over?.y).toBeCloseTo(beside?.y ?? 0)
+  expect(over?.far).toBeCloseTo(beside?.far ?? 0)
+})
+
 it('turns about a place, which stays where it is on the screen and as far off', () => {
   const camera: Camera = { at: [10, 20, 30], turn: 0.7, tilt: -0.4 }
   const place = [120, -60, -200] as [number, number, number]

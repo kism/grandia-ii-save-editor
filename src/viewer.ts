@@ -73,11 +73,13 @@ let loading: AbortController | undefined
 
 // The world maps are flat pictures (the only rooms with names of their own), so they're moved as a web map is, never turned
 const flat = () => !!ROOMS[room]?.name
+// How much of the picture's left the list of rooms is over (findCovered): what's looked at is in the middle of the rest
+let beside = 0
 const slideBy = (drag: number[], zoom?: number, about?: number[]) =>
-  slide(camera, ROOMS[room].view[3], Math.min(canvas.clientWidth, canvas.clientHeight), drag, zoom, about)
+  slide(camera, ROOMS[room].view[3], Math.min(canvas.clientWidth - beside, canvas.clientHeight), drag, zoom, about)
 const fromMiddle = (x: number, y: number) => {
   const { left, top, width, height } = canvas.getBoundingClientRect()
-  return [x - left - width / 2, y - top - height / 2]
+  return [x - left - (width + beside) / 2, y - top - height / 2]
 }
 
 // ---- What's marked in the room
@@ -145,6 +147,8 @@ const findCovered = () => {
     const { x, y, width, height } = el.getBoundingClientRect()
     return { x: x - left, y: y - top, w: width, h: height }
   })
+  // On a phone it's over all of it
+  beside = byId('rooms-body').hidden || narrow.matches ? 0 : covered[0].x + covered[0].w
 }
 
 const isCovered = (x: number, y: number) => covered.some((b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)
@@ -258,7 +262,7 @@ function frame(now: number) {
   const scale = window.devicePixelRatio
   const [w, h] = [Math.round(canvas.clientWidth * scale), Math.round(canvas.clientHeight * scale)]
   if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h })
-  const m = matrix(camera, w / h)
+  const m = matrix(camera, (w - beside * scale) / h, beside / canvas.clientWidth)
   view?.draw({ camera: m, at: camera.at, ...axes(camera) })
   placeMarks(m)
   if (import.meta.env.DEV) placeEnemies(m)
