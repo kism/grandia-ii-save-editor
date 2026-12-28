@@ -148,7 +148,9 @@ def archive(folder: Path) -> tuple[list[tuple[int, tuple[int, int]]], list[Path]
             at += 8 + size
         else:
             at += 1
-    return out, sorted((folder / f'textures_{folder.name}.pvl').glob('*.dds'))
+    # Not the copies for other languages (000.de.dds): the archive has one of each
+    files = (folder / f'textures_{folder.name}.pvl').glob('*.dds')
+    return out, sorted(f for f in files if '.' not in f.stem)
 
 
 def digest(path: Path) -> bytes:
