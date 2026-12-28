@@ -121,6 +121,13 @@ it('keeps a path apart from the ground it lies on, or they flicker', async () =>
   expect(heights.some((y) => y > 0.05 && y < 0.15)).toBe(true)
 })
 
+it('knows which of two surfaces at the same height is in front, or they flicker', async () => {
+  const { gltf } = parseGlb(await read('3C00'))
+  // Liligue's metal roofs are there twice, and the ones with the light baked in are drawn later
+  const front = gltf.materials.filter((m) => m.extras?.layer === 1)
+  expect(front.some((m) => m.extensions?.KHR_materials_unlit)).toBe(true)
+})
+
 it('refuses half a model', async () => {
   const file = await read('2030')
   expect(() => parseGlb(file.slice(0, -10))).toThrow('Not a whole .glb file')

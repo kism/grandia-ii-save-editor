@@ -32,6 +32,7 @@ in vec2 at;
 in float ahead;
 uniform sampler2D image;
 uniform bool cutout, solid;
+uniform float layer;
 out vec4 result;
 void main() {
   result = texture(image, at) * colour;
@@ -39,7 +40,8 @@ void main() {
   if (solid) result.a = 1.0;
   // Paths lie as little as 0.05 above the ground. The usual depth is nearly all spent close to the camera, too coarse to
   // tell them apart from further off, where they'd flicker. Plain distance is as fine everywhere: 1/128 in 24 bits
-  gl_FragDepth = ahead / 131072.0;
+  // What lies exactly on something else (layer deep) is brought a little nearer, by less than those paths are apart
+  gl_FragDepth = (ahead - layer * 0.025) / 131072.0;
 }`
 
 type Part = { vao: WebGLVertexArrayObject; count: number; type: number; material: Material; middle: Vec }
@@ -72,6 +74,7 @@ export const roomView = (canvas: HTMLCanvasElement) => {
       mirror: u('mirror'),
       cutout: u('cutout'),
       solid: u('solid'),
+      layer: u('layer'),
     },
   }
   const sharp = gl.getExtension('EXT_texture_filter_anisotropic')
@@ -182,6 +185,7 @@ export const roomView = (canvas: HTMLCanvasElement) => {
       gl.uniform1i(where.mirror, Number(!!material.extras?.env))
       gl.uniform1i(where.cutout, Number(material.alphaMode === 'MASK'))
       gl.uniform1i(where.solid, Number(!blend))
+      gl.uniform1f(where.layer, material.extras?.layer ?? 0)
       gl.bindVertexArray(vao)
       gl.drawElements(gl.TRIANGLES, count, type, 0)
     }

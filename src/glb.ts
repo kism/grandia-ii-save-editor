@@ -18,7 +18,7 @@ export type Material = {
     baseColorTexture?: { index: number; extensions: { KHR_texture_transform: { scale: number[] } } }
   }
   extensions?: { KHR_materials_unlit?: object }
-  extras?: { add?: true; env?: true }
+  extras?: { add?: true; env?: true; layer?: number }
 }
 export type Gltf = {
   meshes: { primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[]

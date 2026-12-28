@@ -8,8 +8,9 @@ src/room-models.json (what's placed in each room, in the game's own units).
 uv run scripts/extract-models.py "<Grandia II Anniversary Edition folder>"              # every room
 uv run scripts/extract-models.py "<Grandia II Anniversary Edition folder>" --out DIR 2000 2400    # try a few, elsewhere
 
-Unzipped, the files are plain glTF, so anything that reads .glb opens them. Two things glTF has no word for are in a material's
-"extras": "add" (its colour is added to what's behind it, as light shafts are) and "env" (its texture is a reflection).
+Unzipped, the files are plain glTF, so anything that reads .glb opens them. Three things glTF has no word for are in a material's
+"extras": "add" (its colour is added to what's behind it, as light shafts are), "env" (its texture is a reflection)
+and "layer" (it lies exactly on that many others, and is in front of them).
 """
 
 import argparse
@@ -33,7 +34,6 @@ ROOT = Path(__file__).parent.parent
 
 USE_ALPHA, DOUBLE_SIDED, ENVIRONMENT = 8, 16, 64  # a strip's flags
 ROUND_SHADOW = 0x30002  # the one picture that needs its holes without the flag: 4020's glow would lie on a black octagon
-LEVEL = {('8060', 3), ('9410', 17)}  # grass and a glow exactly level with the ground, where they'd flicker: lifted a little
 # Whole numbers, as KHR_mesh_quantization has them, for a normal or a baked colour and the texture. Not for positions: some
 # paths are only 0.05 above the ground, and across a whole room those would come out at its height. Rounded, to zip well
 VERTEX = np.dtype([('at', '<f4', 3), ('shade', 'u1', 4), ('uv', '<i2', 2)])
@@ -86,11 +86,48 @@ def alpha_mode(rgba: np.ndarray | None, flags: int, adds: bool, see_through: boo
     return 'BLEND' if partly > 0.15 else 'MASK'
 
 
+def layers(tris: list) -> list[int]:
+    """How many other models' surfaces each triangle lies exactly on top of. The game draws in order, a later one over an
+    earlier one at the same height (Liligue's roofs are there twice); the viewer can't tell which is in front, and they'd
+    flicker. Not within a model: windows are there by day, then by evening or night, and the first is to show."""
+    a, b, c = np.array([t[1] for t in tris], dtype=float).transpose(1, 0, 2)
+    part = np.array([t[0] for t in tris])
+    n = np.cross(b - a, c - a)
+    size = np.linalg.norm(n, axis=1, keepdims=True)
+    n /= np.maximum(size, 1e-9)
+    out, planes = [0] * len(tris), {}
+    # The odd number keeps round heights away from where rounding could part them
+    for i, plane in enumerate(np.floor(np.c_[n * 50, (n * a).sum(1) * 2] + 0.137).astype(int).tolist()):
+        if size[i] > 1:
+            planes.setdefault(tuple(plane), []).append(i)
+    spots = np.array([[1, 1, 1], [8, 1, 1], [1, 8, 1], [1, 1, 8], [4, 4, 1], [1, 4, 4], [4, 1, 4]], dtype=float)
+    spots /= spots.sum(1, keepdims=True)
+    for on in (np.array(p) for p in planes.values() if len(p) > 1):
+        corners = np.stack([a[on], b[on], c[on]], 1)
+        at = np.einsum('sk,tkx->tsx', spots, corners)  # places on each triangle
+        side = np.cross(n[on][:, None], np.roll(corners, -1, 1) - corners)  # into it, from each of its sides
+        side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9)
+        reach = (side * corners).sum(2)
+        height = (n[on] * a[on]).sum(1)
+        low, high = corners.min(1) - 0.1, corners.max(1) + 0.1
+        for j in range(1, len(on)):
+            near = np.where((part[on[:j]] != part[on[j]]) & ((low[:j] < high[j]) & (high[:j] > low[j])).all(1))[0]
+            if not len(near):
+                continue
+            mine = (np.einsum('sx,tkx->tsk', at[j], side[near]) > reach[near][:, None] + 0.1).all(2).any(1)
+            theirs = (np.einsum('tsx,kx->tsk', at[near], side[j]) > reach[j] + 0.1).all(2).any(1)
+            level = (abs(at[near] @ n[on[j]] - height[j]) < 0.02).all(1)
+            under = near[(mine | theirs) & level]
+            if len(under):
+                out[on[j]] = 1 + max(out[k] for k in on[under])
+    return out
+
+
 def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
     """tris: (which placed model, 3 corners, 3 uvs, texture ID, 3 normals, 3 colours, material), as a .glb file."""
     groups: dict[tuple, list] = {}
     whole = {i for i, rgba in textures.items() if (rgba[..., 3] == 255).all()}
-    for part, points, uvs, used, normals, colours, (colour, flags, adds, clamp) in tris:
+    for (part, points, uvs, used, normals, colours, (colour, flags, adds, clamp)), layer in zip(tris, layers(tris)):
         flags |= USE_ALPHA * (used == ROUND_SHADOW)
         env = bool(flags & ENVIRONMENT)
         baked = not env and all(c is not None for c in colours)
@@ -98,7 +135,7 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
         factor = (255, 255, 255, 255) if baked else colour
         # Solid parts merge across the room; see-through ones stay apart, for the viewer to draw the far ones first
         picture = (used, mode == 'OPAQUE' or used in whole)  # one with its holes may be needed without them too
-        key = (picture, mode, baked, adds, clamp, bool(flags & DOUBLE_SIDED), env, factor)
+        key = (picture, mode, baked, adds, clamp, bool(flags & DOUBLE_SIDED), env, factor, layer)
         groups.setdefault((*key, part if mode == 'BLEND' else -1), []).append((points, normals, colours, uvs))
     uv_unit = float(max(1, np.abs([t[2] for t in tris]).max())) / 32767
 
@@ -152,7 +189,7 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
             }
         )
 
-    def material(picture, mode, baked, adds, clamp, double, env, factor) -> dict:
+    def material(picture, mode, baked, adds, clamp, double, env, factor, layer) -> dict:
         out: dict = {'pbrMetallicRoughness': {'metallicFactor': 0}, 'alphaMode': mode}
         if picture in order:
             scale = {'KHR_texture_transform': {'scale': [uv_unit, uv_unit]}}
@@ -164,8 +201,8 @@ def glb(tris: list, textures: dict[int, np.ndarray]) -> bytes:
             out['extensions'] = {'KHR_materials_unlit': {}}
         if double:
             out['doubleSided'] = True
-        if adds or env:
-            out['extras'] = {k: True for k, on in (('add', adds), ('env', env)) if on}
+        if extras := {k: v for k, v in (('add', adds), ('env', env), ('layer', layer)) if v}:
+            out['extras'] = extras
         return out
 
     needed = ['EXT_texture_webp', 'KHR_mesh_quantization', 'KHR_texture_transform']
@@ -222,8 +259,6 @@ def room(folder: Path, known_ids: dict) -> tuple[str, dict, bytes, list[str]] | 
     for part, (n, at, turn, hidden) in enumerate(info['models']):
         if n >= len(models) or models[n][0] or (hidden and not all_hidden):
             continue
-        if (folder.name, part) in LEVEL:
-            at = (at[0], at[1] + 0.05, at[2])
         m = room_files.matrix(at, [t * 65536 / 360 for t in turn], (1, 1, 1), False)
         for points, uvs, used, normals, colours, material in models[n][1]:
             if used is not None:
