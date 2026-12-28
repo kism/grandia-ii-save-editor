@@ -199,7 +199,8 @@ Enemies are the entries with 0x1000 set (and 3, until beaten) in the map script'
 `src/room-models.json` (exits, save point, pickups and `view`, where to start, in the game's units). A surface has
 either a normal (lit) or a baked colour (`KHR_materials_unlit`; the viewer brightens it, by eye against a screenshot).
 Paths lie as little as 0.05 above the ground, so heights are kept to 1/128 and the viewer's depth is plain distance
-(`gl_FragDepth`): coarser, either way, and they flicker from further off.
+(`gl_FragDepth`): coarser, either way, and they flicker from further off. A picture's holes count only on surfaces with the
+use-alpha flag, as in the game; one used both ways is stored twice.
 The world maps (rooms 1000-1040) are only pictures in the game: `WORLD` makes each a flat model, with its places
 marked by hand. Textures are matched to the models by `texture_files`; `RENUMBERED` and `BY_HAND` in `room_files.py`
 are for the rooms whose archive disagrees.

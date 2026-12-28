@@ -174,6 +174,7 @@ BY_HAND = {
     '3c02': {0x43C00: 28, 0x4F000: 16}
     | {0x3C4FFFD - n: file for n, file in enumerate((0, 1, 4, 3, 15, 19, 18, 17, 7))},
     '4c30': {0x4C4FFE9: 2},
+    '5420': {0x33090: 66},  # its own isn't water: the animation's next frame
     '5c01': {0x5C4FFF5: 4, 0x5C4FFF9: 0, 0x5C4FFFA: 5, 0x5C4FFFB: 1},
     '5c50': {0x30000: 5, 0x5C4FFD6: 2, 0x5C4FFD7: 7, 0x5C4FFD8: 4, 0x5C4FFD9: 8, 0x5C4FFDA: 1, 0x5C4FFDB: 0},
     '6c10': {
@@ -246,9 +247,10 @@ def slot(d: bytes, n: int, size: int) -> list[bytes]:
 def script(d: bytes) -> dict:
     """What a map script places in its room: doors in, exits, save point and pickups, and the (x, z) of more it uses."""
     out: dict = {'doors': [], 'exits': [], 'pickups': [], 'used': [], 'models': []}
-    for r in slot(d, MODELS, 48):  # u16 which of the .mnj's models, position, rotation in degrees
-        n, *v = struct.unpack_from('<H6x6f', r)
-        out['models'].append((n, v[:3], v[3:]))
+    # u16 which of the .mnj's models, u8 1 if it's walked on, u8 2 if it isn't drawn, position, rotation in degrees
+    for r in slot(d, MODELS, 48):
+        n, walked, drawn, *v = struct.unpack_from('<H2xBB2x6f', r)
+        out['models'].append((n, v[:3], v[3:], walked == 1 and drawn == 2))
     for r in slot(d, TRIGGERS, 72):  # boxes, by two opposite corners
         x0, _, z0, x1, _, z1 = struct.unpack_from('<6f', r, 16)
         out['used'] += [(x0, z0), (x1, z1)]
