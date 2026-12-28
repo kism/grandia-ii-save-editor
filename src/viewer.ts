@@ -212,74 +212,49 @@ const placeMarks = (m: number[]) => {
   })
 }
 
-// ---- The game's compass: the ring's jewel to the north, the arrow to one of the places the game has it point to, and in a
-// room where that's none, to the ways out. The green disc shrinks as that gets near. In the running game's room it does what the game's does
+// ---- The game's compass, only while following the game (so on the dev server only), set as the game's is: the ring's jewel
+// to the north, the arrow to the place, and the green disc smaller the nearer that is
 
-const compass = byId<HTMLButtonElement>('compass')
+const compass = byId('compass')
 const face = compass.querySelector('.compass-face') as HTMLElement
 const [disc, ring, arrow] = face.children as unknown as HTMLElement[]
-type Place = { to?: string; name?: string; at: number[] } | null
-let target = 0
-let pointing: Place | undefined
-const inGame = () => (live?.room === room ? live.compass : undefined)
-// By bead. The game can have one left out, its bead black
-const places = (): Place[] => {
-  const { compass: all, exits = [] } = ROOMS[room] ?? {}
-  return inGame()?.places.map((n) => (n === null ? null : (all?.[n] ?? null))) ?? all?.filter((p) => p) ?? exits
-}
-
-const setCompass = (n: number) => {
-  target = n
-  const all = places()
-  const to = all[n]
-  const place = to && (to.to ? nameInGame(to.to) : t(to.name ?? 'Unnamed place'))
-  const choice = !inGame() && all.length > 1
-  compass.hidden = flat()
-  compass.disabled = !choice
-  compass.ariaLabel = place ? t('Compass, pointing to {place}', { place }) : t('Compass')
-  if (choice) compass.title = t('Point to the next place')
-  else compass.removeAttribute('title')
-  arrow.hidden = disc.hidden = !to
-  // A bead on the rim for each, clockwise from the top. It has eight; one room has more places than that
-  for (const old of face.querySelectorAll('.bead')) old.remove()
-  for (const [i, p] of all.slice(0, 8).entries()) {
-    if (!p) continue
-    const bead = document.createElement('i')
-    bead.className = i === n % 8 ? 'bead at' : 'bead'
-    const turn = ((22.5 + 45 * i) * Math.PI) / 180
-    bead.style.translate = `${47.5 * Math.sin(turn)}px ${-47.5 * Math.cos(turn)}px`
-    face.append(bead)
-  }
+let isFollowing = () => false
+let pointing: object | undefined
+let beads = ''
+const placeCompass = () => {
+  const now = isFollowing() && live?.room === room ? live.compass : undefined
+  const { compass: places, north = 0, wide } = ROOMS[room]
+  const to = now && places?.[now.places[now.set] ?? -1]
+  compass.hidden = !to
   // Its name shows for a moment, as in the game
-  if (to === pointing) return
-  pointing = to
-  const name = byId('compass-name')
-  name.textContent = place ?? ''
-  for (const old of name.getAnimations()) old.cancel()
-  if (place) name.animate({ opacity: [1, 1, 0], visibility: 'visible', offset: [0, 0.9, 1] }, 2500)
-}
-// As the game has it, else on, not back, coming from another room
-const startCompass = (came?: string) =>
-  setCompass(
-    inGame()?.set ??
-      Math.max(
-        places().findIndex((p) => p?.to !== came),
-        0,
-      ),
-  )
-compass.addEventListener('click', () => {
-  setCompass((target + 1) % places().length)
-  draw()
-})
-// From the running game's player, as there, else from what's looked at
-const turnCompass = () => {
-  ring.style.rotate = `${-camera.turn - ((ROOMS[room]?.north ?? 0) * Math.PI) / 180}rad`
-  const to = places()[target]
-  const player = live?.room === room && live.at.every(Number.isFinite) ? (live.at as Vec) : undefined
-  if (!to) return
-  const { turn, far } = wayTo(camera, to.at as Vec, player)
+  if (to !== pointing) {
+    pointing = to ?? undefined
+    const name = byId('compass-name')
+    name.textContent = to ? (to.to ? nameInGame(to.to) : (to.name ?? '')) : ''
+    compass.ariaLabel = `Compass, pointing to ${name.textContent || 'somewhere here'}`
+    for (const old of name.getAnimations()) old.cancel()
+    if (name.textContent) name.animate({ opacity: [1, 1, 0], visibility: 'visible', offset: [0, 0.9, 1] }, 2500)
+  }
+  if (!now || !to || !live) return
+  // A bead on the rim for each of its eight, clockwise from the top: black for one left out for now
+  if (beads !== JSON.stringify(now)) {
+    beads = JSON.stringify(now)
+    for (const old of face.querySelectorAll('.bead')) old.remove()
+    for (const [i, n] of now.places.entries()) {
+      if (n === null) continue
+      const bead = document.createElement('i')
+      bead.className = i === now.set ? 'bead at' : 'bead'
+      const turn = ((22.5 + 45 * i) * Math.PI) / 180
+      bead.style.translate = `${47.5 * Math.sin(turn)}px ${-47.5 * Math.cos(turn)}px`
+      face.append(bead)
+    }
+  }
+  ring.style.rotate = `${-camera.turn - (north * Math.PI) / 180}rad`
+  // In a battle, with the player nowhere, it stays as it was
+  if (!live.at.every(Number.isFinite)) return
+  const { turn, far } = wayTo(camera.turn, to.at as Vec, live.at as Vec)
   arrow.style.rotate = `${turn}rad`
-  disc.style.scale = `${discSize(far, ROOMS[room].wide)}`
+  disc.style.scale = `${discSize(far, wide)}`
 }
 
 // ---- Drawing: only when something has changed
@@ -345,8 +320,10 @@ function frame(now: number) {
   const m = matrix(camera, (w - beside * scale) / h, beside / canvas.clientWidth)
   view?.draw({ camera: m, at: camera.at, ...axes(camera) })
   placeMarks(m)
-  turnCompass()
-  if (import.meta.env.DEV) placeEnemies(m)
+  if (import.meta.env.DEV) {
+    placeEnemies(m)
+    if (ROOMS[room]) placeCompass()
+  }
 }
 const moved = () => {
   rememberView()
@@ -394,7 +371,6 @@ const go = async () => {
   loading?.abort()
   loading = new AbortController()
   const { signal } = loading
-  const came = room
   room = key
   const now = ROOMS[key]
   camera = place ?? start(now)
@@ -402,7 +378,6 @@ const go = async () => {
   if (flat()) slideBy([0, 0])
   document.body.toggleAttribute('data-flat', flat())
   byId('name').textContent = nameOf(key)
-  startCompass(came)
   document.title = `${nameOf(key)}: Grandia II maps`
   // A twin that isn't in the list is marked as the one that is
   const link =
@@ -576,7 +551,11 @@ if (import.meta.env.DEV && !host) {
     'Follow the game',
     'Go where the player goes. Choosing a room stops it. The red diamonds are enemies',
     'follow-game',
-    () => follow.checked && goThere(),
+    () => {
+      angle.disabled = !follow.checked
+      if (follow.checked) goThere()
+      draw()
+    },
   )
   const { row: angleRow, box: angle } = option(
     "Turn with the game's camera",
@@ -584,6 +563,10 @@ if (import.meta.env.DEV && !host) {
     'game-angle',
     () => lockAngle(),
   )
+
+  isFollowing = () => follow.checked
+  // Only while following, but remembered for the next time
+  angle.disabled = !follow.checked
 
   const isSomewhere = (p: Progress) => p.at.every(Number.isFinite)
   // Where the view last went with the player. A battle, with no position, doesn't lose it
@@ -608,18 +591,20 @@ if (import.meta.env.DEV && !host) {
     turnAbout(camera, live.at as Vec, live.turn, camera.tilt)
     moved()
   }
-  isLocked = () => angle.checked && live?.turn !== undefined && live.room === room && !flat() && isSomewhere(live)
+  isLocked = () =>
+    follow.checked && angle.checked && live?.turn !== undefined && live.room === room && !flat() && isSomewhere(live)
   // An exit or a room in the list
   document.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('a[href^="#"]')) follow.checked = false
+    if (e.target instanceof Element && e.target.closest('a[href^="#"]')) {
+      follow.checked = false
+      angle.disabled = true
+    }
   })
 
   new EventSource('/__game').onmessage = ({ data }) => {
     const was = live
     live = JSON.parse(data)
     followRow.hidden = angleRow.hidden = !live
-    if (ROOMS[room] && JSON.stringify([was?.room, was?.compass]) !== JSON.stringify([live?.room, live?.compass]))
-      startCompass()
     if (live && follow.checked) {
       if (live.room !== room || (isSomewhere(live) && followed?.room !== room)) goThere()
       else if (followed && isSomewhere(live) && String(live.at) !== String(followed.at)) {

@@ -63,36 +63,19 @@ it('has the compass point to named rooms, by the exit there, or to somewhere in 
   expect([MODELS['2000'].north, MODELS.A010.north]).toEqual([180, undefined])
 })
 
-it("translates what the game's compass calls places without a name", async () => {
-  const called = new Set(rooms.flatMap(([, { compass = [] }]) => compass.flatMap((p) => p?.name ?? [])))
-  expect(called.size).toBeGreaterThan(5)
-  for (const lang of ['fr', 'de', 'ja']) {
-    const { default: ui } = await import(`../src/i18n/ui-${lang}.ts`)
-    for (const name of called) expect(ui[name], `${name} in ${lang}`).toBeTruthy()
-  }
-})
-
-it('points the compass from what is looked at, or the player, turned with the view', () => {
+it('points the compass from the player, turned with the view', () => {
   const way = (...args: Parameters<typeof wayTo>) => {
-    const turn = (wayTo(...args).turn * 180) / Math.PI
-    return Math.round(((turn % 360) + 360) % 360)
+    const { turn, far } = wayTo(...args)
+    return [Math.round((((turn * 180) / Math.PI) % 360) + 360) % 360, far]
   }
-  // Over the middle, looking north: the camera is south of it, but the middle is where it points from
-  const over = overview([0, 0, 0], 1000)
-  expect(way(over, [0, 0, -500])).toBe(0)
-  expect(way(over, [500, 0, 0])).toBe(90)
-  expect(way(over, [0, 0, 500])).toBe(180)
+  expect(way(0, [0, 0, -500], [0, 0, 0])).toEqual([0, 500])
+  expect(way(0, [500, 0, 0], [0, 90, 0])).toEqual([90, 500])
   // Facing east, north is to the left
-  const east: Camera = { at: [0, 1000, 0], turn: Math.PI / 2, tilt: -Math.PI / 2 }
-  expect(way(east, [0, 0, -500])).toBe(270)
-  expect(way(east, [500, 0, 0], [1000, 0, 0])).toBe(180)
-  // Level, or from under it, from the camera itself
-  for (const tilt of [0, -0.001, 0.5]) expect(way({ at: [0, 100, 0], turn: 0, tilt }, [0, 0, 50])).toBe(180)
-  expect(way({ at: [0, 0, 0], turn: 0, tilt: -1 }, [0, 100, 50])).toBe(180)
+  expect(way(Math.PI / 2, [0, 0, -500], [0, 0, 0])).toEqual([270, 500])
+  expect(way(Math.PI / 2, [500, 0, 0], [1000, 0, 0])).toEqual([180, 500])
 })
 
 it("shrinks the compass's disc as its place gets near", () => {
-  expect(wayTo(overview([0, 0, 0], 1000), [300, 0, 400], [0, 0, 0]).far).toBe(500)
   expect([0, 800, 1600, 7500, 20000].map((far) => discSize(far))).toEqual([0, 0.4, 0.8, 1, 1])
   // In a wide room it's gone from further off
   expect([0, 1000, 12000, 20000].map((far) => discSize(far, true))).toEqual([0, 0, 1, 1])

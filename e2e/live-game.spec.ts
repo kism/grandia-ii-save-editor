@@ -22,6 +22,9 @@ test('/maps follows the running game, on the dev server only', async ({ page }) 
   // Found, but not followed until asked to
   now = { name: '', room: '2C00', at: [0, 300, 0], collected }
   await expect(follow).toBeVisible()
+  // There's no turning with its camera without following it
+  const lock = page.getByRole('checkbox', { name: "Turn with the game's camera" })
+  await expect(lock).toBeDisabled()
   await expect(page.locator('#rooms-list a[href="#2C00"]')).toHaveAttribute('data-count', '0/9')
   await expect(page.locator('#name')).toHaveText('CARBO INN')
   await follow.check()
@@ -37,7 +40,6 @@ test('/maps follows the running game, on the dev server only', async ({ page }) 
   await expect.poll(x).toBe(250)
   // Turning with the game's camera, it goes around the player. Dragging only tilts it, down to straight overhead
   const [turn, tilt] = [3, 4].map((i) => () => Number(page.url().split(',')[i]))
-  const lock = page.getByRole('checkbox', { name: "Turn with the game's camera" })
   now = { name: '', room: '2C00', at: [250, 300, 0], collected, turn: Math.PI / 2 }
   await lock.check()
   await expect.poll(turn).toBe(90)
@@ -55,6 +57,16 @@ test('/maps follows the running game, on the dev server only', async ({ page }) 
   await expect.poll(turn).toBe(0)
   expect(tilt()).toBe(-90)
   expect(Math.abs(x() - 250)).toBeLessThan(4)
+  // Not followed, it's left as it is, and turns again after
+  await follow.uncheck()
+  await expect(lock).toBeDisabled()
+  now = { name: '', room: '2C00', at: [250, 300, 0], collected, turn: Math.PI / 2 }
+  await page.waitForTimeout(500)
+  expect(turn()).toBe(0)
+  await follow.check()
+  await expect.poll(turn).toBe(90)
+  now = { name: '', room: '2C00', at: [250, 300, 0], collected, turn: 0 }
+  await expect.poll(turn).toBe(0)
   await lock.uncheck()
   // Two enemies, one gone after
   const enemies = [
@@ -84,14 +96,21 @@ test('/maps follows the running game, on the dev server only', async ({ page }) 
   await expect(page.locator('#name')).toHaveText('INOR MOUNTAINS 2')
   await page.locator('#rooms-list a[href="#2010"]').click()
   await expect(follow).not.toBeChecked()
+  await expect(lock).toBeDisabled()
   await expect(page.locator('#name')).toHaveText('CARBO INN')
 
-  // The compass is as the game has it: set to the third of three with the second left out, and not for the page to change
-  const compass = page.getByRole('button', { name: /^Compass/ })
+  // The compass, only while following: as the game has it, set to the third of three with the second left out
+  const compass = page.getByRole('img', { name: /^Compass/ })
   now = { name: '', room: 'A010', at: [0, 300, 0], collected, compass: { set: 2, places: [0, null, 2] } }
+  await page.locator('#rooms-list a[href="#A010"]').click()
+  await expect(page.locator('#name')).toHaveText('BIRTHPLACE OF THE GODS, 1')
+  await expect(page.locator('#marks .label.you')).toBeVisible()
+  await expect(compass).toBeHidden()
   await follow.check()
   await expect(compass).toHaveAccessibleName('Compass, pointing to FORWARD')
-  await expect(compass).toBeDisabled()
+  // Its name shows only for a moment
+  await expect(compass.locator('#compass-name')).toBeVisible()
+  await expect(compass.locator('#compass-name')).toBeHidden()
   await expect(compass.locator('.bead')).toHaveCount(2)
   now = { name: '', room: 'A010', at: [0, 300, 0], collected, compass: { set: 0, places: [0, null, 2] } }
   await expect(compass).toHaveAccessibleName('Compass, pointing to CYRUM KINGDOM, SOUTH')
@@ -100,6 +119,17 @@ test('/maps follows the running game, on the dev server only', async ({ page }) 
   await expect.poll(disc).toBeGreaterThan(0.5)
   now = { name: '', room: 'A010', at: [0, 300, 6000], collected, compass: { set: 0, places: [0, null, 2] } }
   await expect.poll(disc).toBeLessThan(0.2)
+  // Looking north, it's straight down the screen, and so is Carbo's jewel, the town being drawn that way up
+  const angle = (part: string) =>
+    compass
+      .locator(part)
+      .evaluate((e) => Math.round((Number.parseFloat((e as HTMLElement).style.rotate) * 180) / Math.PI))
+  expect(await angle('.arrow')).toBe(180)
+  now = { name: '', room: '2000', at: [0, 0, 0], collected, compass: { set: 0, places: [0, 1, 2, 3] } }
+  await expect(compass).toHaveAccessibleName('Compass, pointing to CARBO INN')
+  await expect.poll(() => angle('.ring')).toBe(-180)
+  await follow.uncheck()
+  await expect(compass).toBeHidden()
 
   // The game closed
   now = null

@@ -1624,7 +1624,7 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await expect(page.locator('#marks .label:visible')).toHaveCount(5)
   expect(
     await page.evaluate(() => {
-      const boxes = [...document.querySelectorAll('#marks .label:not([hidden]), #rooms, #here, #compass')].map((l) => ({
+      const boxes = [...document.querySelectorAll('#marks .label:not([hidden]), #rooms, #here')].map((l) => ({
         name: l.id || l.textContent,
         b: l.getBoundingClientRect(),
       }))
@@ -1669,32 +1669,8 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await expect(page.locator('#name')).toHaveText('CARBO VILLAGE')
   await expect(page.locator('#rooms li a[aria-current]')).toHaveText('CARBO VILLAGE')
 
-  // The game's compass: its places in turn, the arrow turning with the view and the jewel staying north
-  const compass = page.getByRole('button', { name: /^Compass/ })
-  const angle = (part: string) =>
-    compass
-      .locator(part)
-      .evaluate((e) => Math.round((Number.parseFloat((e as HTMLElement).style.rotate) * 180) / Math.PI))
-  // On from the inn, not back to it
-  await expect(compass).toHaveAccessibleName('Compass, pointing to CARBO GENERAL STORE')
-  await expect(compass.locator('.bead')).toHaveCount(4)
-  // Its name shows only for a moment
-  const label = compass.locator('#compass-name')
-  await expect(label).toBeHidden()
-  await compass.click()
-  await expect(label).toBeVisible()
-  await expect(compass).toHaveText('WORLD MAP')
-  await compass.click()
-  await expect(compass).toHaveText('CARBO, CHURCH OF GRANAS')
-  await compass.click()
-  await expect(compass).toHaveText('CARBO INN')
-  await page.goto('/maps#2000;0,3000,0,0,-90')
-  await expect.poll(() => angle('.arrow')).toBe(-159)
-  // North is at the bottom in Carbo
-  expect(await angle('.ring')).toBe(-180)
-  await page.goto('/maps#2000;0,3000,0,90,-90')
-  await expect.poll(() => angle('.ring')).toBe(-270)
-  await expect.poll(() => angle('.arrow')).toBe(-249)
+  // The game's compass is only for following the game
+  await expect(page.locator('#compass')).toBeHidden()
 
   // Out to the world map, a flat picture, and on from there
   await page.goto('/maps#2400')
@@ -1702,7 +1678,6 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await marks.getByRole('link', { name: 'To WORLD MAP' }).click()
   await expect(page.locator('#name')).toHaveText('WORLD MAP, NORTH SILESIA')
   await expect(page.locator('#status')).toBeEmpty()
-  await expect(compass).toBeHidden()
   await expect(marks.locator('.label:visible')).toHaveCount(4)
   expect(await colours()).toBeGreaterThan(100)
   // There a drag slides it, the wheel zooms to the pointer, and nothing turns it: a place stays under the mouse

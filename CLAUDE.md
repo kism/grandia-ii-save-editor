@@ -189,19 +189,18 @@ page (fly camera, but the flat world maps slide and zoom as a web map; marks, li
 `#2000;x,y,z,turn,tilt`. It draws only when something changes. `src/labels.ts` places the names each frame (no
 DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere
 much nearer is free, and left out if there's no room. An item's name has its description as a tooltip (`tooltip.ts`). `boring` doesn't apply to it.
-The game's compass (`#compass`) turns with the view: its jewel is north (`north` in `room-models.json`; 44 rooms have their own), and a click
-sets the arrow to the next of the places the game has it point to there (`compass`, by the exit there where the script names the wrong room; one
-without a name has the word the game shows, `t()`ed; null is one it never offers, kept as the running game goes by number), or in a room with
-none, the ways out. The green disc shrinks as the place gets near (`discSize`; `wide` rooms from further off). The name shows for a moment after a change, in the game's frame (`compass-frame.png`). It points from the middle of the view
-(`camera.ts` `wayTo`), or from the running game's player, and in the running game's room it is set as the game's is (`Progress.compass`), beads and all.
 The bag's checkbox (`#show-pickups`, off by default, only there once a save has been opened) strikes them through as View location
 does and counts them by room in the list. `files.ts` `open` leaves the last save's `progress` in `localStorage` (`last-save`) for it.
 
 On the dev server it follows the PC version running on the same computer (`import.meta.env.DEV`, so the built site has none of it):
 `scripts/live-game.ts`, a Vite plugin, finds the game while a `/maps` page is open, starts `scripts/game-reader/game-reader.exe` (Rust,
 committed; `build.sh` makes it) in the game's own Wine or Proton session, as macOS lets nothing outside read its memory, and passes on
-what it reads as a `Progress` at `/__game` (server-sent events). "Follow the game" and "Turn with the game's camera" (around the player, `turnAbout`; the tilt stays the user's) then stand in for the bag's checkbox. It only reads, and
+what it reads as a `Progress` at `/__game` (server-sent events). "Follow the game" and "Turn with the game's camera" (only while following; around the player, `turnAbout`; the tilt stays the user's) then stand in for the bag's checkbox. It only reads, and
 only knows the one build of `grandia2.exe`; the addresses are in `game-reader.rs`. The room a save would hold is the last save's, not where you are.
+While following, and only then, the game's compass shows (`placeCompass`), set as the game's is, beads and all (`Progress.compass`: numbers into the room's
+`compass` in `room-models.json`, null there for one it never offers; one without a room's name has the word the game shows). Its jewel is north (`north`;
+44 rooms have their own), its disc shrinks as the place gets near (`discSize`; `wide` rooms from further off), and the name shows for a moment after a change.
+English only, like the rest of this.
 Enemies are the entries with 0x1000 set (and 3, until beaten) in the map script's list of what acts in the room (header slot at `[0x2709628]`).
 
 `scripts/extract-models.py` writes the models, reading the game's files with `room_files.py`:
