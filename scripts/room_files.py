@@ -165,9 +165,15 @@ def known_textures(folder: Path) -> list[tuple[int, Path, bytes]]:
 
 # Areas (an ID's top bits) where the models' own texture IDs below this are all one less than the archives'
 RENUMBERED = {0x5C: 0x5C4FFFA, 0x6C: 0x6C4FFFF}
-# Rooms whose archive is for some other version of them: which .dds file each ID is, from which parts of a picture its
-# surfaces use. A guess between like ones: 5C50's three glows, and 6C10's 31 and 32, and 8, 9, 10, 39 and 40
+# Rooms whose files are in another order than their archive, or whose archive is for some other version of them: which .dds
+# file each ID is, from which parts of a picture its surfaces use. A guess between like ones: 5C50's three glows, and
+# 6C10's 31 and 32, and 8, 9, 10, 39 and 40
 BY_HAND = {
+    '3c00': {0x43C00: 23, 0xA0010: 22, 0xC001F: 21}
+    | {0x3C4FFFD - n: file for n, file in enumerate((0, 1, 3, 4, 14, 10, 12, 13, 15))},
+    '3c02': {0x43C00: 28, 0x4F000: 16}
+    | {0x3C4FFFD - n: file for n, file in enumerate((0, 1, 4, 3, 15, 19, 18, 17, 7))},
+    '4c30': {0x4C4FFE9: 2},
     '5c01': {0x5C4FFF5: 4, 0x5C4FFF9: 0, 0x5C4FFFA: 5, 0x5C4FFFB: 1},
     '5c50': {0x30000: 5, 0x5C4FFD6: 2, 0x5C4FFD7: 7, 0x5C4FFD8: 4, 0x5C4FFD9: 8, 0x5C4FFDA: 1, 0x5C4FFDB: 0},
     '6c10': {
@@ -186,8 +192,6 @@ def texture_files(folder: Path, wanted: set[int], known: dict[int, dict[bytes, P
     taken from another room, else it's a frame of an animated texture with one frame here, the nearest ID nothing else
     uses."""
     ids, files = archive(folder)
-    if folder.name in BY_HAND:
-        return {i: files[BY_HAND[folder.name][i]] for i in wanted}
     if len(ids) == len(files):
         pairs = list(zip(range(len(ids)), range(len(files))))
     else:
@@ -225,7 +229,7 @@ def texture_files(folder: Path, wanted: set[int], known: dict[int, dict[bytes, P
             out[i] = next(iter(known[real[i]].values()))
         elif near := [n for n in own if abs(n - i) < 16 and (n in spare or n in used)]:
             out[i] = own[min(near, key=lambda n: (n not in spare, abs(n - i)))]
-    return out
+    return out | {i: files[n] for i, n in BY_HAND.get(folder.name, {}).items() if i in wanted}
 
 
 def dds(path: Path) -> np.ndarray:
