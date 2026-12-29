@@ -15,8 +15,8 @@ const fr: Record<string, string> = {
   Patch: 'Correctif',
   'Fix the PC version on Mac and Linux': 'Corriger la version PC sur Mac et Linux',
   'All of these to download, by area': 'Toutes ces sauvegardes à télécharger, par zone',
-  "From the editor's author's own playthrough of the PC version, newest first.":
-    "Tirées de la partie sur PC de l'auteur de l'éditeur, de la plus récente à la plus ancienne.",
+  "From the editor's author's own playthrough of the PC version, earliest first.":
+    "Tirées de la partie sur PC de l'auteur de l'éditeur, de la plus ancienne à la plus récente.",
   'Save point': 'Point de sauvegarde',
   'More info': "Plus d'infos",
   'Search saves': 'Chercher une sauvegarde',

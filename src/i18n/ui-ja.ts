@@ -16,8 +16,8 @@ const ja: Record<string, string> = {
   Patch: 'パッチ',
   'Fix the PC version on Mac and Linux': 'MacとLinuxでPC版を直す',
   'All of these to download, by area': 'エリア別にすべてダウンロード',
-  "From the editor's author's own playthrough of the PC version, newest first.":
-    'エディタの作者がPC版をプレイしたセーブデータです。新しい順に並んでいます。',
+  "From the editor's author's own playthrough of the PC version, earliest first.":
+    'エディタの作者がPC版をプレイしたセーブデータです。古い順に並んでいます。',
   'Save point': 'セーブポイント',
   'More info': 'くわしく',
   'Search saves': 'セーブデータを検索',

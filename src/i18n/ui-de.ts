@@ -15,8 +15,8 @@ const de: Record<string, string> = {
   Patch: 'Patch',
   'Fix the PC version on Mac and Linux': 'Die PC-Version auf Mac und Linux reparieren',
   'All of these to download, by area': 'Alle diese Spielstände zum Herunterladen, nach Gebiet',
-  "From the editor's author's own playthrough of the PC version, newest first.":
-    'Aus dem eigenen Durchlauf des Editor-Autors auf PC, die neuesten zuerst.',
+  "From the editor's author's own playthrough of the PC version, earliest first.":
+    'Aus dem eigenen Durchlauf des Editor-Autors auf PC, die frühesten zuerst.',
   'Save point': 'Speicherpunkt',
   'More info': 'Mehr Infos',
   'Search saves': 'Spielstände suchen',

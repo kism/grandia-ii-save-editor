@@ -1189,7 +1189,7 @@ test('Saves opens a save shipped with the site', async ({ page }) => {
   await expect(rows).toHaveCount(3)
   await page.keyboard.press('Enter')
   await expect(dialog).toBeHidden()
-  await expect(page.locator('#name')).toHaveValue('GARMIA TOWER, 3RD FLOOR')
+  await expect(page.locator('#name')).toHaveValue('GARMIA TOWER, 1ST FLOOR')
   // More info: the location and money of each save
   await page.getByRole('link', { name: 'Saves', exact: true }).click()
   await expect(dialog.getByText('(40:49, 0x28:0x31)').first()).toBeHidden()
@@ -1490,8 +1490,8 @@ test("Saves shows each save's own party", async ({ page }) => {
       .nth(row)
       .locator('.party-icon')
       .evaluateAll((l) => l.map((h) => h.getAttribute('title')))
-  expect(await heads(-1)).toEqual(['Ryudo'])
-  expect(await heads(-5)).toEqual(['Ryudo', 'Elena'])
+  expect(await heads(0)).toEqual(['Ryudo'])
+  expect(await heads(4)).toEqual(['Ryudo', 'Elena'])
 })
 
 test.describe('on a phone', () => {

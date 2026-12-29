@@ -1,4 +1,4 @@
-// `virtual:bundled-saves`: the playthrough saves in save-history/ shipped with the site, newest first, for the Saves
+// `virtual:bundled-saves`: the playthrough saves in save-history/ shipped with the site, earliest first, for the Saves
 // window (ui/saves.tsx). Each file becomes a hashed asset through Vite's ?url, and what the window shows about it is read
 // here, at build time, as plain numbers so the page can word them in its own language
 import { readFileSync } from 'node:fs'
@@ -33,7 +33,7 @@ export const bundledSaves = (dir: string): Plugin => ({
   load(id) {
     if (id !== `\0${ID}`) return
     // A save that won't load fails the build: it's our own folder
-    const names = vmsFiles(dir).reverse()
+    const names = vmsFiles(dir)
     const imports = names.map((name, i) => `import u${i} from ${JSON.stringify(`${resolve(dir, name)}?url`)}`)
     const rows = names.map(
       (name, i) =>

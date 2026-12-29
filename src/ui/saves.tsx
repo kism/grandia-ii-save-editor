@@ -20,7 +20,7 @@ const more = signal(localStorage.getItem('saves-more') === '1')
 
 const Rows = ({ into, empty }: { into?: string; empty?: boolean }) => (
   <>
-    <p>{t("From the editor's author's own playthrough of the PC version, newest first.")}</p>
+    <p>{t("From the editor's author's own playthrough of the PC version, earliest first.")}</p>
     {into && (
       <p id="saves-replacing">
         {empty
