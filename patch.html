@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-look="faithful">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grandia II HD Remaster Black Screen Fix for Mac and Linux</title>
+    <meta
+      name="description"
+      content="Fix Grandia II HD Remaster's black screen at launch and its crash when loading a save on Mac (CrossOver) and Linux (Proton): a four-byte patch, made in your browser from your own grandia2.exe."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="canonical" href="https://grandia-ii.autist.network/patch" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Grandia II HD Remaster patch for Mac and Linux" />
+    <meta property="og:description" content="Fixes the black screen at launch and the crash when loading a save under Wine." />
+    <meta property="og:url" content="https://grandia-ii.autist.network/patch" />
+    <meta property="og:image" content="https://grandia-ii.autist.network/icon-512.png" />
+    <link rel="icon" type="image/png" href="%VITE_FAVICON%" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/saves-page.css" />
+    <script type="module" src="/src/patch-page.ts"></script>
+  </head>
+  <body>
+    <nav id="corner" aria-label="Pages">
+      <a href="/"><i class="item-icon" style="--icon-x: 6; --icon-y: 1" aria-hidden="true"></i>Editor</a>
+      <a href="/saves"><i class="item-icon saves-icon" aria-hidden="true"></i>Saves</a>
+      <a href="/maps"><i class="item-icon" style="--icon-x: 0; --icon-y: 5" aria-hidden="true"></i>Maps</a>
+      <a href="/patch" aria-current="page"><i class="item-icon" style="--icon-x: 2; --icon-y: 5" aria-hidden="true"></i>Patch</a>
+    </nav>
+    <main class="saves-page">
+      <h1>Grandia II HD Remaster patch for Mac and Linux</h1>
+      <p class="window">
+        This is for Steam's <strong>Default Public Version</strong>, from May 27, 2022.<br />
+        The <code>anniversary_edition</code> beta, from August 17, 2019, works fine without it.
+      </p>
+      <p>
+        On a Mac, the PC version can start to a black screen, or crash when you load a save. On Linux, it can close as soon
+        as it starts. This patch fixes these, along with a launch option on a Mac and
+        <a href="#installing">one more step</a> for the movies on Linux. It changes four bytes of the game's
+        <code>grandia2.exe</code>, for running it through Wine (CrossOver or Proton).
+        Windows doesn't need it.
+      </p>
+      <label id="drop" class="window">
+        <span>Drop your <code>grandia2.exe</code> here or click to choose it</span>
+        <input type="file" id="file" accept=".exe" />
+      </label>
+      <noscript><p class="window">Checking and patching the file needs JavaScript.</p></noscript>
+      <p id="status" role="status"></p>
+      <p id="download-row" hidden></p>
+      <p>
+        The file never leaves your browser. Its SHA-256 hash is checked first, and only the exact file this was made for
+        is patched (Steam build 8485014).
+      </p>
+
+      <h2 id="installing">Installing it</h2>
+      <!-- Which guide shows is up to saves-page.css; patch-page.ts picks Linux there -->
+      <div class="guides" role="radiogroup" aria-labelledby="installing">
+        <label><input type="radio" name="guide" id="guide-mac" checked />macOS</label>
+        <label><input type="radio" name="guide" id="guide-linux" />Linux</label>
+      </div>
+      <p class="for-mac">
+        Tried on an Apple silicon Mac, in Steam with NotProton and <code>crossover-preview-arm64-20261223.zip</code>.
+      </p>
+      <p class="for-linux">
+        Tried on Ubuntu with Proton Experimental (11.0): the game starts and saves load. Without the patch the game closes at
+        launch. <strong>The movies need changing too</strong>, or the first one leaves a black screen: with ffmpeg
+        installed, run <code>scripts/uncrop-movies.py</code> from
+        <a href="https://github.com/kism/grandia-ii-save-editor">this site's source</a> on the game's folder. It takes a
+        few seconds, loses no quality, and keeps the originals as <code>.bak</code>.
+      </p>
+      <ol>
+        <li>Quit the game.</li>
+        <li class="for-linux">On a Steam Deck, switch to Desktop Mode.</li>
+        <li>
+          In Steam, right-click Grandia II HD Remaster and choose Properties, then Installed Files, then Browse. The game's
+          folder opens.
+        </li>
+        <li>Drag <code>grandia2.exe</code> from that folder to the box above, and download the patched copy.</li>
+        <li>Delete <code>grandia2.exe</code> from the game's folder.</li>
+        <li>
+          Drag <code>grandia2-patched.exe</code> from your downloads into the game's folder, and rename it to
+          <code>grandia2.exe</code>.
+        </li>
+        <li class="for-mac">
+          In Steam, open the game's Properties again, and under General, set Launch Options to
+          <code>CX_GRAPHICS_BACKEND=dxmt CX_X86_EMULATOR=fex %command%</code>. Loading a save still failed without this.
+        </li>
+        <li>Start the game from Steam.</li>
+      </ol>
+
+      <h2>What it changes</h2>
+      <ul>
+        <li>
+          <strong>The black screen (2 bytes, at 0x24C7F5).</strong> The game passes every movie through a Windows part
+          called the Video Resizer, which Wine has but can't connect to the rest. The first movie never starts, and the game
+          waits for it for good. The game can also play movies without the resizer, and the patch makes it always do that.
+        </li>
+        <li>
+          <strong>The crash at launch on Linux (1 byte, at 0x24C54C).</strong> Proton can't make the Video Resizer at all,
+          and the game closes when that fails. The patch makes it carry on, as it no longer needs it.
+        </li>
+        <li>
+          <strong>The crash when loading (1 byte, at 0x14E).</strong> The game is a 32-bit program that asks for only 2 GB
+          of address space. Wine's graphics need part of that too, and it runs out. The patch sets the exe's "large address aware" flag, which allows it 4 GB. On the Mac this was tried on, that wasn't enough by itself: it also took the launch option, which draws the game with DXMT instead.
+        </li>
+      </ul>
+      <h2>Checking it yourself</h2>
+      <p>Drop the new <code>grandia2.exe</code> in the box above: it should say it is already patched. These are the SHA-256 hashes it looks for:</p>
+      <ul>
+        <li>Original: <code>adb2bc70dd4707fdb6a6163a867bfdecceb55fc3391486e2902c16d1ce77d3e3</code></li>
+        <li>Patched: <code>cbedb9ec8ac03289172a9dd3d28248f9c20bfd6c5fdf1b550be3901bc7ce1800</code></li>
+      </ul>
+      <h2>Undoing it</h2>
+      <p>
+        In Steam, right-click Grandia II HD Remaster and choose Properties, then Installed Files, then Verify integrity of
+        game files. Steam downloads the original <code>grandia2.exe</code> again.
+      </p>
+      <p>
+        A game update or a change of beta can undo the patch too. If the black screen returns after one, patch the new file.
+      </p>
+    </main>
+  </body>
+</html>

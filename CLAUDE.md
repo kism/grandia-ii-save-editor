@@ -182,7 +182,21 @@ Its "Open in editor" links are `/?save=<file name>` (end of `main.tsx`). `public
 
 The bar at the top (`#corner`) is on every page, in `/maps`'s side panel: links to the other pages at the left, and in
 the editor the Info, Language and Look buttons at the right, its Saves link opening the Saves window instead (unless asked for a new tab).
-It is written out in each `.html`, so a new page goes in all of them.
+It is written out in each `.html`, so a new page goes in all of them (but `/patch` isn't in `/maps`'s, on purpose).
+
+### `/patch`: the PC version under Wine
+
+`patch.html` (English only, styled by `saves-page.css`) checks the `grandia2.exe` dropped on it by SHA-256 and hands back a patched
+copy, all in the browser: `src/patch.ts` has the hashes and the four bytes (`EDITS`; no DOM, `tests/patch.test.ts`), `src/patch-page.ts`
+the page. It fits one build only, Steam's default branch 8485014, not the `anniversary_edition` beta. Movies go through `CResizerDMO`, which
+Wine's topology loader can't connect (0xC00D36B9, a black screen for good), so the jump round it is always taken; Proton won't even
+make it (0x80040111), on which the game exits, so that check is jumped too; and the exe isn't large
+address aware, so wined3d runs out of its 2 GB on loading a save.
+The flag alone didn't fix that on macOS (d3dmetal has no 32-bit version, so it falls back to wined3d): it also took `CX_GRAPHICS_BACKEND=dxmt`,
+and whether DXMT needs the flag hasn't been tried. Both were tried on macOS with NotProton and `crossover-preview-arm64-20261223.zip`, before
+the check for Proton was added; all four bytes on Ubuntu with Proton Experimental 11.0 (starts, saves load). There the 1080-line movies need
+`scripts/uncrop-movies.py <game folder>` too: Proton's decoder gives 1088 lines uncropped, its converter fails and the first movie stays black. The
+tests with the real exe need `dump/grandia2-8485014.exe`, the unpatched one. Never commit or host the game's files.
 
 ### `/maps`: every room in 3D
 
@@ -199,7 +213,7 @@ On the dev server it follows the PC version running on the same computer (`impor
 `scripts/live-game.ts`, a Vite plugin, finds the game while a `/maps` page is open, starts `scripts/game-reader/game-reader.exe` (Rust,
 committed; `build.sh` makes it) in the game's own Wine or Proton session, as macOS lets nothing outside read its memory, and passes on
 what it reads as a `Progress` at `/__game` (server-sent events). "Follow the game" and "Turn with the game's camera" (only while following; around the player, `turnAbout`; the tilt stays the user's) then stand in for the bag's checkbox. It only reads, and
-only knows the one build of `grandia2.exe`; the addresses are in `game-reader.rs`. The room a save would hold is the last save's, not where you are.
+only knows two builds of `grandia2.exe`, the HD Remaster (8485014) and the `anniversary_edition` beta; the addresses are in `game-reader.rs` (`BUILDS`). The room a save would hold is the last save's, not where you are.
 While following, and only then, the game's compass shows (`placeCompass`), set as the game's is, beads and all (`Progress.compass`: numbers into the room's
 `compass` in `room-models.json`, null there for one it never offers; one without a room's name has the word the game shows). Its jewel is north (`north`;
 44 rooms have their own), its disc shrinks as the place gets near (`discSize`; `wide` rooms from further off), and the name shows for a moment after a change.

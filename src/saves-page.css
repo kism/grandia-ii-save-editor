@@ -93,3 +93,49 @@
     margin-left: 0;
   }
 }
+
+/* The /patch page (patch.html), which shares the rest: file names and hashes break anywhere, to fit a phone */
+.saves-page code,
+.saves-page #status {
+  overflow-wrap: anywhere;
+}
+
+/* Its macOS and Linux buttons: radios, each lying unseen over its label. The one in use is yellow, as the game marks it */
+.guides {
+  display: flex;
+  gap: 12px;
+}
+
+.guides label {
+  position: relative;
+  padding: 6px 18px;
+  background: var(--window-fill);
+  background-origin: border-box;
+  border: 3px solid #8890c0;
+  cursor: pointer;
+}
+
+.guides label:has(:checked) {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.guides label:hover,
+.guides label:has(:focus-visible) {
+  background: var(--selection-bar);
+}
+
+.guides input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.saves-page:has(#guide-mac:checked) .for-linux,
+.saves-page:has(#guide-linux:checked) .for-mac {
+  display: none;
+}
