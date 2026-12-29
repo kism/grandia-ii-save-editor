@@ -258,6 +258,8 @@ test('changes show on their row and window, Reset puts them back, and unsaved on
   await expect(goldChange).toContainText(`${originalGold} -> 500`)
   const strengthChange = changesDialog.locator('#changes-list li').filter({ hasText: 'Ryudo Strength:' })
   await expect(strengthChange).toContainText(`${originalStrength} -> ${changedStrength}`)
+  // An item by name, not its number
+  await expect(changesDialog.locator('#changes-list')).toContainText('Ryudo Weapon: Nothing -> Thor Sword')
   await goldChange.getByRole('button', { name: 'Reset Gold' }).click()
   await expect(gold).toHaveValue(originalGold)
   await expect(page.getByRole('button', { name: 'Changes (2)' })).toBeVisible()

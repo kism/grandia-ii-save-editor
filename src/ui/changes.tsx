@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import {
   changed,
   edits,
+  index,
   loaded,
   loadedName,
   name,
@@ -15,14 +16,40 @@ import {
   values,
 } from '../editor'
 import { PLACES } from '../pickups'
+import { ABILITIES, AREAS, BOOK_RECORD, BOOKS, FIELDS, itemByRecord, roomName, SKILLS } from '../save'
 import { t } from '../strings'
 import { fieldName } from './number'
 import { onListScroll, Picker } from './picker'
 import { namesOf } from './pickups'
+import { AREA, ROOM, STORY_FIELD, storyLabel } from './places'
 
 export const changesOpen = signal(false)
 const close = () => {
   changesOpen.value = false
+}
+
+// A field's value as loaded or as it is now (cells), in words where the number stands for something: an item, a move, a
+// spell, a skill, a place or the story
+const inWords = (i: number, cells: typeof values) => {
+  const { group, name, slot, picker } = FIELDS[i]
+  const text = cells[i].value
+  const n = Number(text)
+  const unknown = t('Unknown ({value})', { value: text })
+  const ability = (names: typeof SKILLS, id: number) => (id ? t(names[id]?.name ?? unknown) : t('None'))
+  if (i === STORY_FIELD) return storyLabel(n)
+  if (i === AREA) return AREAS[n] ? t(AREAS[n]) : text
+  if (i === ROOM) return t(roomName(Number(cells[AREA].value), n) ?? text)
+  if (slot || (picker === 'equipped' && name.endsWith(' Book')))
+    return n ? t(itemByRecord(n)?.name ?? unknown) : t('Nothing')
+  if (picker === 'equipped') {
+    // Which of its book's six skills. An empty slot's may be anything
+    const record = Number(cells[index(group, `${name} Book`)].value)
+    const book = BOOKS[record - BOOK_RECORD]
+    if (!record) return t('None')
+    return book && n < 6 ? ability(SKILLS, Number(cells[index('Skill Books', `${book} ${n + 1}`)].value)) : unknown
+  }
+  if (picker && !name.endsWith(' Level')) return ability(picker === 'skills' ? SKILLS : ABILITIES, n)
+  return text
 }
 
 // The save point's name first, then the fields, and what was picked up, whose Reset puts it back
@@ -41,8 +68,8 @@ const changes = () => [
   ...changed.value.map((i) => ({
     key: i,
     field: fieldName(i),
-    from: loaded[i].value,
-    to: values[i].value,
+    from: inWords(i, loaded),
+    to: inWords(i, values),
     reset: () => resetField(i),
   })),
   ...[...picked.value.keys()].map((p) => ({

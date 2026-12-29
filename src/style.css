@@ -323,11 +323,17 @@ fieldset input {
   max-width: 55%;
   /* Long labels (room names) wrap instead of squeezing the input */
   flex-shrink: 0;
-  background: #0008;
+  /* About the window's own blue, so only the outline shows until it's typed in (below). Opaque: the selection bar, when
+     the row is pointed at, stays behind the box */
+  background: #2e3268;
   color: var(--text);
   border: 2px solid #8890c0;
   --text-shadow: none;
   text-shadow: none;
+}
+
+fieldset input:focus {
+  background: #171a36;
 }
 
 /* X, Y and Z share a line: a third each, the box filling what its letter leaves. A longer number is cut short until
@@ -1540,7 +1546,7 @@ fieldset:has(> legend[data-face]) > .window-actions > .window-recover {
 #slots-list input {
   font: inherit;
   color: var(--text);
-  background: #0008;
+  background: #171a36; /* opaque, so the selection bar stays behind */
   border: 2px solid #8890c0;
   text-shadow: none;
 }
