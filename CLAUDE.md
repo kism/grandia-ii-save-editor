@@ -190,7 +190,9 @@ It is written out in each `.html`, so a new page goes in all of them (but `/patc
 copy, all in the browser: `src/patch.ts` has the hashes and the three bytes (`EDITS`; no DOM, `tests/patch.test.ts`), `src/patch-page.ts`
 the page. It fits one build only, Steam's default branch 8485014, not the `anniversary_edition` beta. Movies go through `CResizerDMO`, which
 Wine's topology loader can't connect (0xC00D36B9, a black screen for good), so the jump round it is always taken; and the exe isn't large
-address aware, so wined3d runs out of its 2 GB on loading a save. Both were tried on macOS with NotProton and `crossover-preview-arm64-20261223.zip`; Linux hasn't been. The
+address aware, so wined3d runs out of its 2 GB on loading a save.
+The flag alone didn't fix that on macOS (d3dmetal has no 32-bit version, so it falls back to wined3d): it also took `CX_GRAPHICS_BACKEND=dxmt`,
+and whether DXMT needs the flag hasn't been tried. Both were tried on macOS with NotProton and `crossover-preview-arm64-20261223.zip`; Linux hasn't been. The
 tests with the real exe need `dump/grandia2-8485014.exe`, the unpatched one. Never commit or host the game's files.
 
 ### `/maps`: every room in 3D
