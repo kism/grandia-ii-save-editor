@@ -13,6 +13,8 @@ const ja: Record<string, string> = {
   'Example saves': 'セーブデータの例',
   Maps: 'マップ',
   'Fly through every area in 3D': 'すべてのエリアを3Dで見る',
+  Patch: 'パッチ',
+  'Fix the PC version on Mac and Linux': 'MacとLinuxでPC版を直す',
   'All of these to download, by area': 'エリア別にすべてダウンロード',
   "From the editor's author's own playthrough of the PC version, newest first.":
     'エディタの作者がPC版をプレイしたセーブデータです。新しい順に並んでいます。',

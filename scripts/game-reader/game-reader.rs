@@ -6,8 +6,10 @@
 // compass points to (below), and X, Y and Z of each enemy in the room. "! why" and it's over if something's wrong. Ends with the game, or when nobody reads
 // its output.
 //
-// The addresses are from the function at 0x5FF850 of grandia2.exe that builds a save, copying each from where it lives.
-// Not the room, which it takes from the last save: the one loaded is what 0x589E50, which changes room, compares with.
+// The addresses are from the function that builds a save, copying each from where it lives: at 0x5FF850 of the
+// anniversary_edition beta's grandia2.exe and 0x5EF8E0 of the HD Remaster's. Not the room, which it takes from the last
+// save: the one loaded is what 0x589E50 (beta), which changes room, compares with. The HD Remaster's were found by matching
+// the code that uses the beta's; what's inside each structure is the same in both.
 //
 // No standard library and no import libraries, so it's a few KB and builds anywhere: build.sh
 #![no_std]
@@ -67,26 +69,53 @@ const INVALID: Handle = -1isize as Handle;
 const READ_ONLY: u32 = 0x0010 | 0x0400 | 0x0010_0000; // VM_READ, QUERY_INFORMATION, SYNCHRONIZE
 const STDOUT: u32 = -11i32 as u32;
 
-// The build the addresses are of: the time in its PE header
-const STAMP: u32 = 0x5640_FE82;
-// All less the 0x400000 they're linked at
-const COUNT: usize = 0x28_1D52; // u16: whether there's anyone to have a position
-const PLAYER: usize = 0x28_1D54;
-const ROOM: usize = 0x27_1C10;
-const STATE: usize = 0x28_2264;
-const CAMERA: usize = 0x28_1F80; // after where it is; what it looks at is at 0x681FB4
+// Where things are in a build of the game, all less the 0x400000 it's linked at
+struct Build {
+    stamp: u32,   // the time in its PE header
+    count: usize, // u16: whether there's anyone to have a position
+    player: usize,
+    room: usize,
+    state: usize,
+    camera: usize, // which way it looks: after where it is
+    compass: usize,
+    script_flags: usize,
+    actors: usize,
+}
+static BUILDS: [Build; 2] = [
+    // Steam's default branch, the HD Remaster (8485014)
+    Build {
+        stamp: 0x6247_AE91,
+        count: 0x2C_4F1A,
+        player: 0x2C_4F1C,
+        room: 0x2B_59B8,
+        state: 0x2C_48E4,
+        camera: 0x2C_4A88,
+        compass: 0x2C_54E4,
+        script_flags: 0x2C_54BC,
+        actors: 0x71_1B0C,
+    },
+    // Its anniversary_edition beta
+    Build {
+        stamp: 0x5640_FE82,
+        count: 0x28_1D52,
+        player: 0x28_1D54,
+        room: 0x27_1C10,
+        state: 0x28_2264,
+        camera: 0x28_1F80,
+        compass: 0x28_3A04,
+        script_flags: 0x28_3358,
+        actors: 0x230_9628,
+    },
+];
 
-// What the compass can be set to, as 0x5D8DE0 lists it for the part of the room the player is in: how many places (u32),
-// then the number of each in the map script's list, up to 8. Which of those it's set to is in STATE, and a flag for each,
-// from the high bit, has it left out
-const COMPASS: usize = 0x28_3A04;
+// compass: what it can be set to, as 0x5D8DE0 (beta) lists it for the part of the room the player is in: how many places (u32),
+// then the number of each in the map script's list, up to 8. Which of those it's set to is in state, and a flag for each,
+// from the high bit in script_flags, has it left out
 const SET_TO: usize = 0x669;
-const SCRIPT_FLAGS: usize = 0x28_3358;
 const LEFT_OUT: usize = 0x860 / 8;
 
-// The room's map script: how many people, enemies and things in it do something, and where the list of them is. Each has
+// actors: the room's map script, how many people, enemies and things in it do something, and where the list of them is. Each has
 // what it is at +8 and, at +0xC, what stands in the room, whose place is at +8
-const ACTORS: usize = 0x230_9628;
 const ACTOR: usize = 0xBC;
 const ENEMY: u32 = 0x1003; // 0x1000 is an enemy, and the 3 goes once it's beaten
 const MOST_ACTORS: usize = 128;
@@ -149,34 +178,34 @@ unsafe fn find_game() -> Option<u32> {
 }
 
 // The player's position into the first 12 bytes
-unsafe fn position(game: Handle, base: usize, to: *mut u8) -> Option<()> {
+unsafe fn position(game: Handle, base: usize, build: &Build, to: *mut u8) -> Option<()> {
     unsafe {
-        let count = word(game, base + COUNT)? as u16 as i16;
+        let count = word(game, base + build.count)? as u16 as i16;
         if count <= 0 {
             return None;
         }
-        let player = word(game, base + PLAYER).filter(|p| *p != 0)?;
+        let player = word(game, base + build.player).filter(|p| *p != 0)?;
         let body = word(game, player + 0x24).filter(|p| *p != 0)?;
         read(game, body + 8, to, 12).then_some(())
     }
 }
 
 // The compass's 11 bytes
-unsafe fn compass(game: Handle, base: usize, state: usize, to: *mut u8) -> Option<()> {
+unsafe fn compass(game: Handle, base: usize, build: &Build, state: usize, to: *mut u8) -> Option<()> {
     unsafe {
-        let flags = word(game, base + SCRIPT_FLAGS).filter(|p| *p != 0)?;
+        let flags = word(game, base + build.script_flags).filter(|p| *p != 0)?;
         (read(game, state + SET_TO, to, 1)
             && read(game, flags + LEFT_OUT, to.add(1), 1)
-            && read(game, base + COMPASS, to.add(2), 1)
-            && read(game, base + COMPASS + 4, to.add(3), 8))
+            && read(game, base + build.compass, to.add(2), 1)
+            && read(game, base + build.compass + 4, to.add(3), 8))
         .then_some(())
     }
 }
 
 // The enemies' positions, 12 bytes each, and how many there are
-unsafe fn enemies(game: Handle, base: usize, to: *mut u8) -> Option<usize> {
+unsafe fn enemies(game: Handle, base: usize, build: &Build, to: *mut u8) -> Option<usize> {
     unsafe {
-        let script = word(game, base + ACTORS).filter(|p| *p != 0)?;
+        let script = word(game, base + build.actors).filter(|p| *p != 0)?;
         let count = word(game, script)?.min(MOST_ACTORS);
         let list: *mut u8 = addr_of_mut!(LIST).cast();
         if !read(game, word(game, script + 4)?, list, count * ACTOR) {
@@ -214,29 +243,27 @@ pub extern "C" fn start() -> ! {
         }
         let base = (*module).base;
         let stamp = word(game, base + 0x3C).and_then(|pe| word(game, base + pe + 8));
-        if stamp.is_none() {
-            give_up(b"! can't read the game's memory\n");
-        }
-        if stamp != Some(STAMP as usize) {
-            give_up(b"! not the version of the game this knows\n");
-        }
+        let Some(stamp) = stamp else { give_up(b"! can't read the game's memory\n") };
+        let Some(build) = BUILDS.iter().find(|b| b.stamp as usize == stamp) else {
+            give_up(b"! not a version of the game this knows\n")
+        };
         let found: *mut u8 = addr_of_mut!(FOUND).cast();
         let line: *mut u8 = addr_of_mut!(LINE).cast();
         while WaitForSingleObject(game, 0) != 0 {
-            if let Some(state) = word(game, base + STATE).filter(|p| *p != 0) {
-                if position(game, base, found).is_none() {
+            if let Some(state) = word(game, base + build.state).filter(|p| *p != 0) {
+                if position(game, base, build, found).is_none() {
                     for i in 0..12 {
                         found.add(i).write_volatile(0);
                     }
                 }
-                if read(game, base + ROOM, found.add(12), 2)
+                if read(game, base + build.room, found.add(12), 2)
                     && read(game, state + 0x574, found.add(14), FLAGS)
-                    && read(game, base + CAMERA, found.add(14 + FLAGS), 12)
+                    && read(game, base + build.camera, found.add(14 + FLAGS), 12)
                 {
-                    if compass(game, base, state, found.add(POINTS)).is_none() {
+                    if compass(game, base, build, state, found.add(POINTS)).is_none() {
                         found.add(POINTS + 2).write(0);
                     }
-                    let bytes = BYTES + 12 * enemies(game, base, found.add(BYTES)).unwrap_or(0);
+                    let bytes = BYTES + 12 * enemies(game, base, build, found.add(BYTES)).unwrap_or(0);
                     for i in 0..bytes {
                         let byte = found.add(i).read();
                         for (j, n) in [byte >> 4, byte & 15].into_iter().enumerate() {

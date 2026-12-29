@@ -41,7 +41,7 @@ export default defineConfig(({ command }) => {
     ],
     environments: {
       client: {
-        build: { rolldownOptions: { input: ['index.html', 'saves.html', 'maps.html'] } },
+        build: { rolldownOptions: { input: ['index.html', 'saves.html', 'maps.html', 'patch.html'] } },
       },
     },
     // e2e/ is Playwright's

@@ -1,9 +1,13 @@
-import { readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { PATCHED, SIZE } from '../src/patch.ts'
 import { CHARACTERS, crc } from '../src/save.ts'
 import { importDci } from '../src/vmu.ts'
 import { dci, emptyVmu, vms } from '../tests/fixture.ts'
+
+const GAME_EXE = 'dump/grandia2-8485014.exe'
 
 // Ticking "Allow dangerous edits" opens its warning; OK closes it
 const allowDangerous = async (page: Page) => {
@@ -1232,6 +1236,55 @@ test('Open in editor on /saves opens that save', async ({ page }) => {
   await expect(page.locator('fieldset[data-group="Ryudo"]').getByLabel('Level', { exact: true })).toHaveValue('23')
 })
 
+test('/patch shows the macOS or the Linux guide, starting with the one for this computer', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/patch')
+  const mac = page.getByRole('radio', { name: 'macOS' })
+  const linux = page.getByRole('radio', { name: 'Linux' })
+  await expect(mac).toBeChecked()
+  await expect(page.getByText('If Finder asks')).toBeVisible()
+  await expect(page.getByText('Not tried on Linux yet')).toBeHidden()
+  await linux.click()
+  await expect(page.getByText('If Finder asks')).toBeHidden()
+  await expect(page.getByText('On a Steam Deck')).toBeVisible()
+  await linux.press('ArrowLeft')
+  await expect(mac).toBeChecked()
+  const other = await browser.newPage({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0' })
+  await other.goto('/patch')
+  await expect(other.getByRole('radio', { name: 'Linux' })).toBeChecked()
+  await other.close()
+})
+
+test('/patch refuses any file but the grandia2.exe it is for, and patches that one', async ({ page }) => {
+  await page.goto('/patch')
+  const drop = page.locator('#file')
+  const status = page.locator('#status')
+  const download = page.getByRole('link', { name: 'Download grandia2-patched.exe' })
+  await drop.setInputFiles({ name: 'other.exe', mimeType: '', buffer: Buffer.alloc(10) })
+  await expect(status).toContainText('it is 10 bytes, not 3,198,464')
+  // The right size, but not the right file: the hash says so
+  await drop.setInputFiles({ name: 'grandia2.exe', mimeType: '', buffer: Buffer.alloc(SIZE) })
+  await expect(status).toContainText(/Its SHA-256 is [0-9a-f]{64}$/)
+  await expect(download).toBeHidden()
+  // The game's own, which isn't in the repository
+  if (!existsSync(GAME_EXE)) return
+  await drop.setInputFiles(GAME_EXE)
+  await expect(status).toContainText('it can be patched')
+  const saved = page.waitForEvent('download')
+  await download.click()
+  const path = await (await saved).path()
+  expect(
+    createHash('sha256')
+      .update(await readFile(path))
+      .digest('hex'),
+  ).toBe(PATCHED)
+  await drop.setInputFiles(path)
+  await expect(status).toContainText('already patched')
+  await expect(download).toBeHidden()
+})
+
 // tests/damaged.test.ts has the many random ones; these are what only the page can get wrong
 test('a damaged save opens with its problems listed, every window works, and it only downloads once fixed', async ({
   page,
@@ -1460,10 +1513,12 @@ test.describe('on a phone', () => {
     await expect(page.locator('#corner > *')).toHaveText(['Editor', 'Saves', 'Maps'])
     const tops = await page.locator('#corner > *').evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top))
     expect(new Set(tops).size).toBe(1)
-    for (const path of ['/saves', '/']) {
+    for (const path of ['/saves', '/patch', '/']) {
       await page.goto(path)
-      await expect(page.locator('#corner > *')).toHaveCount(path === '/' ? 6 : 3)
-      await expect(page.locator('#corner [aria-current]')).toHaveText(path === '/' ? 'Editor' : 'Saves')
+      await expect(page.locator('#corner > *')).toHaveCount(path === '/' ? 7 : 4)
+      await expect(page.locator('#corner [aria-current]')).toHaveText(
+        { '/': 'Editor', '/saves': 'Saves', '/patch': 'Patch' }[path] ?? '',
+      )
       for (const item of await page.locator('#corner > *').all()) await expect(item).toBeInViewport({ ratio: 1 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360)
     }
