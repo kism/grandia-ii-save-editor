@@ -51,7 +51,7 @@ git's history of this file.
       34900 (0x8854, #170) and 36250 (0x8D9A, #171, gone).
 - [ ] The other joins in `JOINS` come from the guide: the map scripts that set each point could confirm them.
 - [ ] Which Roan does the game read? King Roan's EXP, level and stats match Roan's in every save, before he joined (#174) and
-      since, to #202; move levels did too until then. Moves, skills and gear are now his own, and Roan's stay as they
+      since, to #215; move levels did too until then. Moves, skills and gear are now his own, and Roan's stay as they
       were. If the game copies one over the other, the editor should change both together (Game rules) or say which
       counts.
 - [ ] Describe the other 244 story points (`src/story.json`): the text the script shows around each `09 08 00` write might
@@ -62,18 +62,20 @@ git's history of this file.
 
 ## Unknown bytes
 
-- [ ] 0x10C4-0x10C7, cleared on leaving a dungeon as the beaten enemies are: switches and doors, very likely. No enemy's number
-      reaches them, and bits go off as well as on inside one dungeon: 0x10C4 bit 2 after one toggle in Valmar's Body (#155), and
-      several in the Birthplace of the Gods (#196). There, in 0x10C5, bits 7 and 2 come with the blue orb, 5 with the yellow and 6
-      with the red, the same both times through (#192-#195, and #199-#200 after the reset at #198). Bit 5 was off whenever the
-      yellow orb was (#197, #200), and back on at #201: did Kieran light it again on the way up? If so, that settles it. In the
-      Raul Hills bit 6 of 0x10C4 lasted from #177 until leaving for Cyrum (#189).
+- [ ] 0x10C4-0x10C7, cleared on leaving a dungeon as the beaten enemies are: switches and doors, very likely. No enemy's
+      number reaches them, and bits go off as well as on inside one dungeon: 0x10C4 bit 2 after one toggle in Valmar's Body
+      (#155), and several in the Birthplace of the Gods (#196). There, in 0x10C5, bits 7 and 2 come with the blue orb, 5 with
+      the yellow and 6 with the red, the same both times through (#192-#195, and #199-#200 after the reset at #198). Bit 5 was
+      off whenever the yellow orb was (#197, #200), and back on at #201, where Kieran may have lit it again on the way up (not
+      remembered, and not worth a replay). In the Raul Hills bit 6 of 0x10C4 lasted from #177 until leaving for Cyrum (#189).
+      In New Valmar they stay from room to room, where the enemies clear, and 0x10C5 bit 4 came with the two Valmar Magnas
+      (#209), who open the door to the Core. 0x10C9 got five bits in New Valmar 2 (#206): more of the same?
 - [ ] 0x2D0 counts fights run from (#193, where Kieran ran from one), and some story fights: #2, #10 (no EXP), Beast Man (#28),
       each Liligue tutorial fight (#30), Melfice's in Cyrum (#108) and the Tio Clone's (#147, which pays EXP and coins). It
-      doesn't rise for other bosses or random fights won. So fights that end some other way than a win? Melfice's does: did
-      Beast Man's and the Tio Clone's end in a cutscene?
-- [ ] `flags.json` 0x10D0 bit 0, the guide's "Approached Valmar's Tongue (New Valmar, Room of Chaos)", was set in
-      Liligue Cave before the first Valmar's Tongue (#35). Wrong location in the guide, or shared with the rematch?
+      doesn't rise for other bosses, New Valmar's up to the Heart among them (#204-#215), or random fights won. So
+      fights that end some other way than a win? Melfice's does: did Beast Man's and the Tio Clone's end in a cutscene?
+- [ ] 0x10D0 bit 0 has been set since Liligue Cave, before the first Valmar's Tongue (#35). "Approached Valmar's Tongue" there?
+      The guide gives it to the one in New Valmar, but that is 0x10CF bit 0 (#213).
 - [ ] Gifts, which the guide's Collected Items leave out: Agear's Poff Nut is probably 0xF36 bit 1 or 0x10D5 bit 3 (#26). Both
       stay set from then on, so saves can't tell them apart: the map script that says '"Poff Nut" acquired.' in Agear
       could. The St. Heim man's nut (#91) came with 0xF36 bits 0 and 5 and 0xF39 bit 0, so 0xF36 is the likelier, and his
@@ -98,17 +100,17 @@ git's history of this file.
       went 01 -> 02 along the way in Cyrum, held 0x14-0x46 in earlier areas, went to 0x14 on leaving Cyrum (#115), to 02
       with the first walnut win and stayed 02 after Nanan (#138-#150). What is it?
 - [ ] 0x2B4 (u16) is probably the music playing: 0xFFFF none, 0x056E in Lumir Forest, 0x06A4 at Mirumu Inn on both visits,
-      0x0706 all through the Birthplace of the Gods (#191-#202).
+      0x0706 all through the Birthplace of the Gods (#191-#202), 0x07FB in New Valmar and 0x07FD in its Room of Chaos.
 - [ ] Does a Seed of Life raise current HP when below full too? It adds 10 to both, but each was used at full HP (#69, #88,
       #98).
 
 ## Editor
 
-- [ ] Edited saves `src/unusual.ts` still misses: extra coins (`gamespot/grandia-ii.1407.dci` has exactly 99,999 SC, but up to
-      82,449 looks genuine), extra items, and stats above the level's. Look at items held before the story or their pickup's
-      flag (`flags.json`) allows, pickups ticked in areas not reached, and what Seeds can add in total (steps of 10 and 3
-      seen). The online saves that look genuine (`reference/online-saves/`), many of them late, give ranges without waiting
-      for this playthrough.
+- [ ] Edited saves `src/unusual.ts` still misses: a story past 39640, which no real save has (below), extra coins
+      (`gamespot/grandia-ii.1407.dci` has exactly 99,999 SC, but up to 82,449 looks genuine), extra items, and stats above the
+      level's. Look at items held before the story or their pickup's flag (`flags.json`) allows, pickups ticked in areas not
+      reached, and what Seeds can add in total (steps of 10 and 3 seen). The online saves that look genuine
+      (`reference/online-saves/`), many of them late, give ranges without waiting for this playthrough.
 - [ ] Once browsers have `grid-lanes` (CSS masonry): try it in place of the windows that share a cell (`STACKS` in
       `ui/form.tsx`). Filling the shortest column would make a late save's windows up to 9% shorter, and a quarter with Show
       everything on, but windows change column as others grow.
@@ -126,16 +128,21 @@ Left out on purpose: plot events (edited), party members and boss flags (the gui
 ## Known, but not in the code
 
 - 0x10A4-0x10B5, beaten field enemies: enemy n is 0x10A4 + n / 8, bit 7 - n % 8. n is in the room's map script: header slot 9,
-  120 bytes an enemy, u16 at +8 (0 has no bit). Every bit set in #1-#202 is an enemy of the area it was saved in. A room's numbers
+  120 bytes an enemy, u16 at +8 (0 has no bit). Every bit set in #1-#215 is an enemy of the area it was saved in. A room's numbers
   usually start at 1, 0x21, 0x41 and so on, in no fixed order (Raul Hills 1 has 0x21-0x37, Raul Hills 2 1-0x15), so rooms with
   their own keep them until you leave the dungeon. Walk-up bosses can have one too: the Guardians 0x27, the Dual Fists 0x47. Those
-  clear too, but the boss flag (`flags.json`) keeps them from coming back (#198-#200). In
+  clear too, but the boss flag (`flags.json`) keeps them from coming back (#198-#200). New Valmar 1, 2 and 3 each clear the one
+  before's (#204, #208), but the Core's room and the Room of Chaos leave room 3's (#210-#215). In
   the Raul Hills' special stage, going into the maze and back clears them (#181-#188).
 - 0x2EC is the camera's tilt (65536 a turn: 0x888 is 12 degrees down, in inns, and 0x16C1 32, outdoors) and 0x2F0 its turn,
   signed. The game's save code (0x5FF850) copies them from 0x681FC4 and 0x681FC8. Moving to another room works without
   setting them.
 - A character who leaves the party has accessory, Mana Egg and skill books unequipped into the items (Elena at #36 and #57,
-  Millenia at #63). One who leaves for good keeps only the weapon: Roan (#110), Mareg (#171) and Millenia by #165. Being out
-  of 0xFB4 for a scene doesn't do it (Tio and Mareg, #121 and #134-#135; Tio, #173).
+  Millenia at #63). One who leaves for good keeps only the weapon: Roan (#110), Mareg (#171), Millenia by #165, and Tio and King
+  Roan (#210). Being out of 0xFB4 for a scene doesn't do it (Tio and Mareg, #121 and #134-#135; Tio, #173).
+- Story 39640 (0x9AD8, Valmar's Heart beaten) is as far as a save goes. Zera is next, and none of the epilogue's rooms has a save
+  point (`save-points.json`), nor could Kieran save there. #215 has it, and none of the 54 saves in `reference/online-saves/` is
+  past it.
+- Shops pay half an item's price (#203: 91,195 G for 182,390 G of gear).
 - 0xFB4, the party (`partyOf`): Elena's bit stayed set after she left at #36.
 - The PC load menu shows a save point's name from the data, not the header's copies at 0x12 and 0x70 (which `writeName` leaves).

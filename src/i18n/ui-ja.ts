@@ -177,6 +177,9 @@ const ja: Record<string, string> = {
   nothing: 'なし',
   Nothing: 'なし',
   "{who}'s equipment": '{who}の装備',
+  Optimise: '最強装備',
+  'The best weapon, armor, headgear and footwear in the items, by ATK and DEF, and an accessory if there is none':
+    '持っている武器・鎧・兜・靴から、ATKとDEFが一番高い物を装備。装飾品は無い時だけ',
   'Unknown ({value})': '不明（{value}）',
   None: 'なし',
   "{name} (not the game's)": '{name}（ゲームの物ではない）',

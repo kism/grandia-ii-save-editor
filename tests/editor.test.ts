@@ -109,6 +109,51 @@ it('moves an egg between its slot and the items', () => {
   expect([get('Eggs', 'Holy Egg'), editor.eggHeld(egg)]).toEqual(['1', false])
 })
 
+it('Optimise puts on the best gear owned, and moves the counts', () => {
+  const record = (group: string, item: string) => field(group, item).offset - ITEM_SAVE
+  const wear = (slot: string, group: string, item: string) => editor.equip(at('Ryudo', slot), record(group, item))
+  const on = (slot: string) => itemByRecord(Number(ryudo(slot)))?.name
+  for (const f of FIELDS)
+    if (['Weapons', 'Armor', 'Headgear', 'Footwear', 'Accessories'].includes(f.group)) type(f.group, f.name, 0)
+  wear('Weapon', 'Weapons', 'Falx')
+  wear('Headgear', 'Headgear', 'Iron Helm')
+  wear('Accessory', 'Accessories', 'Leather Brace')
+  type('Weapons', 'Claymore', 2)
+  type('Weapons', 'Holy Ghost Staff', 1) // Elena's
+  type('Headgear', 'Bandana', 1) // worse
+  type('Footwear', 'Ogre Shoes', 1) // +50 MOV, but less DEF
+  type('Footwear', "Elf King's Boots", 1) // as much DEF, less MOV
+  type('Footwear', 'Lion Boots', 1)
+  type('Accessories', "Shogun's Brace", 1)
+  const [armor, egg] = [ryudo('Armor'), ryudo('Mana Egg')]
+  editor.setGameRules(false)
+  expect(editor.canOptimise('Ryudo')).toBe(true)
+  editor.optimise('Ryudo')
+  expect(editor.canOptimise('Ryudo')).toBe(false)
+  expect(['Weapon', 'Headgear', 'Footwear', 'Accessory'].map(on)).toEqual([
+    'Claymore',
+    'Iron Helm',
+    'Lion Boots',
+    'Leather Brace',
+  ])
+  // Nothing owned to put there
+  expect([ryudo('Armor'), ryudo('Mana Egg')]).toEqual([armor, egg])
+  expect([get('Weapons', 'Claymore'), get('Weapons', 'Falx'), get('Footwear', 'Lion Boots')]).toEqual(['1', '1', '0'])
+  const before = editor.values.map((v) => v.value)
+  editor.optimise('Ryudo')
+  expect(editor.values.map((v) => v.value)).toEqual(before)
+  // An empty accessory slot takes the highest total: 2 of each of four beats +5
+  editor.equip(at('Ryudo', 'Accessory'), 0)
+  type('Accessories', "Shogun's Brace", 0)
+  type('Accessories', 'Demon Necklace', 1) // an effect only
+  type('Accessories', "Hercules' Brace", 1)
+  type('Accessories', 'Moebius Ring', 1)
+  expect(editor.canOptimise('Ryudo')).toBe(true)
+  editor.optimise('Ryudo')
+  expect([on('Accessory'), get('Accessories', 'Moebius Ring')]).toEqual(['Moebius Ring', '0'])
+  expect(editor.canOptimise('Ryudo')).toBe(false)
+})
+
 it('resetting the area or the room puts both back, and the player with them', () => {
   for (const name of ['Area', 'Room']) {
     editor.moveTo(0xa4, 0xf4)

@@ -38,9 +38,9 @@ SKIES = {
     room: n
     for n, rooms in {
         128: '8C00 8C70',  # woods at sunset: Nanan
-        129: 'D000 D030 D800',  # woods and mountains
+        129: 'D000 D030',  # woods and mountains
         130: '4400 4410 5400 5410 5440 5800 5850 5C00 5C01 5C50',  # snowy peaks: Lumir, St. Heim and its cathedral
-        134: '2C00 2C10 4C00 D802',  # crags: the Inor Mountains, Mirumu
+        134: '2C00 2C10 4C00 D800 D802',  # crags: the Inor Mountains, Mirumu, the ending
         138: '2000 2400 2410 D8F0',  # pines: Carbo, the Black Forest
         139: '2801 28F1 D020',  # the same by night: Garmia Tower
         140: '2001',

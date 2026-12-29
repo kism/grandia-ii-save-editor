@@ -2,11 +2,12 @@
 // (files.ts saveEdited). Vite leaves all this out of the build
 import { useSignal } from '@preact/signals'
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { showArrows } from '../arrows'
 import { openSave } from '../file'
 import { open } from '../files'
 import { readName } from '../save'
 import { t } from '../strings'
-import { onListScroll, showArrows } from './picker'
+import { onListScroll } from './picker'
 
 const fetchSave = async (name: string) =>
   new File([await (await fetch(`/__saves/${encodeURIComponent(name)}`)).arrayBuffer()], name)

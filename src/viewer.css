@@ -2,6 +2,9 @@
 body.viewer {
   overflow: hidden;
   background: #000;
+  /* The game's boxes over a room (talk, a place's name), not its menus' gradient: a flat blue, measured against the stone
+     around one in a screenshot */
+  --window-see-through: #0008ce73 padding-box;
 }
 
 .viewer::before {
@@ -208,6 +211,8 @@ body.viewer {
   flex-direction: column;
   bottom: 6px;
   width: 400px;
+  /* Clear of the arrow for more below */
+  padding-bottom: 18px;
 }
 
 #rooms-body:not([hidden]) {
@@ -222,6 +227,22 @@ body.viewer {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* The game's bar between it and what's above, across the window, as under a picker's title */
+  margin-inline: -12px;
+  padding-inline: 12px;
+  border-top: 12px solid transparent;
+  border-image: url("/ui/tube.png") 12 0 0 / 12px 0 0 repeat;
+}
+
+/* The game's arrows instead of a scrollbar (style.css), further in than on the pickers: this window is by the screen's edges,
+   which would cut them off as they bob */
+#rooms::before {
+  top: -12px;
+}
+
+#rooms::after {
+  bottom: -12px;
 }
 
 .viewer p {
@@ -404,10 +425,30 @@ body:not([data-flat]) .keys.flat,
 }
 
 .here-buttons {
+  /* Bare words after an icon, as the bar's links */
+  --button-fill: transparent;
+  --button-border: transparent;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 6px;
+}
+
+.here-buttons button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.here-buttons i {
+  width: 32px;
+  height: 32px;
+  background: url("/ui/scroll.png") center no-repeat;
+  image-rendering: pixelated;
+}
+
+#reset i {
+  background-image: url("/ui/entrance.png");
 }
 
 .viewer summary {
@@ -451,10 +492,10 @@ body:not([data-flat]) .keys.flat,
     white-space: pre-line;
   }
 
-  /* Over the other window, whose words would show through */
+  /* Over the other window, whose words would show through: opaque, as that blue comes out over a room */
   #rooms {
     z-index: 2;
-    background: var(--window-fill);
+    background: #3b4298 padding-box;
   }
 
   /* So the three stay on one line, icons and all */
@@ -487,6 +528,7 @@ body:not([data-flat]) .keys.flat,
   }
 
   [data-embed] .here-buttons button {
-    padding-inline: 2px;
+    gap: 2px;
+    padding-inline: 0;
   }
 }

@@ -672,7 +672,10 @@ test('Boring CSS in the Look menu swaps to the boring stylesheet and back, kept 
 })
 
 test("each character's Equipment picker offers what they can equip and sets the slot", async ({ page }) => {
-  await openSave(page)
+  await openSave(
+    page,
+    vms((v) => v.setUint8(0xd3f, 1)), // Lion Boots in the items
+  )
   const ryudo = page.locator('fieldset[data-group="Ryudo"]')
   await ryudo.getByRole('button', { name: 'Equipment' }).click()
   const dialog = page.getByRole('dialog', { name: "Ryudo's equipment" })
@@ -684,6 +687,14 @@ test("each character's Equipment picker offers what they can equip and sets the 
   await expect(list.getByRole('button', { name: /^Holy Ghost Staff/ })).toHaveCount(0)
   await list.getByRole('button', { name: /^Thor Sword/ }).click()
   await expect(dialog.getByRole('button', { name: 'Weapon: Thor Sword' })).toBeVisible()
+  // Optimise shows only while something could be better: here a slot with nothing on
+  const optimise = dialog.getByRole('button', { name: 'Optimise' })
+  await expect(optimise).toBeVisible()
+  await optimise.click()
+  await expect(dialog.getByRole('button', { name: 'Footwear: Lion Boots' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Weapon: Thor Sword' })).toBeVisible()
+  await expect(optimise).toBeHidden()
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
   // Another slot: its own list
   await dialog.getByRole('button', { name: 'Mana Egg: nothing' }).click()
   await list.getByRole('button', { name: /^Holy Egg/ }).click()
@@ -1720,7 +1731,17 @@ test('/maps flies through a room, and its exits lead to the next', async ({ page
   await expect(tip).toHaveText('Level 5 blizzard resistance')
   await expect(tip).toBeVisible()
 
+  // The list has the game's arrows for a scrollbar, as the editor's do
+  const rooms = page.locator('#rooms')
+  const list = page.locator('#rooms-list')
+  await list.evaluate((e) => e.scrollTo(0, 0))
+  await expect(rooms).toHaveClass(/more-below/)
+  await expect(rooms).not.toHaveClass(/more-above/)
+  await list.evaluate((e) => e.scrollTo(0, 300))
+  await expect(rooms).toHaveClass(/more-above/)
+
   await page.getByRole('searchbox').fill('durham depths')
+  await expect(rooms).not.toHaveClass(/more-/)
   await expect(page.locator('#rooms-list a:visible')).toHaveText(['DURHAM CAVE DEPTHS'])
   await page.getByRole('searchbox').fill('nowhere')
   await expect(page.locator('#none')).toBeVisible()

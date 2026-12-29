@@ -180,6 +180,9 @@ const de: Record<string, string> = {
   nothing: 'nichts',
   Nothing: 'Nichts',
   "{who}'s equipment": 'Ausrüstung von {who}',
+  Optimise: 'Optimieren',
+  'The best weapon, armor, headgear and footwear in the items, by ATK and DEF, and an accessory if there is none':
+    'Die beste Waffe, Rüstung, Kopfbedeckung und Schuhe unter den Objekten, nach ATK und DEF, und ein Accessoire, wenn keins angelegt ist',
   'Unknown ({value})': 'Unbekannt ({value})',
   None: 'Keine',
   "{name} (not the game's)": '{name} (nicht vom Spiel)',
