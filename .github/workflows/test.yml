@@ -35,6 +35,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          lfs: true # tests/viewer.test.ts reads the room models; without this they're pointer files
 
       - name: Setup pnpm
         uses: pnpm/setup@v3 # Version comes from packageManager in package.json

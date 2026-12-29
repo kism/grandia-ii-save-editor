@@ -527,6 +527,8 @@ showPickups.checked = localStorage.getItem('show-pickups') === '1'
 showPickups.addEventListener('change', () => {
   localStorage.setItem('show-pickups', showPickups.checked ? '1' : '0')
   showSave()
+  // To where the save is, unless already looking round it
+  if (save && ROOMS[save.room] && save.room !== room) location.hash = save.room
 })
 // Another opened in the editor in another tab
 if (!host) window.addEventListener('storage', showSave)

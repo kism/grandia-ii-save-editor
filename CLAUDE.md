@@ -207,7 +207,7 @@ page (fly camera, but the flat world maps slide and zoom as a web map; marks, li
 DOM; `tests/labels.test.ts` tries every room): none on another, a marker, a line or a window, each staying where it is until somewhere
 much nearer is free, and left out if there's no room. An item's name has its description as a tooltip (`tooltip.ts`). `boring` doesn't apply to it.
 The bag's checkbox (`#show-pickups`, off by default, only there once a save has been opened) strikes them through as View location
-does and counts them by room in the list. `files.ts` `open` leaves the last save's `progress` in `localStorage` (`last-save`) for it.
+does, counts them by room in the list and, when ticked, goes to the save's room. `files.ts` `open` leaves the last save's `progress` in `localStorage` (`last-save`) for it.
 
 On the dev server it follows the PC version running on the same computer (`import.meta.env.DEV`, so the built site has none of it):
 `scripts/live-game.ts`, a Vite plugin, finds the game while a `/maps` page is open, starts `scripts/game-reader/game-reader.exe` (Rust,

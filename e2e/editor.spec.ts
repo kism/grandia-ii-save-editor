@@ -1632,7 +1632,11 @@ test('/maps shows what the last save opened has collected, once asked to', async
   await expect(taken).toHaveCount(0)
   await expect(link).not.toHaveAttribute('data-count')
 
+  // Ticking it goes to the save's room
+  await page.goto('/maps#2010')
+  await expect(page.locator('#name')).toHaveText('CARBO INN')
   await box.check()
+  await expect(page.locator('#name')).toHaveText('INOR MOUNTAINS 1')
   await expect(taken).toHaveText(['Poison Antidote'])
   await expect(link).toHaveAttribute('data-count', '1/9')
   await expect(page.locator('#marks .label.you')).toHaveText('You are here')
