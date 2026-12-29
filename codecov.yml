@@ -1,0 +1,5 @@
+coverage:
+  status:
+    patch:
+      default:
+        informational: true # small commits often touch only what the build or Playwright runs, which Vitest's coverage can't see

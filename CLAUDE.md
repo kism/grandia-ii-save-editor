@@ -192,7 +192,10 @@ the page. It fits one build only, Steam's default branch 8485014, not the `anniv
 Wine's topology loader can't connect (0xC00D36B9, a black screen for good), so the jump round it is always taken; Proton won't even
 make it (0x80040111), on which the game exits, so that check is jumped too; and the exe isn't large
 address aware, so wined3d runs out of its 2 GB on loading a save.
-The flag alone didn't fix that on macOS (d3dmetal has no 32-bit version, so it falls back to wined3d): it also took `CX_GRAPHICS_BACKEND=dxmt`,
+It is the resizer's output that won't connect (a `+mfplat` log of the unpatched game, CrossOver Preview 20261223): the movie (NV12, 1920x1080)
+reaches it through the colour converter, but every type it offers the game's RGB32 sample grabber lacks a frame size, and setting one on it
+fails (0xC00D36B4). That the missing size is why is inferred, not tried. The movies are 1080 lines there, not Proton's 1088 (below).
+The large address flag alone didn't fix the loading crash on macOS (d3dmetal has no 32-bit version, so it falls back to wined3d): it also took `CX_GRAPHICS_BACKEND=dxmt`,
 and whether DXMT needs the flag hasn't been tried. Both were tried on macOS with NotProton and `crossover-preview-arm64-20261223.zip`, before
 the check for Proton was added; all four bytes on Ubuntu with Proton Experimental 11.0 (starts, saves load). There the 1080-line movies need
 `scripts/uncrop-movies.py <game folder>` too: Proton's decoder gives 1088 lines uncropped, its converter fails and the first movie stays black. The
