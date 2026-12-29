@@ -24,6 +24,7 @@ AI Disclosure: Yes. I'll try and keep it tasteful.
 - CSS faithfully scraped and recreated from game files
 - The editor is in English, French, German and Japanese.
   - Most text comes from the disc, accurate names
+- Example saves from every point of the game that I took from my recent play through.
 
 ## How it was made
 
