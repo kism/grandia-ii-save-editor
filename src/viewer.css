@@ -2,9 +2,6 @@
 body.viewer {
   overflow: hidden;
   background: #000;
-  /* The game's boxes over a room (talk, a place's name), not its menus' gradient: a flat blue, measured against the stone
-     around one in a screenshot */
-  --window-see-through: #0008ce73 padding-box;
 }
 
 .viewer::before {
@@ -492,10 +489,10 @@ body:not([data-flat]) .keys.flat,
     white-space: pre-line;
   }
 
-  /* Over the other window, whose words would show through: opaque, as that blue comes out over a room */
+  /* Over the other window, whose words would show through */
   #rooms {
     z-index: 2;
-    background: #3b4298 padding-box;
+    background: var(--window-fill);
   }
 
   /* So the three stay on one line, icons and all */
