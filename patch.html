@@ -5,7 +5,7 @@
     <title>Grandia II HD Remaster Black Screen Fix for Mac and Linux</title>
     <meta
       name="description"
-      content="Fix Grandia II HD Remaster's black screen at launch and its crash when loading a save on Mac (CrossOver) and Linux (Proton): a three-byte patch, made in your browser from your own grandia2.exe."
+      content="Fix Grandia II HD Remaster's black screen at launch and its crash when loading a save on Mac (CrossOver) and Linux (Proton): a four-byte patch, made in your browser from your own grandia2.exe."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="canonical" href="https://grandia-ii.autist.network/patch" />
@@ -33,7 +33,10 @@
         The <code>anniversary_edition</code> beta, from August 17, 2019, works fine without it.
       </p>
       <p>
-        On a Mac, the PC version can start to a black screen, or crash when you load a save. This patch fixes both, along with a launch option on a Mac. It changes three bytes of the game's <code>grandia2.exe</code>, for running it through Wine (CrossOver or Proton).
+        On a Mac, the PC version can start to a black screen, or crash when you load a save. On Linux, it can close as soon
+        as it starts. This patch fixes these, along with a launch option on a Mac and
+        <a href="#installing">one more step</a> for the movies on Linux. It changes four bytes of the game's
+        <code>grandia2.exe</code>, for running it through Wine (CrossOver or Proton).
         Windows doesn't need it.
       </p>
       <label id="drop" class="window">
@@ -58,8 +61,11 @@
         Tried on an Apple silicon Mac, in Steam with NotProton and <code>crossover-preview-arm64-20261223.zip</code>.
       </p>
       <p class="for-linux">
-        <strong>Not tried on Linux yet.</strong> Proton is built on Wine too, but may not have these problems, so start the
-        game without the patch first.
+        Tried on Ubuntu with Proton Experimental (11.0): the game starts and saves load. Without the patch the game closes at
+        launch. <strong>The movies need changing too</strong>, or the first one leaves a black screen: with ffmpeg
+        installed, run <code>scripts/uncrop-movies.py</code> from
+        <a href="https://github.com/kism/grandia-ii-save-editor">this site's source</a> on the game's folder. It takes a
+        few seconds, loses no quality, and keeps the originals as <code>.bak</code>.
       </p>
       <ol>
         <li>Quit the game.</li>
@@ -92,6 +98,10 @@
           waits for it for good. The game can also play movies without the resizer, and the patch makes it always do that.
         </li>
         <li>
+          <strong>The crash at launch on Linux (1 byte, at 0x24C54C).</strong> Proton can't make the Video Resizer at all,
+          and the game closes when that fails. The patch makes it carry on, as it no longer needs it.
+        </li>
+        <li>
           <strong>The crash when loading (1 byte, at 0x14E).</strong> The game is a 32-bit program that asks for only 2 GB
           of address space. Wine's graphics need part of that too, and it runs out. The patch sets the exe's "large address aware" flag, which allows it 4 GB. On the Mac this was tried on, that wasn't enough by itself: it also took the launch option, which draws the game with DXMT instead.
         </li>
@@ -100,7 +110,7 @@
       <p>Drop the new <code>grandia2.exe</code> in the box above: it should say it is already patched. These are the SHA-256 hashes it looks for:</p>
       <ul>
         <li>Original: <code>adb2bc70dd4707fdb6a6163a867bfdecceb55fc3391486e2902c16d1ce77d3e3</code></li>
-        <li>Patched: <code>d71048d1b0dbdeb018f2eb69bf58b35eaaff3ab462a3462adfb51781a839a11a</code></li>
+        <li>Patched: <code>cbedb9ec8ac03289172a9dd3d28248f9c20bfd6c5fdf1b550be3901bc7ce1800</code></li>
       </ul>
       <h2>Undoing it</h2>
       <p>

@@ -2,13 +2,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { applyEdits, EDITS, ORIGINAL, PATCHED, patch, SIZE, sha256 } from '../src/patch'
 
-test('the edits change their three bytes and nothing else, and only where the expected ones are', async () => {
+test('the edits change their four bytes and nothing else, and only where the expected ones are', async () => {
   const fake = new Uint8Array(SIZE)
   expect(() => applyEdits(fake)).toThrow('Unexpected bytes at 0x14e')
   for (const { at, from } of EDITS) fake.set(from, at)
   const out = applyEdits(fake)
   const changed = [...out.keys()].filter((i) => out[i] !== fake[i])
-  expect(changed).toEqual([0x14e, 0x24c7f5, 0x24c7f6])
+  expect(changed).toEqual([0x14e, 0x24c54c, 0x24c7f5, 0x24c7f6])
   await expect(patch(fake)).rejects.toThrow('Not the grandia2.exe')
 })
 
