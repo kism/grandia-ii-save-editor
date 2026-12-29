@@ -1,6 +1,7 @@
 // The editor's windows: modal dialogs that share their look, their closing and the game's arrows in place of scrollbars
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
+import { showArrows } from '../arrows'
 import { t } from '../strings'
 
 // An item's menu icon: cell `icon` of /ui/items.png (style.css .item-icon)
@@ -11,15 +12,6 @@ export const ItemIcon = ({ icon }: { icon: number }) => (
     style={{ '--icon-x': String(icon % 9), '--icon-y': String(Math.floor(icon / 9)) }}
   />
 )
-
-// The game's lists have no scrollbar: a yellow arrow on the top or bottom of the list's window frame, at the right, says
-// there is more that way (style.css, on the dialog or window)
-export const showArrows = (list: HTMLElement) => {
-  const { scrollTop, clientHeight, scrollHeight } = list
-  const frame = list.closest('dialog, .window')
-  frame?.classList.toggle('more-above', scrollTop > 0)
-  frame?.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 1)
-}
 
 type PickerProps = {
   id: string

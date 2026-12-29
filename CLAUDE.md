@@ -125,7 +125,7 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   over Footwear), so the page's order stays that of `FIELDS`.
 - Values set through a picker (`slot`, `picker`) have no row, unless the value is invalid, so the browser's validation can
   point at it.
-- Pickers are modal `<dialog class="picker">`s sharing `Picker` (`ui/picker.tsx`: styles, closing and `showArrows`; `SearchList` for the searchable ones) (the game shows
+- Pickers are modal `<dialog class="picker">`s sharing `Picker` (`ui/picker.tsx`: styles and closing; `showArrows` is `arrows.ts`, for `/maps`'s list too; `SearchList` for the searchable ones) (the game shows
   yellow arrows instead of scrollbars): Search locations and Search story (`ui/places.tsx`), `#equip-dialog`
   (Equipment), `#slots-dialog` (Moves, Skills, and each egg's Magic and book's Skills), `#card-dialog` (VMU, in the
   toolbar for a Dreamcast save, and opening by itself for a VMU image, which shows nothing until a save is picked there
@@ -139,6 +139,9 @@ in `index.html`, for search engines; `<App>` (`ui/app.tsx`: status, `form.tsx`, 
   have none; it skips equipment, equipped skills and empty ability slots. A character's window also has "Recover" (only
   while HP, MP or SP is below full): each to its stored max plus equipped Life Up, Magic Power or Special Power
   (`fullStat`, `SKILL_BONUS`), as an inn leaves them. A character's bar puts Reset and Max! on one line, Recover under.
+- "Optimise" in the Equipment window (only while something could be better, `canOptimise`) puts on the best weapon, armor, headgear and footwear the character has or owns (`editor.ts`
+  `optimise`: most ATK or DEF, read off the descriptions; effects count for nothing), and in an empty accessory slot the one with the highest total, always within the game's limits. Unlike
+  picking by hand, it takes what goes on out of the item count and puts back what comes off; the window's Reset leaves the counts.
 - "View location" (Metadata; `ViewWindow` in `ui/places.tsx`) shows the room as edited in 3D, with where the
   player is and the items collected struck through. It is `/maps` in a frame, in the editor's language and without its list
   (`viewer.ts` `host`), which reads the save's part (`pickups.ts` `progress`) off the frame's `data-save`, so nothing of it is in an address.
@@ -248,7 +251,8 @@ outside the game go in an `edited/` folder, which it skips):
   parsed once from `dump/other_steam_save_guide.txt`. The guide numbers bits 1-8 from the high bit (bit n is
   `1 << (8 - n)`, checked against a playthrough). What's in its 23 plain "Treasure Chest"s (three items each, all of them
   given) and two amounts of gold it has wrong are from `room-models.json`, which `tests/pickups.test.ts` holds it to. It has the
-  Dual Fists and the single Valmar Magna a byte too far (0x10CF): #194 and the late saves in `reference/online-saves/` say 0x10CE.
+  Dual Fists, the single Valmar Magna, "Approached Valmar's Tongue" and the last Valmar's Heart a byte too far: #194, #213, #215 and
+  the late saves in `reference/online-saves/` say 0x10CE, 0x10CE, 0x10CF and 0x10D0.
   `scripts/diff-saves.ts` names changed bits with it, and `src/pickups.ts` matches the pickups to the game's item and room
   names for the Pickups window (Metadata's button; Hide spoilers leaves out places past the last one reached). Ticking one
   there picks it up (`editor.ts` `pickUp`, `picked`: its bit, and its items or gold within the limits); what the save was

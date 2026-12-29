@@ -48,6 +48,15 @@ const IMPORTANT: Record<number, string> = {
   190: 'Before the Birthplace of the Gods',
   193: 'Before the Dual Fists',
   194: 'Before the Guardians',
+  202: 'Before New Valmar',
+  203: 'Before Valmar Magna',
+  208: 'Before the two Valmar Magnas',
+  209: 'Before the Valmar Core',
+  210: 'Millenia returns to the party',
+  212: "Before Valmar's Tongue in New Valmar",
+  213: "Before Valmar's Eye in New Valmar",
+  214: "Before Valmar's Heart in New Valmar",
+  215: 'Before Zera Valmar',
 }
 
 type Save = ReturnType<typeof saveInfo> & { name: string }

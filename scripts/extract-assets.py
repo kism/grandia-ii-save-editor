@@ -644,6 +644,8 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     tex(7, palette(win[0])).crop((206, 1, 234, 33)).save(out / 'entrance.png')
     # The main menu's Items bag, by the save whose items /maps shows collected
     tex(7, palette(win[0])).crop((106, 1, 134, 33)).save(out / 'bag.png')
+    # and its scroll, on /maps' Names button (Reset view's is the figure on a pad)
+    tex(7, palette(win[0])).crop((137, 35, 169, 67)).save(out / 'scroll.png')
     # The battle action meter's chibi heads: /BTL/SYS.AFS entry 16 (the PC's sys/2d_icon.dat) carries its own palette,
     # and its fourth PVRT holds them at the top right, 3 by 2 on a 34px pitch (Ryudo, Elena, Millenia; Roan, Tio,
     # Mareg), each within 26px. One strip in CHARACTERS order for the Saves window's More info (saves-list.tsx); King Roan has

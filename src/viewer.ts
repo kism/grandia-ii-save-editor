@@ -1,5 +1,7 @@
 // The /maps page (maps.html): fly through a room's model. The list of rooms is in the page already (scripts/viewer-page.ts),
 // and the address says which one and from where, so any view can be linked to
+
+import { showArrows } from './arrows.ts'
 import {
   axes,
   type Camera,
@@ -645,6 +647,13 @@ byId<HTMLInputElement>('find').addEventListener('input', (e) => {
   }
   byId('none').hidden = any
 })
+
+// Arrows for a scrollbar, right after anything that changes how much there is to scroll: the search, folding, the counts, the
+// font, the window's size
+const list = byId('rooms-list')
+const scrolls = new ResizeObserver(() => showArrows(list))
+for (const el of [list, ...list.children]) scrolls.observe(el)
+list.addEventListener('scroll', () => showArrows(list))
 
 // A graphics card that drops the page (asleep, or short of memory) loses everything on it; the address has the view
 canvas.addEventListener('webglcontextlost', (e) => e.preventDefault())

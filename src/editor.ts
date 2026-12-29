@@ -6,6 +6,7 @@ import { type Opened, openFile } from './file'
 import { mark, type Pickup, taken } from './pickups'
 import {
   CHARACTERS,
+  equipOptions,
   expAgrees,
   FIELDS,
   type Field,
@@ -14,6 +15,7 @@ import {
   GROWING,
   ITEM_SAVE,
   ITEMS,
+  itemByRecord,
   LEVEL_EXP,
   levelFor,
   levelStats,
@@ -285,11 +287,52 @@ export const equip = (i: number, record: number) =>
     })
   })
 
+// The count field of each item, by save offset
+const ITEM_FIELDS = new Map(FIELDS.flatMap((f, i) => (ITEMS[`0x${f.offset.toString(16)}`] ? [[f.offset, i]] : [])))
+
+// The best gear a character has or owns, by what descriptions say it adds ("+20 MOV  +20 DEF"): most ATK for a weapon, DEF
+// for armor, headgear and footwear, then the most of everything, then what's already on. An empty accessory slot gets the
+// one that adds the most of everything; one that's taken is left alone. Only what the game lets them wear, even without
+// Game rules
+// ponytail: effects (HP drain, resistances) count for nothing; a weight for each if the numbers alone pick badly
+const STAT_GAINS = /([+-]\d+) ((?:ATK|DEF|ACT|MOV)(?:\/(?:ATK|DEF|ACT|MOV))*)/g // "+2 ATK/DEF" is 2 of each
+const gearScore = (record: number, slot: number) => {
+  const main = slot === 4 ? 'ATK' : slot === 8 ? '' : 'DEF'
+  return [...(itemByRecord(record)?.description ?? '').matchAll(STAT_GAINS)]
+    .flatMap(([, n, stats]) => stats.split('/').map((stat) => Number(n) * (stat === main ? 1001 : 1)))
+    .reduce((sum, n) => sum + n, 0)
+}
+const countOf = (record: number) => ITEM_FIELDS.get(ITEM_SAVE + record)
+// The slots that could be better, each with what should go in it
+const upgrades = (c: string) =>
+  FIELDS.flatMap((f, i) => {
+    const { slot } = f
+    const now = num(i)
+    if (f.group !== c || !slot || slot > 8 || (slot === 8 && now)) return []
+    const [best] = equipOptions(CHARACTERS.indexOf(c), slot, true)
+      .filter((record) => record === now || num(countOf(record) as number) > 0)
+      .sort((a, b) => gearScore(b, slot) - gearScore(a, slot) || Number(b === now) - Number(a === now))
+    return best === undefined || best === now ? [] : [{ i, now, best }]
+  })
+export const canOptimise = (c: string) => upgrades(c).length > 0
+// As in the game, what goes on leaves the items and what comes off joins them
+export const optimise = (c: string) =>
+  act(() => {
+    const add = (record: number, n: number) => {
+      const i = countOf(record)
+      if (i !== undefined) set(i, Math.min((num(i) || 0) + n, limit(FIELDS[i], gameRules.value)))
+    }
+    for (const { i, now, best } of upgrades(c)) {
+      set(i, best)
+      add(best, -1)
+      add(now, 1)
+    }
+  })
+
 // Picking up a chest or an item lying about, as if in the game: it's marked as collected, and what it holds joins the
 // items or gold, as far as the limits go. An equipped egg isn't in the count, so another doesn't join it. Putting one back
 // takes out what it added; what the save was loaded with stays collected
 const GOLD = index('Currency', 'Gold')
-const ITEM_FIELDS = new Map(FIELDS.flatMap((f, i) => (ITEMS[`0x${f.offset.toString(16)}`] ? [[f.offset, i]] : [])))
 export const collected = (p: Pickup) => picked.value.has(p) || (!!save.value && taken(save.value, p))
 export const pickUp = (pickups: Pickup[]) =>
   act(() => {

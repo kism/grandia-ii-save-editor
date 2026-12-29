@@ -2333,10 +2333,10 @@
     "name": "Approached Crimson Tails (Ceceile Reef, 2)"
   },
   {
-    "offset": 4304,
+    "offset": 4303,
     "mask": 1,
     "kind": "boss",
-    "name": "Approached Valmar,s Tongue (New Valmar, Room of Chaos)"
+    "name": "Approached Valmar's Tongue (New Valmar, Room of Chaos)"
   },
   {
     "offset": 4304,
@@ -2357,7 +2357,7 @@
     "name": "Valmar's Eye (New Valmar, Room of Chaos)"
   },
   {
-    "offset": 4305,
+    "offset": 4304,
     "mask": 2,
     "kind": "boss",
     "name": "Valmar's Heart (New Valmar, Room of Chaos)"

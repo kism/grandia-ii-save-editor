@@ -2,7 +2,7 @@
 // limits, only what the game lets that character equip)
 import { signal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
-import { equip, gameRules, num } from '../editor'
+import { canOptimise, equip, gameRules, num, optimise } from '../editor'
 import { CHARACTERS, equipOptions, FIELDS, itemByRecord } from '../save'
 import { t } from '../strings'
 import { ItemIcon, onListScroll, Picker } from './picker'
@@ -87,6 +87,23 @@ export const EquipmentWindow = () => {
       onClose={() => {
         equipping.value = undefined
       }}
+      // Only while something could be better
+      footer={
+        <button
+          type="button"
+          title={t(
+            'The best weapon, armor, headgear and footwear in the items, by ATK and DEF, and an accessory if there is none',
+          )}
+          hidden={!now || !canOptimise(now.who)}
+          onClick={(e) => {
+            if (now) optimise(now.who)
+            // It hides itself, so focus goes to Close beside it
+            e.currentTarget.parentElement?.querySelector<HTMLElement>('.picker-close')?.focus()
+          }}
+        >
+          {t('Optimise')}
+        </button>
+      }
     >
       {() => now && <Choices {...now} />}
     </Picker>

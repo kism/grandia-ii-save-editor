@@ -178,6 +178,9 @@ const fr: Record<string, string> = {
   nothing: 'rien',
   Nothing: 'Rien',
   "{who}'s equipment": 'Équipement de {who}',
+  Optimise: 'Optimiser',
+  'The best weapon, armor, headgear and footwear in the items, by ATK and DEF, and an accessory if there is none':
+    "Les meilleurs arme, armure, casque et chaussures parmi les objets, selon ATK et DEF, et un accessoire s'il n'y en a pas",
   'Unknown ({value})': 'Inconnu ({value})',
   None: 'Aucun',
   "{name} (not the game's)": '{name} (pas celui du jeu)',
