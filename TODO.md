@@ -85,9 +85,9 @@ git's history of this file.
       0x11 at #154, 0x01 at #156, 0x04, a new value, at #170, 0x01 at #177, 0x14, another, at #179, 0x01 at
       #180, 0x11 at #197 and 0x01 at #199. What are they?
 - [ ] 0xFB9, 0xFCD, 0xFD7-0xFD8 and 0xFFE are set in Mirumu and cleared in Lumir Forest (#43, #45, #46), and 0xFC0
-      and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? #111 (load
-      #110, save at once) moved 0xFD8, so loading or time sets it, not play. 0xFDC joins them in Garlan (2,
-      then 1 with the story, 0 on leaving, #118-#123).
+      and 0xF3E change between Mirumu Village and its inn (#48-#56): room state, like the enemy bits? Loading
+      #110 and saving at once (see #112's note) moved 0xFD8, so loading or time sets it, not play. 0xFDC joins them
+      in Garlan (2, then 1 with the story, 0 on leaving, #118-#123).
 - [ ] 0x10EC-0x10EF looks like a float (0, 53.2, 7.06, 75.2 at #58-#63; 91.9, 26.2, 41.3 at #153-#155). Of what?
 - [ ] 0x10F1 is a party member's number, set by the game at each save: 1 Elena, 2 Millenia, 3 Roan, 4 Tio, 5 Mareg,
       6 King Roan (first at #174, the save he joined), always someone in the party (124 of 124 in #1-175). 0
