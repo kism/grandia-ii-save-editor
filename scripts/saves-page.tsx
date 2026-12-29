@@ -48,6 +48,7 @@ const IMPORTANT: Record<number, string> = {
   190: 'Before the Birthplace of the Gods',
   193: 'Before the Dual Fists',
   194: 'Before the Guardians',
+  202: 'Before New Valmar',
 }
 
 type Save = ReturnType<typeof saveInfo> & { name: string }
