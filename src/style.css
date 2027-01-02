@@ -31,7 +31,7 @@
   --teal: #44a9cb;
   /* The dark fill of buttons and of a number being typed */
   --navy: #202860;
-  /* A yellow for what's chosen, by eye: none of the screenshots has it (bitmapText.ts SELECTED too) */
+  /* A yellow for what's chosen, by eye: none of the screenshots has it */
   --gold: #f8d850;
   /* ponytail: the font is pixel squares on a 24px grid, so sizes stay at 24px to keep it crisp */
   font:
@@ -44,8 +44,7 @@
   --button-fill: var(--navy);
 }
 
-/* Selected text on black: the browser's pale highlight is lost against the stone and the see-through text, where
-   bitmapText.ts draws selected glyphs yellow and the digit sprites stay grey */
+/* Selected text on black: the browser's pale highlight is lost against the stone, and the digit sprites stay grey */
 ::selection {
   background: #000;
 }
@@ -82,8 +81,7 @@ textarea {
   font: inherit;
 }
 
-/* Nor the window's text shadow: the browser's own button style sets none, which only shows with "Pixel-perfect text"
-   off (the canvas draws --text-shadow itself) */
+/* Nor the window's text shadow: the browser's own button style sets none */
 button {
   text-shadow: inherit;
 }
@@ -139,9 +137,7 @@ fieldset {
   margin: 6px;
   /* Tight, as the game packs its menus */
   padding: 6px 12px;
-  /* A variable so bitmapText.ts can draw it too (see html.bitmap-text below) */
-  --text-shadow: 1px 1px #000;
-  text-shadow: var(--text-shadow);
+  text-shadow: 1px 1px #000;
   /* For .window-actions */
   position: relative;
 }
@@ -193,8 +189,7 @@ form:not([hidden]) {
   gap: 1em;
 }
 
-/* Download and Reset stay at the top of the screen. Opaque, and data-covers-text (index.html) so the bitmap text of
-   windows scrolling under it isn't drawn over it */
+/* Download and Reset stay at the top of the screen. Opaque, as windows scroll under it */
 .toolbar {
   grid-column: 1 / -1;
   position: sticky;
@@ -211,11 +206,6 @@ form:not([hidden]) {
   border-image: url("/ui/frame.png") 24 / 24px / 6px round;
   background: var(--window-fill);
   image-rendering: pixelated;
-}
-
-/* data-own-text, so it shows its own WOFF text and arrow under the bitmap text too */
-#unusual {
-  -webkit-text-fill-color: currentcolor;
 }
 
 #unusual summary {
@@ -328,7 +318,6 @@ fieldset input {
   background: #2e3268;
   color: var(--text);
   border: 2px solid #8890c0;
-  --text-shadow: none;
   text-shadow: none;
 }
 
@@ -459,7 +448,7 @@ input[data-stars] ~ .digits {
 }
 
 /* HP, MP and SP as the status screen draws them (ui/form.tsx): its art in place of the text, which stays for copying and
-   screen readers at size 0, so bitmapText.ts draws nothing for it */
+   screen readers at size 0 */
 .stat {
   height: 18px;
   font-size: 0;
@@ -482,8 +471,7 @@ input[data-stars] ~ .digits {
   background-image: url("/ui/stat-sp.png");
 }
 
-/* That slash: the digits' in place of the text, which stays for copying at size 0 (so bitmapText.ts draws nothing for
-   it) */
+/* That slash: the digits' in place of the text, which stays for copying at size 0 */
 .slash {
   display: inline-flex;
   font-size: 0;
@@ -526,7 +514,7 @@ legend[data-face] {
 }
 
 /* The game's drawn name (ui/form.tsx --name-row) instead of the text, which stays for screen readers and copying at
-   size 0 (so bitmapText.ts draws nothing for it). Multiplied with a colour, kept as a variable since the text's own
+   size 0. Multiplied with a colour, kept as a variable since the text's own
    colour no longer shows: white (the game's own look), or green once the window has changes */
 legend[style*="--name-row"] {
   font-size: 0;
@@ -590,8 +578,7 @@ form button,
 }
 
 /* Edits not yet downloaded: each letter (a span, ui/toolbar.tsx) cycles the rainbow at the grey text's lightness (oklch L
-   0.78), a step behind the one before it so the colours run left to right; brighter pointed at. Too slow to redraw the
-   whole bitmap text canvas each frame, so it is marked data-own-text and it shows its own WOFF text */
+   0.78), a step behind the one before it so the colours run left to right; brighter pointed at */
 @property --hue {
   syntax: "<number>";
   inherits: false;
@@ -602,11 +589,6 @@ form button,
   to {
     --hue: 360;
   }
-}
-
-form button.changed {
-  -webkit-text-fill-color: currentcolor;
-  text-shadow: var(--text-shadow);
 }
 
 form button.changed span {
@@ -796,8 +778,6 @@ fieldset label:hover:not(:has(.spin:hover > input:not([data-stars]), button:hove
   width: var(--step);
   padding: 0;
   color: var(--gold);
-  /* CSS content isn't a text node, so bitmapText.ts can't draw it: the WOFF shows instead */
-  -webkit-text-fill-color: currentcolor;
   background: none;
   border: 0;
   cursor: pointer;
@@ -920,24 +900,24 @@ main > p a,
   margin: 0 0 0 auto;
 }
 
-:is(#look-list, #look-options, #language-list) {
+:is(#look-list, #language-list) {
   display: grid;
   gap: 0.25em;
   margin-bottom: 0.5em;
 }
 
-:is(#look-list, #look-options) small {
+#look-list small {
   display: block;
   font: inherit;
   color: #b8c0e8;
 }
 
 /* A long note would otherwise squeeze the radio */
-:is(#look-list, #look-options, #language-list) input {
+:is(#look-list, #language-list) input {
   flex: none;
 }
 
-:is(#look-list, #look-options, #language-list) .option:has(:checked) {
+:is(#look-list, #language-list) .option:has(:checked) {
   color: var(--gold);
 }
 
@@ -957,29 +937,7 @@ main > p a,
   }
 }
 
-/* bitmapText.ts draws every glyph on #bitmap-text and adds .bitmap-text once its atlas loads; the real
-   text stays for selection, copy and the caret but is see-through (fill only, so color still tints the glyphs).
-   pixelated: when the browser scales the canvas anyway (pinch zoom), enlarge the pixels rather than blur them */
-#bitmap-text {
-  position: fixed;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  image-rendering: pixelated;
-  z-index: 2147483647;
-}
-
-html.bitmap-text body {
-  -webkit-text-fill-color: transparent;
-  caret-color: var(--gold);
-}
-
-html.bitmap-text * {
-  text-shadow: none;
-}
-
-/* Search locations and story, equipment (ui/): a game window, centred by the browser as a modal dialog. The
-   open modal sits above the bitmap text canvas, so it shows its own (WOFF) text and shadow */
+/* Search locations and story, equipment (ui/): a game window, centred by the browser as a modal dialog */
 .picker {
   /* Over the viewport as a modal is: .window's position: relative would put it at the top of the page instead, and
      opening it would scroll there */
@@ -990,20 +948,14 @@ html.bitmap-text * {
   background: var(--window-fill);
   width: min(44rem, 92vw);
   color: var(--text);
-  -webkit-text-fill-color: currentcolor;
 }
 
 .picker::backdrop {
   background: #000a;
 }
 
-dialog.picker * {
-  text-shadow: var(--text-shadow);
-}
-
-/* A title's tooltip (tooltip.ts): a small game window by what it describes. A popover, so like the pickers it sits
-   above the bitmap text canvas and shows its own text, over an opaque fill. The browser centres a popover; tooltip.ts
-   places it instead */
+/* A title's tooltip (tooltip.ts): a small game window by what it describes. A popover, so it sits over
+   the pickers, with an opaque fill. The browser centres a popover; tooltip.ts places it instead */
 #tooltip {
   position: fixed;
   inset: auto;
@@ -1012,8 +964,6 @@ dialog.picker * {
   margin: 0;
   background: var(--window-fill);
   color: var(--text);
-  -webkit-text-fill-color: currentcolor;
-  text-shadow: var(--text-shadow);
   pointer-events: none;
 }
 
@@ -1641,9 +1591,7 @@ html[data-keys] #slots-list .spin input:focus {
   margin-left: auto;
 }
 
-/* Its button and file name are shadow DOM, which bitmapText.ts can't draw, so they keep the WOFF text */
 #file {
-  -webkit-text-fill-color: currentcolor;
   display: block;
   /* A long file name clips instead of running out of the box on a phone */
   max-width: 100%;
@@ -1702,12 +1650,11 @@ html[data-keys] #slots-list .spin input:focus {
   background: var(--selection-bar);
 }
 
-/* The toolbar's Jump to (ui/toolbar.tsx), for narrow screens. A select's shown value is one the canvas can't draw */
+/* The toolbar's Jump to (ui/toolbar.tsx), for narrow screens */
 #jump {
   display: none;
   font: inherit;
   color: var(--text);
-  -webkit-text-fill-color: currentcolor;
   background: var(--navy);
   border: 2px solid #8890c0;
 }
@@ -1746,12 +1693,11 @@ html[data-keys] #slots-list .spin input:focus {
     flex: none;
   }
 
-  /* No alternative text: the title is already read out. CSS content, so the WOFF shows, as in .spin-step */
+  /* No alternative text: the title is already read out */
   .options [data-note]::after {
     content: attr(data-note) / "";
     display: block;
     color: #b8c0e8;
-    -webkit-text-fill-color: currentcolor;
   }
 }
 

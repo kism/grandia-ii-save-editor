@@ -1,7 +1,6 @@
 // The page's language and look: loads and applies both as it is imported, before main.tsx's own code runs. A module that
 // calls t() as it loads must import this one first, or it gets English
 import { signal } from '@preact/signals'
-import { start as startBitmapText, stop as stopBitmapText } from './bitmapText'
 import boringCss from './boring.css?inline'
 import { loadLanguage, t, translatePage } from './strings'
 
@@ -12,8 +11,8 @@ translatePage()
 
 // The looks, from the game's own to the plainest (style.css html[data-look]), for the Look menu (ui/menus.tsx). The window
 // background drifts and the pickers' scroll arrows bob in all but reduce-motion (and not if the system asks for less
-// motion); boring swaps the game theme and bitmapText.ts's font for the pre-theme boring.css, kept in ?css=boring.
-// Remembered; ?css=boring starts it boring
+// motion); boring swaps the game theme for the pre-theme boring.css, kept in ?css=boring. Remembered; ?css=boring starts
+// it boring
 export const LOOKS = [
   { id: 'faithful', name: () => t('Faithful'), note: () => t('Buttons are bare words, as the game draws them') },
   { id: 'borders', name: () => t('Buttons with borders'), note: () => t('Filled and outlined in yellow') },
@@ -21,27 +20,14 @@ export const LOOKS = [
   { id: 'boring', name: () => t('Boring CSS'), note: () => t('A plain page in the system font') },
 ]
 export const look = signal('')
-export const boring = signal(false)
-// "Pixel-perfect text": bitmapText.ts's canvas, with the game theme only. Remembered; off by default
-export const pixelText = signal(localStorage.getItem('pixel-text') === '1')
 
 const boringStyle = document.createElement('style')
 boringStyle.textContent = boringCss
-const applyPixelText = () => {
-  if (pixelText.value && !boring.value) startBitmapText()
-  else stopBitmapText()
-}
-export const setPixelText = (on: boolean) => {
-  pixelText.value = on
-  localStorage.setItem('pixel-text', on ? '1' : '0')
-  applyPixelText()
-}
 
 const applyLook = (id: string) => {
   look.value = id
   document.documentElement.dataset.look = id
   const on = id === 'boring'
-  boring.value = on
   const url = new URL(location.href)
   if (on) url.searchParams.set('css', 'boring')
   else url.searchParams.delete('css')
@@ -53,7 +39,6 @@ const applyLook = (id: string) => {
     if (el.sheet) el.sheet.disabled = on
   if (on) document.head.append(boringStyle)
   else boringStyle.remove()
-  applyPixelText()
 }
 export const setLook = (id: string) => {
   localStorage.setItem('look', id)

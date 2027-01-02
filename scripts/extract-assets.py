@@ -204,7 +204,6 @@ def frame(top: Image.Image, left: Image.Image, bottom: Image.Image, right: Image
 
 Rows = list[list[int]]
 SIZE = 24  # the game font's cell, and its pixel size
-ATLAS_WIDTH = 1024  # an atlas wraps into rows: one strip of Japanese would pass browsers' 32767px canvas limit
 
 
 def glyph_rows(glyphs: bytes, i: int) -> Rows:
@@ -249,10 +248,8 @@ def japanese_glyphs(pc: Path) -> dict[str, Rows]:
     return bits
 
 
-def font(bits: dict[str, Rows], base: int, out: Path, woff: str, atlas_name: str, fixed: bool = False) -> None:
-    """Writes the glyphs as a WOFF (woff) and, for src/bitmapText.ts, an atlas (atlas_name.png/.json): white glyphs in
-    rows up to ATLAS_WIDTH wide plus {ascent, descent, glyphs: {code: [x, y, width, height, left, ascent, advance]}} in
-    font pixels, laid out exactly like the WOFF so the overlay lands on the browser's layout of it. Proportional glyphs
+def font(bits: dict[str, Rows], base: int, path: Path, fixed: bool = False) -> dict[int, int]:
+    """Writes the glyphs as a WOFF and returns each one's advance in font pixels, by its code. Proportional glyphs
     are trimmed to their ink plus 1px each side; fixed ones (Japanese) keep their full cell, as the game spaces them.
     base is the baseline row, the same for every font so they share line metrics. The no-break space and curly
     apostrophes reuse the space and ' glyphs.
@@ -263,8 +260,7 @@ def font(bits: dict[str, Rows], base: int, out: Path, woff: str, atlas_name: str
             bits.setdefault(alias, bits[ch])
     px = 100
     order, cmap, outlines, metrics = ['.notdef'], {}, {}, {}
-    strip, atlas = Image.new('RGBA', (ATLAS_WIDTH, -(-len(bits) * (size + 1) // ATLAS_WIDTH + 1) * (size + 1))), {}
-    ax = ay = 0
+    advances = {}
     for ch, rows in bits.items():
         name = f'u{ord(ch):04X}'
         ink = [x for row in rows for x in range(size) if row[x]]
@@ -289,22 +285,9 @@ def font(bits: dict[str, Rows], base: int, out: Path, woff: str, atlas_name: str
         cmap[ord(ch)] = name
         outlines[name] = pen.glyph()
         advance = size if fixed else max(ink) - dx + 2 if ink else size // 3
-        # The left side bearing must be where the ink starts (1px when trimmed): FreeType places outlines by it, so a
-        # wrong one shifts the WOFF's glyphs off the atlas's, which shows as a twitch while scrolling swaps them
+        # The left side bearing must be where the ink starts (1px when trimmed): FreeType places outlines by it
         metrics[name] = (advance * px, (min(ink) - dx) * px if ink else 0)
-        ys = [y for y, row in enumerate(rows) if any(row)]
-        if ink:
-            x0, x1, y0, y1 = min(ink), max(ink) + 1, ys[0], ys[-1] + 1
-            if ax + x1 - x0 > ATLAS_WIDTH:
-                ax, ay = 0, ay + size + 1
-            for y in range(y0, y1):
-                for x in range(x0, x1):
-                    if rows[y][x]:
-                        strip.putpixel((ax + x - x0, ay + y - y0), (255, 255, 255, 255))
-            atlas[ord(ch)] = [ax, ay, x1 - x0, y1 - y0, x0 - dx, base - y0, advance]
-            ax += x1 - x0 + 1
-        else:
-            atlas[ord(ch)] = [0, 0, 0, 0, 0, 0, advance]
+        advances[ord(ch)] = advance
     outlines['.notdef'], metrics['.notdef'] = TTGlyphPen(None).glyph(), (size // 2 * px, 0)
     fb = FontBuilder(size * px, isTTF=True)
     fb.setupGlyphOrder(order)
@@ -321,10 +304,8 @@ def font(bits: dict[str, Rows], base: int, out: Path, woff: str, atlas_name: str
     )
     fb.setupPost()
     fb.font.flavor = 'woff2'
-    fb.save(str(out / woff))
-    strip.crop((0, 0, ATLAS_WIDTH if ay else ax, ay + size)).save(out / f'{atlas_name}.png')
-    meta = {'ascent': base, 'descent': size - base, 'glyphs': {str(k): v for k, v in atlas.items()}}
-    (out / f'{atlas_name}.json').write_text(json.dumps(meta, separators=(',', ':')))
+    fb.save(str(path))
+    return advances
 
 
 def save_icon(entry: bytes) -> Image.Image:
@@ -679,8 +660,11 @@ def assets(disc: Disc, out: Path, pc: Path | None = None) -> None:
     base = max(y for y, row in enumerate(latin['H']) if any(row)) + 1
     if pc:
         latin |= accented_glyphs(pc)
-        font(japanese_glyphs(pc), base, out, 'grandia-ja.woff2', 'Grandia24-ja', fixed=True)
-    font(latin, base, out, 'grandia.woff2', 'Grandia24')
+    advances = {'latin': font(latin, base, out / 'grandia.woff2')}
+    if pc:
+        advances['japanese'] = font(japanese_glyphs(pc), base, out / 'grandia-ja.woff2', fixed=True)
+        # What the font has and how wide, for the tests (strings.test.ts, labels.test.ts)
+        (out.parent.parent / 'tests' / 'glyphs.json').write_text(json.dumps(advances) + '\n')
     # Ryudo's save icon: native 32px for browser tabs, 512px with hard pixel edges for the web app manifest
     ryudo = save_icon(afs(disc.file('/WINDOW/SAVEICON.AFS'))[0])
     ryudo.save(out.parent / 'favicon.png')

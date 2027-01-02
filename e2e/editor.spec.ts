@@ -339,7 +339,7 @@ test("the Language menu: the game's own names in French and Japanese, remembered
   // Item, area and room names from the PC version's French text
   await expect(page.getByLabel('Élixir miracul.')).toBeVisible()
   await expect(page.locator('#location')).toHaveText('AUBERGE DE CARBO, VILLAGE DE CARBO')
-  // Accented letters are the game font's, drawn on the canvas like the rest
+  // Accented letters are the game font's, like the rest
   expect(await page.evaluate(() => document.fonts.check('24px Grandia', 'Élixir'))).toBe(true)
 
   // Picking a language reloads in it and remembers it over the browser's
@@ -579,19 +579,6 @@ test('opens a .dci and downloads it as a .dci', async ({ page }) => {
   expect(out.subarray(32).swap32().readUInt32LE(0x2c0)).toBe(5000)
 })
 
-test('bitmap text is off by default; ticked, text is drawn on a canvas over see-through real text', async ({
-  page,
-}) => {
-  await page.goto('/')
-  await expect(page.locator('html')).not.toHaveClass(/bitmap-text/)
-  await page.evaluate(() => localStorage.setItem('pixel-text', '1'))
-  await page.reload()
-  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
-  await expect(page.locator('canvas#bitmap-text')).toBeAttached()
-  // The real heading text is still there for selection and screen readers, just not painted
-  await expect(page.locator('h1')).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
-})
-
 test('numbers show in the game\'s digit sprites, item counts as "x99", each cut cleanly from its 12px cell', async ({
   page,
 }) => {
@@ -657,24 +644,19 @@ test("a row pointed at by its name gets the game's selection bar, but not while 
 })
 
 test('Boring CSS in the Look menu swaps to the boring stylesheet and back, kept in the URL', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('pixel-text', '1'))
   await page.goto('/')
   const h1 = page.locator('h1')
   await expect(h1).toHaveCSS('font-family', /Grandia/)
   await pickLook(page, 'Boring CSS')
   await expect(h1).not.toHaveCSS('font-family', /Grandia/)
-  await expect(page.locator('html')).not.toHaveClass(/bitmap-text/)
-  await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
   await expect(page).toHaveURL(/[?&]css=boring/)
   await pickLook(page, 'Buttons with borders')
   await expect(h1).toHaveCSS('font-family', /Grandia/)
-  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
   await expect(page).not.toHaveURL(/css=/)
   // The URL starts it boring too
   await page.goto('/?css=boring')
   await expect(page.locator('html')).toHaveAttribute('data-look', 'boring')
   await expect(h1).not.toHaveCSS('font-family', /Grandia/)
-  await expect(page.locator('canvas#bitmap-text')).not.toBeAttached()
 })
 
 test("each character's Equipment picker offers what they can equip and sets the slot", async ({ page }) => {
@@ -1367,10 +1349,6 @@ test('notes signs of an edited save, sparing spoilers, and still downloads it', 
   await openSave(page, save, 'EDITED.VMS')
   await expect(note.locator('summary')).toHaveText(/^This save looks edited \(\d+\)$/)
   await expect(note.locator('ul')).toBeHidden()
-  // Its own text shows with the bitmap text on, whose canvas would draw the closed list
-  await page.evaluate(() => document.querySelector<HTMLInputElement>('#pixel-text:not(:checked)')?.click())
-  await expect(page.locator('html')).toHaveClass(/bitmap-text/)
-  await expect(note.locator('summary')).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
   await note.locator('summary').click()
   await expect(note.locator('ul')).toContainText("Ryudo: Level and EXP don't match")
   await expect(note.locator('ul')).not.toContainText('Tio')

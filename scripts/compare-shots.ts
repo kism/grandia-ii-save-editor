@@ -23,8 +23,6 @@ import { vmsFiles } from './saves-dir.ts'
 const BASE = process.env.BASE ?? 'http://localhost:5173'
 const ZOOM = Number(process.env.ZOOM ?? 2)
 const OUT = 'compare'
-// PIXEL_TEXT=0: with the Look menu's "Pixel-perfect text" off (the WOFF text), into <name>-woff.png
-const WOFF = process.env.PIXEL_TEXT === '0'
 // Kept groups smaller than this are scene pixels that happened to match in every frame. Measured on the reference sets:
 // specks are mostly 1-3 pixels, the smallest real parts (a full stop, an apostrophe, bits of the window's edge that
 // repeat in both columns of the item list) 4 or more
@@ -242,19 +240,18 @@ if (import.meta.main) {
   try {
     // One CSS pixel a screen pixel, as the game's 640x480 frames are
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
-    await context.addInitScript((on) => localStorage.setItem('pixel-text', on), WOFF ? '0' : '1')
     for (const name of names.length ? names : Object.keys(SHOTS)) {
       const page = await context.newPage()
       await page.goto(BASE)
       const target = await SHOTS[name].open(page)
       // Mid-screen, clear of the sticky toolbar
       await target.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-      // Nothing hovered, every font in, and the bitmap text redrawn after the scroll
+      // Nothing hovered, every font in
       await page.mouse.move(0, 0)
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(300)
       const png = await compose(page, SHOTS[name], await overBlackAndWhite(page, target))
-      const file = `${OUT}/${name}${WOFF ? '-woff' : ''}.png`
+      const file = `${OUT}/${name}.png`
       writeFileSync(file, png)
       console.log(file)
       await page.close()

@@ -1,7 +1,7 @@
 // The bar's Info, Language and Look windows, and the warning that comes with "Allow dangerous edits"
 import { signal } from '@preact/signals'
 import { version } from '../../package.json'
-import { boring, LOOKS, look, pixelText, setLook, setPixelText } from '../look'
+import { LOOKS, look, setLook } from '../look'
 import { LANGUAGES, language, t } from '../strings'
 import { Picker } from './picker'
 
@@ -28,7 +28,7 @@ const InfoWindow = () => (
   >
     <p>
       {t(
-        'Made with Claude Opus 5.5 and 5.6, tested with my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.',
+        'Made with Claude Opus 5.5 and 5.6, tested with a complete Anniversary Edition playthrough, I kept a copy of every revision of my save.',
       )}
     </p>
     {language !== 'en' && (
@@ -89,22 +89,6 @@ const LookWindow = () => (
           </span>
         </label>
       ))}
-    </div>
-    {/* Apart from the looks: bitmapText.ts's canvas, with the game theme only */}
-    <div id="look-options">
-      <label class="option">
-        <input
-          type="checkbox"
-          id="pixel-text"
-          checked={pixelText.value}
-          disabled={boring.value}
-          onChange={(e) => setPixelText(e.currentTarget.checked)}
-        />{' '}
-        <span>
-          <span>{t('Pixel-perfect text')}</span>
-          <small>{t("The game's font drawn on a canvas; slow on phones")}</small>
-        </span>
-      </label>
     </div>
   </Picker>
 )

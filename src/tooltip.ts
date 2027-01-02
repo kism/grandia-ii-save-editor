@@ -1,6 +1,5 @@
 // Tooltips as game windows: any element's title shows in #tooltip (index.html) instead of the browser's own box, on
-// mouse hover and on keyboard focus. #tooltip is a popover, so like the modal dialogs it sits above the bitmap text
-// canvas and over an open picker. While it shows, the title moves off the element (or the browser would show its
+// mouse hover and on keyboard focus. #tooltip is a popover, so it sits over an open picker. While it shows, the title moves off the element (or the browser would show its
 // own too) and aria-describedby points at the window instead; it goes back when the tooltip hides, so screen readers
 // and touch keep the plain title the rest of the time.
 // ponytail: no tooltips on touch screens (no hover); a tap-to-show would need its own dismiss rules

@@ -7,7 +7,7 @@ import { Digit } from './digit'
 
 // Whole numbers as the game's menus draw them, right-aligned in its tall grey digits, item counts led by its x and
 // right-aligned in two digits ("x 5", "x14"). Sprites in the page over the input's see-through text, so they scroll with
-// it rather than being drawn on bitmapText.ts's canvas.
+// it.
 // A move, magic or skill level (stars) shows as the magic and skill menus do: a star a level, the fifth with "MAX"
 // (/ui/star.png, star-max.png), and 0 as a white -. Past 5 (Game rules off), digits again
 const Digits = ({ value, item, stars }: { value: string; item: boolean; stars: boolean }) => {

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
-import font from '../public/ui/Grandia24.json' with { type: 'json' }
 import { matrix, overview, project } from '../src/camera'
 import { type Box, crosses, type Name, nearest, overlaps, placeNames, spotsFor, through } from '../src/labels'
 import models from '../src/room-models.json' with { type: 'json' }
 import { itemByRecord, roomName } from '../src/save'
+import glyphs from './glyphs.json' with { type: 'json' }
 
 type Room = {
   view: number[]
@@ -12,7 +12,7 @@ type Room = {
   save?: number[]
 }
 const width = (text: string) =>
-  [...text].reduce((w, c) => w + ((font.glyphs as Record<string, number[]>)[c.codePointAt(0) ?? 0]?.[6] ?? 24), 8)
+  [...text].reduce((w, c) => w + ((glyphs.latin as Record<string, number>)[c.codePointAt(0) ?? 0] ?? 24), 8)
 // As the browser wraps it, at the spaces
 const wrap = (line: string, most: number) => {
   const out = ['']

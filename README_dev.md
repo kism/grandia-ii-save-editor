@@ -32,8 +32,8 @@ pnpm e2e                     # playwright, against pnpm preview (build first)
 the PC version's install folder as a second argument to also write, from its map scripts, the room names
 (`src/room-names.json`), save points (`src/save-points.json`), entrances (`src/entrances.json`) and story points
 (`src/story.json`); only `data/afs/map` is needed from it. That art belongs to the game's publishers.
-It also rewrites `public/ui/Grandia24.json` unformatted and `grandia.woff2` with a new timestamp: run `pnpm format`,
-and keep those two from git if the font didn't change.
+It also rewrites JSON unformatted and `grandia.woff2` with a new timestamp: run `pnpm format`, and keep the font from
+git if it didn't change.
 Add `--all OUT_DIR` to dump every `/WINDOW` texture as PNG when picking new ones.
 
 `uv run scripts/extract-models.py "<PC install>"` (about two minutes) makes

@@ -22,16 +22,16 @@ const ja: Record<string, string> = {
   'More info': 'くわしく',
   'Search saves': 'セーブデータを検索',
   'After: {event}': '後：{event}',
-  'Made with Claude Opus 5.5 and 5.6, tested with my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
-    'Claude Opus 5.5と5.6で作りました。今プレイしているアニバーサリーエディションのセーブでテストしています。セーブするたびにそのコピーを取っています。',
+  'Made with Claude Opus 5.5 and 5.6, tested with a complete Anniversary Edition playthrough, I kept a copy of every revision of my save.':
+    'Claude Opus 5.5と5.6で作りました。アニバーサリーエディションを最初から最後までプレイしたセーブでテストしました。セーブするたびにそのコピーを取りました。',
   'My Steam guide': '自分のSteamガイド',
   "Cofeiini's Steam guide": 'CofeiiniさんのSteamガイド',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
     'アイテム・魔法・スキルの名前と説明、部屋とエリアの名前は、PC版のゲームの文章そのままです。それ以外はClaudeが訳したもので、まだネイティブのチェックを受けていません。ストーリーの出来事は英語のままです。',
   'Drop a save file here (<code>.VMS</code>, <code>.dci</code> or a VMU image like <code>vmu_save_A1.bin</code>) or click to choose one':
     'ここにセーブファイル（<code>.VMS</code>、<code>.dci</code>、または <code>vmu_save_A1.bin</code> のようなVMUイメージ）をドロップ、またはクリックして選択',
-  "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>). The file never leaves your browser: it's edited here and Download hands back the edited copy.":
-    'PC：ゲームの <code>data/saves</code> フォルダの <code>GRANDIA2_000.VMS</code> 以降。ドリームキャスト：<code>.VMS</code> か <code>.dci</code>、またはVMUイメージ全体（Flycastの <code>vmu_save_A1.bin</code>）。ファイルはブラウザの外に出ません。ここで変更し、ダウンロードで変更したコピーを返します。',
+  "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>).":
+    'PC：ゲームの <code>data/saves</code> フォルダの <code>GRANDIA2_000.VMS</code> 以降。ドリームキャスト：<code>.VMS</code> か <code>.dci</code>、またはVMUイメージ全体（Flycastの <code>vmu_save_A1.bin</code>）。',
   'Saves in the SAVES folder': 'SAVESフォルダのセーブ',
   'Show everything': '全てを表示',
   "Show every item, not just the useful ones, and characters who aren't in the party":
@@ -82,8 +82,6 @@ const ja: Record<string, string> = {
   'Reduce motion': '動きを減らす',
   'Outlined, and the background holds still': '枠つき、背景は動かない',
   'Boring CSS': 'シンプルなCSS',
-  'Pixel-perfect text': 'ドットのもじ',
-  "The game's font drawn on a canvas; slow on phones": 'ゲームのフォントでえがく。スマホではおそい',
   'A plain page in the system font': 'システムのフォントで普通のページ',
 
   // Windows and fields

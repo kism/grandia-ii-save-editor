@@ -38,14 +38,14 @@ Regenerating the data ripped from the game (by hand, not in CI; needs uv and the
 
 ```bash
 uv run scripts/extract-assets.py "dump/Grandia II (USA)" "dump/Grandia II Anniversary Edition"
-git checkout public/ui/Grandia24*.json public/ui/grandia*.woff2   # rewritten every run; keep unless the font changed
+git checkout public/ui/grandia*.woff2   # rewritten every run; keep unless the font changed
 pnpm format
 ```
 
 The first argument is the Dreamcast disc (`public/ui/`, the battle meter's heads in `party-icons.png`, favicons, `src/items.json`, `maps.json`, `magic.json`,
 `skills.json`, `abilities.json`, `level-gains.json`). The second, the PC install, adds what comes from its uncompressed map scripts
 (`room-names.json`, `save-points.json`, `entrances.json`, `story.json`), the font's French, German and Japanese
-glyphs (`Grandia24-ja.*`, `grandia-ja.woff2`), and from its `content/data/text/<lang>/strings.txt` the game's text in
+glyphs (`grandia-ja.woff2`; what each font has and how wide goes in `tests/glyphs.json`), and from its `content/data/text/<lang>/strings.txt` the game's text in
 each language (`src/i18n/<lang>.json`: item, magic and skill names and descriptions, rooms and areas, keyed by the
 English; the game keys most lines by FNV-1a of the English). `--all OUT_DIR` dumps every `/WINDOW` texture when
 hunting for new art.
@@ -280,7 +280,7 @@ Sources for offsets: Retro-Game-Save-Documentation (`dreamcast/grandia-ii`) and 
 exp is 0x4CC (not 0x3CC), and each character's equipped skill books start at +0x4D (a byte later than it says). Open
 questions about the data, and things to try in game, are in TODO.md.
 
-### Look: `src/style.css`, `src/bitmapText.ts`, `src/boring.css`
+### Look: `src/style.css`, `src/boring.css`
 
 - `reference/` holds Flycast screenshots of the game's menus and its six world maps (640x480 core frames, LFS). `scripts/compare-shots.ts`
   puts a crop of one beside the editor's counterpart at the same scale, each lifted off its background by the two-shot
@@ -292,27 +292,13 @@ questions about the data, and things to try in game, are in TODO.md.
   the window fills, the selection bar): use those rather than a new hex.
 - The theme is built from the game's own art in `public/ui/` (window frame, stone fill, portraits via
   `legend[data-face]`, icons). The font is 24px pixel squares: keep text sizes at multiples of 24px.
-- `bitmapText.ts` draws every glyph onto a full-viewport canvas over see-through WOFF text, so the pixel font stays
-  crisp at fractional device-pixel ratios. The canvas is fixed and redrawn on the main thread, so it would trail
-  scrolling: while the page scrolls it hides and the WOFF text shows (`onScroll`). Consequences when touching markup
-  or CSS:
-  - text shadow comes from `--text-shadow` (the real `text-shadow` is off);
-  - it can't draw shadow DOM, a `<select>`'s shown value or CSS `content`, so `#file` and the number inputs' `-`/`+`
-    (`.spin-step`, CSS content so labels stay just the name) keep the WOFF text (`-webkit-text-fill-color: currentcolor`);
-  - modal dialogs sit above the canvas and show their own text, so it skips them;
-  - so does anything marked `data-own-text` (Download while edits are pending: its rainbow is a CSS animation,
-    and redrawing the canvas each frame is too slow);
-  - a list that scrolls inside the page must carry `data-clips-text` (the SAVES list does), or the canvas draws its
-    hidden rows outside it;
-  - an opaque element that overlaps other content must carry `data-covers-text` (the sticky toolbar does), or the
-    canvas draws the text underneath over it.
-  - whole numbers aren't font text at all: `Digits` (`ui/number.tsx`) puts the game's tall grey digits
-    (`public/ui/digits.png`, cells in `ui/digit.tsx` `CELLS` order) over each spin input's see-through text, item counts as
-    "x99", and move, magic and skill levels (`data-stars`) as the game's stars (`star.png`, the fifth `star-max.png`;
-    0 a white -). `bitmapText.ts` skips `[data-digits]` inputs.
-  - tooltips (`tooltip.ts`): any `title` shows in `#tooltip`, a game window that is a popover (top layer, so over
-    the canvas and over pickers, with its own text like a dialog). Keep using `title`: while the tooltip shows, the
-    title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.
+- Whole numbers aren't font text at all: `Digits` (`ui/number.tsx`) puts the game's tall grey digits
+  (`public/ui/digits.png`, cells in `ui/digit.tsx` `CELLS` order) over each spin input's see-through text, item counts as
+  "x99", and move, magic and skill levels (`data-stars`) as the game's stars (`star.png`, the fifth `star-max.png`;
+  0 a white -).
+- Tooltips (`tooltip.ts`): any `title` shows in `#tooltip`, a game window that is a popover (top layer, so over
+  pickers). Keep using `title`: while the tooltip shows, the
+  title moves off the element (else the browser shows its own) and `aria-describedby` points at it instead.
 - The Look menu (top-right button, a picker of radio rows; `html[data-look]`, remembered) runs from the game's look
   to the plainest: `faithful` (buttons are bare words, as the game draws them; the default), `borders` (fill and a 3px
   yellow border), `reduce-motion` (borders, nothing moving) and `boring`. Action buttons share one rule over
@@ -320,12 +306,11 @@ questions about the data, and things to try in game, are in TODO.md.
   game's green-to-blue selection bar on hover and keyboard focus: always `background: var(--selection-bar)`, never the
   gradient itself (it is `border-box`; without that it repeats into a see-through border as strips top and bottom). The background (`body::before`, a layer of its own so its drift repaints nothing) and the pickers' bobbing
   arrows run in all but `reduce-motion`, and not under `prefers-reduced-motion`.
-- Under the looks, "Pixel-perfect text" (`#pixel-text`, remembered; off by default) turns `bitmapText.ts` on or off; the WOFF text shows without it.
 - Phones and touch screens are the last blocks of `style.css` (and `boring.css`), so the PC layout stays as it is:
   `(max-width: 600px)`, which `files.ts` `narrow` must match, has the slim margins, the short Download, Jump to (`#jump`,
   a `<select>` of the windows showing) and rows that wrap; `(pointer: coarse)` has the finger-sized - and + (`--step`)
   and the options' tooltips as notes. Loading a save there scrolls to `#status`.
-- `boring` (also `?css=boring`) disables the theme sheets, adds `boring.css` and stops the bitmap text; an inline script in `index.html` keeps a boring load hidden until then, so the theme never flashes. Any new layout
+- `boring` (also `?css=boring`) disables the theme sheets and adds `boring.css`; an inline script in `index.html` keeps a boring load hidden until then, so the theme never flashes. Any new layout
   needs a rule in both sheets.
 
 ### Tests
@@ -352,10 +337,10 @@ must open or be refused with a plain `Error` (any other kind counts as a crash),
   inline markup included, keyed by the English with spacing collapsed); titles, placeholders and aria-labels are
   translated wherever they are. Wrap new strings the same way, and add them to `src/i18n/ui-{fr,de,ja}.ts` (hand
   written, unreviewed): `tests/strings.test.ts` finds every `t('literal')`, `data-t` and `FIELDS` name and fails on a
-  missing one, or a placeholder or character (the canvas silently skips glyphs the game font lacks: Japanese has only
+  missing one, or a placeholder or character (glyphs the game font lacks show in the system font: Japanese has only
   the game's ~1700 kanji) a translation gets wrong. Names the game has (items, magic, skills, rooms, areas) go through
   `t()` too, from `src/i18n/<lang>.json`; numbered field names share a key (`{name} {n} Level`). The language is
   `?lang=`, else the Language menu's choice, else the browser's; changing it reloads the page. A Japanese page loads
-  a second atlas and WOFF (`unicode-range`) and shows character names as text, not the drawn English ones.
+  a second WOFF (`unicode-range`) and shows character names as text, not the drawn English ones.
 - Custom domains live only in `cloudflare.config.ts` `worker.domains` (deploys replace any added in the dashboard).
   Deploying and testing saves in Flycast/RetroArch are in README_dev.md.

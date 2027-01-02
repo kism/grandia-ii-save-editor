@@ -41,7 +41,7 @@ export const LocalSaves = () => {
   return (
     <nav id="local-saves" class="window" aria-labelledby="local-saves-name">
       <h2 id="local-saves-name">{t('Saves in the SAVES folder')}</h2>
-      <div id="local-saves-list" data-clips-text ref={list} onScroll={onListScroll}>
+      <div id="local-saves-list" ref={list} onScroll={onListScroll}>
         {names.value.map((name) => (
           <button key={name} type="button" onClick={async () => open(await fetchSave(name), { local: true })}>
             {name}

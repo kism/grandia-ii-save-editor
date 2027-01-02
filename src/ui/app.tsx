@@ -6,8 +6,7 @@ import { t } from '../strings'
 import { Form } from './form'
 import { LocalSaves } from './local-saves'
 
-// Signs that the save as loaded was edited (unusual.ts). Only a note, closed again for each save. Its own text, as the
-// canvas would draw the list while it's closed (bitmapText.ts)
+// Signs that the save as loaded was edited (unusual.ts). Only a note, closed again for each save
 const Unusual = () => {
   const details = useRef<HTMLDetailsElement>(null)
   const view = save.value
@@ -16,7 +15,7 @@ const Unusual = () => {
   }, [view])
   const signs = unusualSigns.value
   return (
-    <details id="unusual" data-own-text ref={details} hidden={!signs.length}>
+    <details id="unusual" ref={details} hidden={!signs.length}>
       <summary>{t('This save looks edited ({n})', { n: signs.length })}</summary>
       <p>{t("Normal play is very unlikely to give what's listed here. The save opens and downloads as usual.")}</p>
       <ul id="unusual-list">

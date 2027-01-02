@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { FIELDS } from '../src/save'
 import { LANGUAGES, t } from '../src/strings'
+import glyphs from './glyphs.json' with { type: 'json' }
 
 test('t falls back to the English and fills placeholders, leaving unknown ones as written', () => {
   expect(t('Reset all')).toBe('Reset all')
@@ -38,11 +39,9 @@ function keys(): Set<string> {
 }
 
 const placeholders = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort()
-// The characters the game font draws (public/ui, scripts/extract-assets.py): bitmapText.ts silently skips the rest
-const glyphs = (atlas: string) =>
-  Object.keys(JSON.parse(readFileSync(`public/ui/${atlas}.json`, 'utf8')).glyphs).map(Number)
-const LATIN = new Set(glyphs('Grandia24'))
-const JAPANESE = new Set([...LATIN, ...glyphs('Grandia24-ja')])
+// The characters the game font has (scripts/extract-assets.py): any other shows in the system font
+const LATIN = new Set(Object.keys(glyphs.latin).map(Number))
+const JAPANESE = new Set([...LATIN, ...Object.keys(glyphs.japanese).map(Number)])
 
 for (const lang of Object.keys(LANGUAGES).filter((l) => l !== 'en'))
   test(`${lang} translates every key, with the same placeholders`, async () => {

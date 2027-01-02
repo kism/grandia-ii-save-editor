@@ -21,16 +21,16 @@ const de: Record<string, string> = {
   'More info': 'Mehr Infos',
   'Search saves': 'Spielstände suchen',
   'After: {event}': 'Nach: {event}',
-  'Made with Claude Opus 5.5 and 5.6, tested with my current Anniversary Edition playthrough, where I keep a copy of every revision of my save.':
-    'Gemacht mit Claude Opus 5.5 und 5.6, getestet mit meinem aktuellen Durchgang der Anniversary Edition, bei dem ich eine Kopie jeder Version meines Spielstands behalte.',
+  'Made with Claude Opus 5.5 and 5.6, tested with a complete Anniversary Edition playthrough, I kept a copy of every revision of my save.':
+    'Gemacht mit Claude Opus 5.5 und 5.6, getestet mit einem vollständigen Durchgang der Anniversary Edition, bei dem ich eine Kopie jeder Version meines Spielstands behalten habe.',
   'My Steam guide': 'Mein Steam-Guide',
   "Cofeiini's Steam guide": 'Cofeiinis Steam-Guide',
   "Item, magic and skill names and descriptions, and room and area names, are the game's own text from the PC version. Everything else was translated by Claude and not yet checked by a native speaker. Story events stay in English.":
     'Namen und Beschreibungen von Gegenständen, Magie und Fertigkeiten sowie die Namen von Räumen und Gebieten sind der Text des Spiels aus der PC-Version. Alles andere hat Claude übersetzt, noch ohne Prüfung durch Muttersprachler. Die Ereignisse der Geschichte bleiben auf Englisch.',
   'Drop a save file here (<code>.VMS</code>, <code>.dci</code> or a VMU image like <code>vmu_save_A1.bin</code>) or click to choose one':
     'Spielstand hier ablegen (<code>.VMS</code>, <code>.dci</code> oder ein VMU-Abbild wie <code>vmu_save_A1.bin</code>) oder klicken, um einen zu wählen',
-  "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>). The file never leaves your browser: it's edited here and Download hands back the edited copy.":
-    'PC: <code>GRANDIA2_000.VMS</code> und folgende, im Ordner <code>data/saves</code> des Spiels. Dreamcast: eine <code>.VMS</code> oder <code>.dci</code>, oder ein ganzes VMU-Abbild (<code>vmu_save_A1.bin</code> von Flycast). Die Datei verlässt nie deinen Browser: Sie wird hier bearbeitet, und Herunterladen gibt dir die bearbeitete Kopie.',
+  "PC: <code>GRANDIA2_000.VMS</code> and on, in the game's <code>data/saves</code> folder. Dreamcast: a <code>.VMS</code> or <code>.dci</code>, or a whole VMU image (Flycast's <code>vmu_save_A1.bin</code>).":
+    'PC: <code>GRANDIA2_000.VMS</code> und folgende, im Ordner <code>data/saves</code> des Spiels. Dreamcast: eine <code>.VMS</code> oder <code>.dci</code>, oder ein ganzes VMU-Abbild (<code>vmu_save_A1.bin</code> von Flycast).',
   'Saves in the SAVES folder': 'Spielstände im SAVES-Ordner',
   'Show everything': 'Alles anzeigen',
   "Show every item, not just the useful ones, and characters who aren't in the party":
@@ -81,9 +81,6 @@ const de: Record<string, string> = {
   'Reduce motion': 'Weniger Bewegung',
   'Outlined, and the background holds still': 'Umrandet, und der Hintergrund steht still',
   'Boring CSS': 'Schlichtes CSS',
-  'Pixel-perfect text': 'Pixelgenauer Text',
-  "The game's font drawn on a canvas; slow on phones":
-    'Die Schrift des Spiels auf einem Canvas gezeichnet; langsam auf Handys',
   'A plain page in the system font': 'Eine schlichte Seite in der Systemschrift',
 
   // Windows and fields

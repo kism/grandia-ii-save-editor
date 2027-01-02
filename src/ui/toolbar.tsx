@@ -8,8 +8,7 @@ import { t } from '../strings'
 import { changesOpen } from './changes'
 import { fieldName } from './number'
 
-// Lit while there are edits: a span a letter, each a step along the rainbow it cycles (style.css), in its own text, as
-// redrawing bitmapText.ts's canvas each frame is too slow
+// Lit while there are edits: a span a letter, each a step along the rainbow it cycles (style.css)
 const Download = () => {
   const text = original.value?.local
     ? t('Save to the SAVES folder')
@@ -17,12 +16,7 @@ const Download = () => {
       ? t('Download')
       : t('Download edited save')
   return (
-    <button
-      type="submit"
-      id="download"
-      class={pending.value ? 'changed' : ''}
-      data-own-text={pending.value ? '' : undefined}
-    >
+    <button type="submit" id="download" class={pending.value ? 'changed' : ''}>
       {[...text].map((c, i) => (
         <span style={{ '--i': String(i) }}>{c}</span>
       ))}
@@ -115,7 +109,7 @@ const Jump = ({ groups }: { groups: string[] }) => (
 
 export const Toolbar = ({ groups }: { groups: string[] }) => {
   return (
-    <div class="toolbar" data-covers-text>
+    <div class="toolbar">
       <Download />
       <button
         type="button"
